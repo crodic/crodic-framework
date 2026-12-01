@@ -72,6 +72,17 @@ export class SeriesAdminController {
     return this.seriesService.update(id, dto, locale || 'en');
   }
 
+  @Post(':id/merge')
+  @ApiAuth({
+    summary: 'Admin: Merge a duplicate series into a target series',
+  })
+  merge(
+    @Param('id') id: AutoIncrementID,
+    @Body('targetId') targetId: AutoIncrementID,
+  ) {
+    return this.seriesService.merge(id, targetId);
+  }
+
   @Delete(':id')
   @ApiAuth({
     summary: 'Admin: Soft delete a series',

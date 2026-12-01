@@ -1422,6 +1422,8 @@
   "locations.region.deleteTitle": "Delete Region",
   "locations.region.deleteDesc": "Are you sure you want to delete {{name}}?",
   "navigation.management.tags": "Tags Governance",
+  "navigation.management.series": "Series",
+  "navigation.management.characters": "Characters",
   "navigation.management.tagCategories": "Tag Categories",
   "navigation.management.tagEncyclopedias": "Tag Encyclopedia",
   "tags.overview.title": "Tags Governance",

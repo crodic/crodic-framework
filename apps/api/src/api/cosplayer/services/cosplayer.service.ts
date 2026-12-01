@@ -621,6 +621,8 @@ export class CosplayerService {
       );
     }
 
+    const oldCharacterId = char.characterId ?? null;
+
     if (dto.characterName !== undefined) {
       char.characterName = dto.characterName;
       if (dto.characterTagId === undefined && this.tagService) {
@@ -649,6 +651,37 @@ export class CosplayerService {
         char.copyrightTagId = resolved?.id ?? null;
       }
     }
+
+    if (
+      (dto.characterName !== undefined || dto.seriesName !== undefined) &&
+      this.characterService &&
+      char.characterName?.trim()
+    ) {
+      const resolvedSeries =
+        this.seriesService && char.seriesName?.trim()
+          ? await this.seriesService.resolveOrCreateSeries(char.seriesName)
+          : null;
+      const resolvedChar = await this.characterService.resolveOrCreateCharacter(
+        char.characterName,
+        resolvedSeries?.id ?? null,
+        dto.coverImageUrl ?? char.coverImageUrl ?? null,
+      );
+      if (
+        resolvedChar &&
+        String(resolvedChar.id) !== String(oldCharacterId ?? '')
+      ) {
+        const dup = await this.characterRepo.findOne({
+          where: { userId, characterId: resolvedChar.id },
+        });
+        if (dup && String(dup.id) !== String(char.id)) {
+          throw new ConflictException(
+            `Character "${char.characterName}" is already in your portfolio`,
+          );
+        }
+        char.characterId = resolvedChar.id;
+      }
+    }
+
     if (dto.characterTagId !== undefined)
       char.characterTagId = dto.characterTagId;
     if (dto.copyrightTagId !== undefined)
@@ -660,6 +693,18 @@ export class CosplayerService {
     if (dto.sortOrder !== undefined) char.sortOrder = dto.sortOrder;
 
     const saved = await this.characterRepo.save(char);
+
+    if (this.characterService) {
+      if (oldCharacterId) {
+        await this.characterService.reconcileCounts(oldCharacterId);
+      }
+      if (
+        saved.characterId &&
+        String(saved.characterId) !== String(oldCharacterId ?? '')
+      ) {
+        await this.characterService.reconcileCounts(saved.characterId);
+      }
+    }
 
     if (this.tagService && saved.copyrightTagId && saved.characterTagId) {
       await this.tagService.linkHierarchyIfMissing(

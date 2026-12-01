@@ -200,6 +200,7 @@ export class SeriesService {
   async resolveOrCreateSeries(
     rawName: string,
     manager?: EntityManager,
+    initialStatus: EEntityStatus = EEntityStatus.PENDING,
   ): Promise<SeriesEntity | null> {
     const trimmed = rawName?.trim();
     if (!trimmed || trimmed.toLowerCase() === 'original') {
@@ -237,6 +238,8 @@ export class SeriesService {
         normalizedName: parsed.normalizedName,
         unaccentedName: parsed.unaccentedName,
         mediaType: ESeriesMediaType.OTHER,
+        status: initialStatus,
+        isOfficial: initialStatus === EEntityStatus.ACTIVE,
       });
       return em.save(SeriesEntity, entity);
     };
@@ -274,8 +277,8 @@ export class SeriesService {
       translations: dto.translations ?? {},
       aliases: dto.aliases ?? [],
       safetyRating: dto.safetyRating,
-      status: dto.status,
-      isOfficial: dto.isOfficial ?? false,
+      status: dto.status ?? EEntityStatus.ACTIVE,
+      isOfficial: dto.isOfficial ?? true,
     });
 
     const saved = await this.seriesRepo.save(entity);
@@ -341,6 +344,66 @@ export class SeriesService {
       throw new NotFoundException(`Series #${id} not found`);
     }
     await this.seriesRepo.softDelete({ id });
+  }
+
+  async merge(
+    sourceId: AutoIncrementID,
+    targetId: AutoIncrementID,
+  ): Promise<void> {
+    if (String(sourceId) === String(targetId)) {
+      throw new ConflictException('Cannot merge a series into itself');
+    }
+
+    await this.dataSource.transaction(async (em) => {
+      const [source, target] = await Promise.all([
+        em.findOne(SeriesEntity, {
+          where: { id: sourceId, deletedAt: IsNull() },
+        }),
+        em.findOne(SeriesEntity, {
+          where: { id: targetId, deletedAt: IsNull() },
+        }),
+      ]);
+      if (!source || !target) {
+        throw new NotFoundException('Source or target series not found');
+      }
+
+      // Rewire posts
+      await em.query(
+        `UPDATE "posts" SET "series_id" = $2 WHERE "series_id" = $1`,
+        [sourceId, targetId],
+      );
+
+      // Rewire characters (avoid duplicate normalized_name conflict)
+      await em.query(
+        `UPDATE "characters" c
+         SET "series_id" = $2
+         WHERE c."series_id" = $1
+           AND NOT EXISTS (
+             SELECT 1 FROM "characters" ex
+             WHERE ex."series_id" = $2
+               AND ex."normalized_name" = c."normalized_name"
+               AND ex."deleted_at" IS NULL
+           )`,
+        [sourceId, targetId],
+      );
+
+      // Transfer source name into target aliases
+      const mergedAliases = Array.from(
+        new Set([
+          ...(target.aliases || []),
+          source.name,
+          ...(source.aliases || []),
+        ]),
+      );
+      target.aliases = mergedAliases;
+      await em.save(SeriesEntity, target);
+
+      source.status = EEntityStatus.MERGED;
+      await em.save(SeriesEntity, source);
+      await em.softDelete(SeriesEntity, { id: sourceId });
+
+      await this.reconcileCounts(targetId, em);
+    });
   }
 
   async reconcileCounts(

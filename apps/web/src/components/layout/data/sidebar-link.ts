@@ -74,6 +74,18 @@ export const sidebarLink: SidebarData = {
           permission: 'TAG',
         },
         {
+          title: 'navigation.management.series',
+          url: '/series',
+          icon: BookOpenText,
+          permission: 'TAG',
+        },
+        {
+          title: 'navigation.management.characters',
+          url: '/characters',
+          icon: Award,
+          permission: 'TAG',
+        },
+        {
           title: 'navigation.management.tagCategories',
           url: '/tag-categories',
           icon: FolderTree,

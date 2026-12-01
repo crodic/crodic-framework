@@ -1422,6 +1422,8 @@
   "locations.region.deleteTitle": "Xoá khu vực",
   "locations.region.deleteDesc": "Bạn có chắc chắn muốn xoá {{name}}?",
   "navigation.management.tags": "Quản trị Thẻ",
+  "navigation.management.series": "Quản lý Series",
+  "navigation.management.characters": "Quản lý Nhân vật",
   "navigation.management.tagCategories": "Danh mục Thẻ",
   "navigation.management.tagEncyclopedias": "Bách khoa toàn thư",
   "tags.overview.title": "Quản trị Hệ thống Thẻ",

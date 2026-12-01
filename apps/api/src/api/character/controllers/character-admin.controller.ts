@@ -72,6 +72,17 @@ export class CharacterAdminController {
     return this.characterService.update(id, dto, locale || 'en');
   }
 
+  @Post(':id/merge')
+  @ApiAuth({
+    summary: 'Admin: Merge a duplicate character into a target character',
+  })
+  merge(
+    @Param('id') id: AutoIncrementID,
+    @Body('targetId') targetId: AutoIncrementID,
+  ) {
+    return this.characterService.merge(id, targetId);
+  }
+
   @Delete(':id')
   @ApiAuth({
     summary: 'Admin: Soft delete a character',

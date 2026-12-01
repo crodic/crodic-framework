@@ -1023,6 +1023,9 @@ export class PostService {
     }
 
     const result = await this.dataSource.transaction(async (em) => {
+      const oldSeriesId = post.seriesId ?? null;
+      const oldPrimaryCharId = post.primaryCharacterId ?? null;
+
       if (dto.title !== undefined) post.title = dto.title;
       if (dto.caption !== undefined) post.caption = dto.caption;
       if (dto.postType !== undefined) post.postType = dto.postType;
@@ -1056,6 +1059,78 @@ export class PostService {
           post.copyrightTagId = resolved?.id ?? null;
         }
       }
+
+      if (dto.seriesId !== undefined) {
+        post.seriesId = dto.seriesId || null;
+      } else if (dto.fandomName !== undefined && this.seriesService) {
+        const resolvedSeries = dto.fandomName.trim()
+          ? await this.seriesService.resolveOrCreateSeries(
+              dto.fandomName.trim(),
+              em,
+            )
+          : null;
+        post.seriesId = resolvedSeries?.id ?? null;
+      }
+
+      const shouldSyncCharacters =
+        dto.characterIds !== undefined ||
+        dto.primaryCharacterId !== undefined ||
+        dto.characterName !== undefined;
+
+      let resolvedCharacterIds: AutoIncrementID[] = [];
+      if (shouldSyncCharacters) {
+        if (Array.isArray(dto.characterIds)) {
+          resolvedCharacterIds = Array.from(
+            new Set(dto.characterIds.map(String)),
+          ) as AutoIncrementID[];
+        }
+        let nextPrimaryId: AutoIncrementID | null =
+          dto.primaryCharacterId ?? resolvedCharacterIds[0] ?? null;
+
+        if (
+          !nextPrimaryId &&
+          dto.characterName?.trim() &&
+          this.characterService
+        ) {
+          const resolvedChar =
+            await this.characterService.resolveOrCreateCharacter(
+              dto.characterName.trim(),
+              post.seriesId ?? null,
+              dto.coverImageUrl ?? post.coverImageUrl ?? null,
+              em,
+            );
+          nextPrimaryId = resolvedChar?.id ?? null;
+          if (!post.seriesId && resolvedChar?.seriesId) {
+            post.seriesId = resolvedChar.seriesId;
+          }
+        }
+
+        if (
+          nextPrimaryId &&
+          !resolvedCharacterIds.some(
+            (cid) => String(cid) === String(nextPrimaryId),
+          )
+        ) {
+          resolvedCharacterIds.unshift(nextPrimaryId);
+        }
+
+        post.primaryCharacterId = nextPrimaryId;
+
+        await em.delete(PostCharacterEntity, { postId });
+        if (resolvedCharacterIds.length > 0) {
+          const pcEntities = resolvedCharacterIds.map((cid, idx) =>
+            em.create(PostCharacterEntity, {
+              postId,
+              characterId: cid,
+              isPrimary:
+                String(cid) === String(nextPrimaryId ?? '') || idx === 0,
+              sortOrder: idx,
+            }),
+          );
+          await em.save(PostCharacterEntity, pcEntities);
+        }
+      }
+
       if (dto.cosplayerCharacterId !== undefined)
         post.cosplayerCharacterId = dto.cosplayerCharacterId;
       if (dto.characterTagId !== undefined)
@@ -1093,6 +1168,50 @@ export class PostService {
       }
 
       const savedPost = await em.save(PostEntity, post);
+
+      if (this.seriesService) {
+        if (oldSeriesId) {
+          await this.seriesService.reconcileCounts(oldSeriesId, em);
+        }
+        if (
+          savedPost.seriesId &&
+          String(savedPost.seriesId) !== String(oldSeriesId ?? '')
+        ) {
+          await this.seriesService.reconcileCounts(savedPost.seriesId, em);
+        }
+      }
+
+      if (this.characterService) {
+        if (oldPrimaryCharId) {
+          await this.characterService.reconcileCounts(oldPrimaryCharId, em);
+        }
+        for (const cid of resolvedCharacterIds) {
+          await this.characterService.reconcileCounts(cid, em);
+        }
+      }
+
+      if (savedPost.cosplayerCharacterId) {
+        await em.query(
+          `UPDATE "cosplayer_characters" cc
+           SET
+             "albums_count" = COALESCE((
+               SELECT COUNT(*)::int FROM "posts" p
+               WHERE p."cosplayer_character_id" = cc."id"
+                 AND p."deleted_at" IS NULL
+                 AND p."status" = 'published'
+                 AND p."is_public" = true
+             ), 0),
+             "photos_count" = COALESCE((
+               SELECT COALESCE(SUM(p."photos_count"), 0)::int FROM "posts" p
+               WHERE p."cosplayer_character_id" = cc."id"
+                 AND p."deleted_at" IS NULL
+                 AND p."status" = 'published'
+                 AND p."is_public" = true
+             ), 0)
+           WHERE cc."id" = $1`,
+          [savedPost.cosplayerCharacterId],
+        );
+      }
 
       if (dto.tags !== undefined && this.entityTaggingService) {
         await this.entityTaggingService.syncAuthorTagsInTransaction(

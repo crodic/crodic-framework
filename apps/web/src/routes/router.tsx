@@ -216,6 +216,16 @@ const PageTagCategoriesOverview = lazy(() =>
     default: m.PageTagCategoriesOverview,
   }))
 )
+const PageSeriesOverview = lazy(() =>
+  import('@/pages/series').then((m) => ({
+    default: m.PageSeriesOverview,
+  }))
+)
+const PageCharactersOverview = lazy(() =>
+  import('@/pages/characters').then((m) => ({
+    default: m.PageCharactersOverview,
+  }))
+)
 const PageContentReportsOverview = lazy(() =>
   import('@/pages/content-reports').then((m) => ({
     default: m.PageContentReportsOverview,
@@ -728,6 +738,22 @@ const appRoutes: RouteObject[] = [
             ),
           },
         ],
+      },
+      {
+        path: '/series',
+        element: (
+          <RouteAuthorize action='read' subject='TAG'>
+            <PageSeriesOverview />
+          </RouteAuthorize>
+        ),
+      },
+      {
+        path: '/characters',
+        element: (
+          <RouteAuthorize action='read' subject='TAG'>
+            <PageCharactersOverview />
+          </RouteAuthorize>
+        ),
       },
       {
         path: '/tags',

@@ -258,6 +258,7 @@ export class CharacterService {
     seriesId?: AutoIncrementID | null,
     avatarUrl?: string | null,
     manager?: EntityManager,
+    initialStatus: EEntityStatus = EEntityStatus.PENDING,
   ): Promise<CharacterEntity | null> {
     const trimmed = rawName?.trim();
     if (!trimmed) return null;
@@ -315,6 +316,8 @@ export class CharacterService {
         normalizedName: parsed.normalizedName,
         unaccentedName: parsed.unaccentedName,
         avatarUrl: avatarUrl || null,
+        status: initialStatus,
+        isOfficial: initialStatus === EEntityStatus.ACTIVE,
       });
       const saved = await em.save(CharacterEntity, entity);
       if (seriesId) {
@@ -374,8 +377,8 @@ export class CharacterService {
       translations: dto.translations ?? {},
       aliases: dto.aliases ?? [],
       safetyRating: dto.safetyRating,
-      status: dto.status,
-      isOfficial: dto.isOfficial ?? false,
+      status: dto.status ?? EEntityStatus.ACTIVE,
+      isOfficial: dto.isOfficial ?? true,
     });
 
     const saved = await this.characterRepo.save(entity);
@@ -458,6 +461,98 @@ export class CharacterService {
     if (char.seriesId) {
       await this.seriesService.reconcileCounts(char.seriesId);
     }
+  }
+
+  async merge(
+    sourceId: AutoIncrementID,
+    targetId: AutoIncrementID,
+  ): Promise<void> {
+    if (String(sourceId) === String(targetId)) {
+      throw new ConflictException('Cannot merge a character into itself');
+    }
+
+    await this.dataSource.transaction(async (em) => {
+      const [source, target] = await Promise.all([
+        em.findOne(CharacterEntity, {
+          where: { id: sourceId, deletedAt: IsNull() },
+        }),
+        em.findOne(CharacterEntity, {
+          where: { id: targetId, deletedAt: IsNull() },
+        }),
+      ]);
+      if (!source || !target) {
+        throw new NotFoundException('Source or target character not found');
+      }
+
+      // 1. Rewire post_characters avoiding duplicates
+      await em.query(
+        `DELETE FROM "post_characters" src
+         USING "post_characters" tgt
+         WHERE src."character_id" = $1
+           AND tgt."character_id" = $2
+           AND src."post_id" = tgt."post_id"`,
+        [sourceId, targetId],
+      );
+      await em.query(
+        `UPDATE "post_characters" SET "character_id" = $2 WHERE "character_id" = $1`,
+        [sourceId, targetId],
+      );
+
+      // 2. Rewire posts.primary_character_id
+      await em.query(
+        `UPDATE "posts" SET "primary_character_id" = $2 WHERE "primary_character_id" = $1`,
+        [sourceId, targetId],
+      );
+
+      // 3. Rewire cosplayer_characters avoiding (user_id, targetId) duplicates
+      await em.query(
+        `UPDATE "posts" p
+         SET "cosplayer_character_id" = tgt."id"
+         FROM "cosplayer_characters" src
+         JOIN "cosplayer_characters" tgt
+           ON tgt."user_id" = src."user_id" AND tgt."character_id" = $2
+         WHERE src."character_id" = $1
+           AND p."cosplayer_character_id" = src."id"`,
+        [sourceId, targetId],
+      );
+      await em.query(
+        `DELETE FROM "cosplayer_characters" src
+         USING "cosplayer_characters" tgt
+         WHERE src."character_id" = $1
+           AND tgt."character_id" = $2
+           AND src."user_id" = tgt."user_id"`,
+        [sourceId, targetId],
+      );
+      await em.query(
+        `UPDATE "cosplayer_characters" SET "character_id" = $2 WHERE "character_id" = $1`,
+        [sourceId, targetId],
+      );
+
+      // 4. Transfer aliases
+      target.aliases = Array.from(
+        new Set([
+          ...(target.aliases || []),
+          source.name,
+          ...(source.aliases || []),
+        ]),
+      );
+      await em.save(CharacterEntity, target);
+
+      source.status = EEntityStatus.MERGED;
+      await em.save(CharacterEntity, source);
+      await em.softDelete(CharacterEntity, { id: sourceId });
+
+      await this.reconcileCounts(targetId, em);
+      if (target.seriesId) {
+        await this.seriesService.reconcileCounts(target.seriesId, em);
+      }
+      if (
+        source.seriesId &&
+        String(source.seriesId) !== String(target.seriesId ?? '')
+      ) {
+        await this.seriesService.reconcileCounts(source.seriesId, em);
+      }
+    });
   }
 
   async reconcileCounts(
