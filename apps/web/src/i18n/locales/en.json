@@ -1511,7 +1511,7 @@
   "tags.help.status": "Active (in active circulation), Pending (awaiting moderation), Banned (hidden from search and cannot be attached), or Merged (redirected to another canonical tag).",
   "tags.help.isOfficial": "Grants a verified blue badge and prioritizes the tag in search autocomplete, trending algorithms, and editorial discovery collections.",
   "tags.help.isSystem": "System tags (like 'AI-Generated') are platform-protected: community users cannot delete them, and they cannot be merged into other tags.",
-  "tags.help.translations": "Provides localized display names and hover summaries for users browsing in English, Vietnamese, or Japanese. Solves cross-language discovery.",
+  "tags.help.translations": "Provides localized display names and hover summaries for users browsing in English or Vietnamese. Solves cross-language discovery.",
   "tags.help.displayName": "The localized display name shown in user interfaces when browsing in this language (e.g. 'Frieren — Beyond Journey's End').",
   "tags.help.shortSummary": "A concise definition (max 280 characters) displayed inside hover preview popovers (TagHoverCard) across artwork and search feeds.",
   "tags.help.aliases": "Maps synonyms ('FGO'), abbreviations, romaji, or common typos to automatically resolve to this canonical tag and 301-redirect SEO traffic.",

@@ -263,7 +263,7 @@ export function CharacterDetailView({
           </div>
 
           {/* Action Buttons Toolbar */}
-          <div className="flex items-center gap-2 self-start">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:self-start">
             <Button
               variant="outline"
               size="sm"
@@ -312,52 +312,54 @@ export function CharacterDetailView({
         onValueChange={setActiveTab}
         className="w-full space-y-6"
       >
-        <TabsList className="border-border/70 bg-muted/40 inline-flex h-10 items-center justify-start rounded-xl border p-1">
-          <TabsTrigger
-            value="artworks"
-            className="gap-2 rounded-md px-4 text-xs font-semibold"
-          >
-            <ImageIcon className="size-3.5" />
-            <span>{t("tabArtworks")}</span>
-            <span className="bg-background/80 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
-              {displayArtworksCount}
-            </span>
-          </TabsTrigger>
-
-          <TabsTrigger
-            value="cosplayers"
-            className="gap-2 rounded-md px-4 text-xs font-semibold"
-          >
-            <UserCheck className="size-3.5" />
-            <span>{tChar("tabCosplayers")}</span>
-            {cosplayers.length > 0 && (
+        <div className="w-full [scrollbar-width:none] overflow-x-auto">
+          <TabsList className="border-border/70 bg-muted/40 inline-flex h-10 w-max min-w-full items-center justify-start rounded-xl border p-1 sm:w-fit sm:min-w-0">
+            <TabsTrigger
+              value="artworks"
+              className="shrink-0 gap-2 rounded-md px-3.5 text-xs font-semibold sm:px-4"
+            >
+              <ImageIcon className="size-3.5" />
+              <span>{t("tabArtworks")}</span>
               <span className="bg-background/80 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
-                {cosplayers.length}
+                {displayArtworksCount}
               </span>
-            )}
-          </TabsTrigger>
+            </TabsTrigger>
 
-          <TabsTrigger
-            value="wiki"
-            className="gap-2 rounded-md px-4 text-xs font-semibold"
-          >
-            <BookOpen className="size-3.5" />
-            <span>{t("tabWiki")}</span>
-          </TabsTrigger>
+            <TabsTrigger
+              value="cosplayers"
+              className="shrink-0 gap-2 rounded-md px-3.5 text-xs font-semibold sm:px-4"
+            >
+              <UserCheck className="size-3.5" />
+              <span>{tChar("tabCosplayers")}</span>
+              {cosplayers.length > 0 && (
+                <span className="bg-background/80 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
+                  {cosplayers.length}
+                </span>
+              )}
+            </TabsTrigger>
 
-          <TabsTrigger
-            value="hierarchy"
-            className="gap-2 rounded-md px-4 text-xs font-semibold"
-          >
-            <GitBranch className="size-3.5" />
-            <span>{t("tabHierarchy")}</span>
-            {totalDagRelations > 0 && (
-              <span className="bg-background/80 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
-                {totalDagRelations}
-              </span>
-            )}
-          </TabsTrigger>
-        </TabsList>
+            <TabsTrigger
+              value="wiki"
+              className="shrink-0 gap-2 rounded-md px-3.5 text-xs font-semibold sm:px-4"
+            >
+              <BookOpen className="size-3.5" />
+              <span>{t("tabWiki")}</span>
+            </TabsTrigger>
+
+            <TabsTrigger
+              value="hierarchy"
+              className="shrink-0 gap-2 rounded-md px-3.5 text-xs font-semibold sm:px-4"
+            >
+              <GitBranch className="size-3.5" />
+              <span>{t("tabHierarchy")}</span>
+              {totalDagRelations > 0 && (
+                <span className="bg-background/80 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
+                  {totalDagRelations}
+                </span>
+              )}
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="artworks" className="mt-0 outline-none">
           <TagArtworksGrid

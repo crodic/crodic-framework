@@ -67,47 +67,46 @@ export function CharactersDirectoryView() {
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
-      <div className="border-border/70 bg-card flex flex-col gap-4 rounded-xl border p-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <div className="text-primary flex items-center gap-2 text-xs font-semibold tracking-wider uppercase">
-            <UserCheck className="size-4" />
-            <span>{t("title")}</span>
-          </div>
-          <h1 className="text-foreground text-2xl font-bold tracking-tight">
-            {t("title")}
-          </h1>
-          <p className="text-muted-foreground max-w-2xl text-sm">
+      <header className="space-y-4">
+        <div className="space-y-2">
+          <h1 className="page-title">{t("title")}</h1>
+          <p className="text-muted-foreground max-w-prose text-sm leading-relaxed">
             {t("subtitle")}
           </p>
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative w-full sm:w-64">
-            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="relative flex w-full max-w-xl items-center">
+            <Search
+              className="text-muted-foreground pointer-events-none absolute left-3 size-4"
+              aria-hidden="true"
+            />
             <Input
+              type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={t("searchPlaceholder")}
-              className="h-9 rounded-md pl-9 text-sm"
+              aria-label={t("searchPlaceholder")}
+              className="h-11 rounded-lg pl-9 text-sm"
             />
           </div>
 
           <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="h-9 w-full rounded-md text-sm sm:w-44">
+            <SelectTrigger className="h-11 w-full rounded-lg text-sm sm:w-48">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="-usageCount">{t("sortPopular")}</SelectItem>
-              <SelectItem value="-updatedAt">{t("sortRecent")}</SelectItem>
+              <SelectItem value="-createdAt">{t("sortRecent")}</SelectItem>
               <SelectItem value="name">{t("sortName")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
-      </div>
+      </header>
 
       {/* Grid */}
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 12 }).map((_, i) => (
             <div
               key={i}
@@ -141,7 +140,7 @@ export function CharactersDirectoryView() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {characters.map((char) => {
               const slug = char.slug || encodeURIComponent(char.name);
               const coverUrl = char.featuredImageUrl || null;

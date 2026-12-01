@@ -62,5 +62,5 @@ export enum ETagTranslationSource {
 
 export const DEFAULT_MAX_TAGS_PER_ENTITY = 10;
 export const MAX_TAG_NAME_LENGTH = 100;
-export const SUPPORTED_TAG_LOCALES = ['vi', 'en', 'jp'] as const;
+export const SUPPORTED_TAG_LOCALES = ['vi', 'en'] as const;
 export type SupportedTagLocale = (typeof SUPPORTED_TAG_LOCALES)[number];

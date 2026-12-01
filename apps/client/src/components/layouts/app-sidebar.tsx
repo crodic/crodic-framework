@@ -38,6 +38,7 @@ import {
   Settings,
   Star,
   Trophy,
+  UserCheck,
   Users,
 } from "lucide-react";
 
@@ -81,6 +82,8 @@ export function AppSidebar() {
         return <Newspaper className="size-4 shrink-0" />;
       case "book-open":
         return <BookOpen className="size-4 shrink-0" />;
+      case "user-check":
+        return <UserCheck className="size-4 shrink-0" />;
       case "users":
         return <Users className="size-4 shrink-0" />;
       case "user-circle":

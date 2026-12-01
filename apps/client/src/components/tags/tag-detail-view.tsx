@@ -97,7 +97,7 @@ export function TagDetailView({ tag, wiki }: TagDetailViewProps) {
       {/* 1. Breadcrumb navigation */}
       <nav
         aria-label="Breadcrumb"
-        className="text-muted-foreground flex items-center gap-1.5 text-xs"
+        className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs"
       >
         <Link href="/" className="hover:text-foreground transition-colors">
           Trang chủ
@@ -107,12 +107,14 @@ export function TagDetailView({ tag, wiki }: TagDetailViewProps) {
           {t("title")}
         </Link>
         <span>/</span>
-        <span className="text-foreground font-semibold">#{tag.name}</span>
+        <span className="text-foreground truncate font-semibold">
+          #{tag.name}
+        </span>
       </nav>
 
       {/* 2. Tag Hero Header Section */}
       <div className="border-border bg-card relative rounded-xl border p-4 sm:p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-3">
             {/* Title & Badges */}
             <div className="flex flex-wrap items-center gap-2.5">
@@ -176,7 +178,7 @@ export function TagDetailView({ tag, wiki }: TagDetailViewProps) {
                 {tag.aliases.map((al) => (
                   <span
                     key={al.id}
-                    className="bg-muted/40 border-border/60 text-muted-foreground rounded-lg border px-2 py-0.5 text-[11px]"
+                    className="bg-muted/40 border-border/60 text-muted-foreground rounded-md border px-2 py-0.5 text-[11px]"
                   >
                     {al.aliasName}
                   </span>
@@ -185,7 +187,7 @@ export function TagDetailView({ tag, wiki }: TagDetailViewProps) {
             )}
 
             {/* Stats Row */}
-            <div className="text-muted-foreground flex flex-wrap items-center gap-4 pt-2 text-xs">
+            <div className="text-muted-foreground flex flex-wrap items-center gap-3 pt-1 text-xs sm:gap-4">
               <div className="flex items-center gap-1.5">
                 <ImageIcon className="text-primary size-4" />
                 <span className="text-foreground font-bold tabular-nums">
@@ -212,12 +214,12 @@ export function TagDetailView({ tag, wiki }: TagDetailViewProps) {
           </div>
 
           {/* Action Buttons Toolbar */}
-          <div className="flex items-center gap-2 self-start">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:self-start">
             <Button
               variant="outline"
               size="sm"
               onClick={handleShare}
-              className="cursor-pointer gap-1.5 rounded-xl text-xs font-semibold shadow-2xs"
+              className="cursor-pointer gap-1.5 rounded-md text-xs font-semibold shadow-2xs"
             >
               <Share2 className="size-3.5" />
               <span>Chia sẻ</span>
@@ -228,7 +230,7 @@ export function TagDetailView({ tag, wiki }: TagDetailViewProps) {
               size="sm"
               onClick={() => muteMutation.mutate()}
               disabled={muteMutation.isPending}
-              className="cursor-pointer gap-1.5 rounded-xl text-xs font-semibold shadow-2xs"
+              className="cursor-pointer gap-1.5 rounded-md text-xs font-semibold shadow-2xs"
             >
               <ShieldBan
                 className={
@@ -244,7 +246,7 @@ export function TagDetailView({ tag, wiki }: TagDetailViewProps) {
               asChild
               variant="default"
               size="sm"
-              className="gap-1.5 rounded-xl text-xs font-semibold shadow-xs"
+              className="gap-1.5 rounded-md text-xs font-semibold shadow-xs"
             >
               <Link href={`/explore?q=${encodeURIComponent(tag.name)}`}>
                 <Search className="size-3.5" />
@@ -269,10 +271,10 @@ export function TagDetailView({ tag, wiki }: TagDetailViewProps) {
         className="space-y-6"
       >
         <div className="w-full [scrollbar-width:none] overflow-x-auto">
-          <TabsList className="bg-muted/60 border-border/60 h-10 min-w-full justify-start gap-1 rounded-2xl border p-1 sm:w-fit sm:justify-center">
+          <TabsList className="bg-muted/60 border-border/60 h-10 w-max min-w-full justify-start gap-1 rounded-xl border p-1 sm:w-fit sm:min-w-0 sm:justify-center">
             <TabsTrigger
               value="wiki"
-              className="shrink-0 cursor-pointer gap-2 rounded-xl px-4 text-xs font-bold data-[state=active]:shadow-xs"
+              className="shrink-0 cursor-pointer gap-2 rounded-md px-3.5 text-xs font-bold data-[state=active]:shadow-xs sm:px-4"
             >
               <BookOpen className="size-3.5" />
               <span>{t("tabWiki")}</span>
@@ -280,7 +282,7 @@ export function TagDetailView({ tag, wiki }: TagDetailViewProps) {
 
             <TabsTrigger
               value="artworks"
-              className="shrink-0 cursor-pointer gap-2 rounded-xl px-4 text-xs font-bold data-[state=active]:shadow-xs"
+              className="shrink-0 cursor-pointer gap-2 rounded-md px-3.5 text-xs font-bold data-[state=active]:shadow-xs sm:px-4"
             >
               <ImageIcon className="size-3.5" />
               <span>{t("tabArtworks")}</span>
@@ -291,7 +293,7 @@ export function TagDetailView({ tag, wiki }: TagDetailViewProps) {
 
             <TabsTrigger
               value="hierarchy"
-              className="shrink-0 cursor-pointer gap-2 rounded-xl px-4 text-xs font-bold data-[state=active]:shadow-xs"
+              className="shrink-0 cursor-pointer gap-2 rounded-md px-3.5 text-xs font-bold data-[state=active]:shadow-xs sm:px-4"
             >
               <GitBranch className="size-3.5" />
               <span>{t("tabHierarchy")}</span>

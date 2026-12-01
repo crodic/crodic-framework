@@ -38,7 +38,7 @@ export async function GET() {
 2. **Bách khoa toàn thư Tags & Nhân vật (Encyclopedia & Character Graph):**
    - Lưu trữ cơ sở dữ liệu chi tiết về nhân vật, series, nhà sản xuất và thuật ngữ cosplay.
    - Cây phả hệ quan hệ nhân vật (Parents, Children, Siblings, Related, Disambiguations).
-   - Hỗ trợ dịch tên nhân vật đa ngôn ngữ (Tiếng Việt, Tiếng Anh, Tiếng Nhật, Romaji) và chuẩn hóa tên tìm kiếm.
+   - Hỗ trợ dịch tên nhân vật đa ngôn ngữ (Tiếng Việt, Tiếng Anh) và chuẩn hóa tên tìm kiếm.
 
 3. **Lễ hội & Sự kiện Cosplay (Cosplay Events & Fes):**
    - Lịch tổ chức các sự kiện văn hóa, ngày hội truyện tranh, fes cosplay tại Việt Nam và quốc tế.

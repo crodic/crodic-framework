@@ -1511,7 +1511,7 @@
   "tags.help.status": "Active (đang lưu hành), Pending (chờ kiểm duyệt), Banned (bị cấm và ẩn khỏi tìm kiếm), hoặc Merged (đã gộp và chuyển hướng sang thẻ khác).",
   "tags.help.isOfficial": "Cấp huy hiệu xác minh tích xanh, ưu tiên hiển thị hàng đầu trong gợi ý tìm kiếm, bảng xếp hạng thịnh hành và chuyên trang khám phá.",
   "tags.help.isSystem": "Thẻ hệ thống (như 'AI-Generated') được bảo vệ cấp nền tảng: người dùng cộng đồng không thể xóa và không thể gộp vào thẻ khác.",
-  "tags.help.translations": "Cung cấp tên hiển thị bản địa và tóm tắt xem nhanh khi người dùng duyệt web bằng Tiếng Anh, Tiếng Việt hoặc Tiếng Nhật.",
+  "tags.help.translations": "Cung cấp tên hiển thị bản địa và tóm tắt xem nhanh khi người dùng duyệt web bằng Tiếng Anh hoặc Tiếng Việt.",
   "tags.help.displayName": "Tên hiển thị bản địa hóa khi người dùng duyệt hệ thống ở ngôn ngữ này (VD: 'Frieren — Pháp Sư Tiễn Táng').",
   "tags.help.shortSummary": "Đoạn định nghĩa cô đọng (tối đa 280 ký tự) hiển thị trên cửa sổ xem nhanh (TagHoverCard) khi rê chuột vào thẻ ở danh sách tác phẩm.",
   "tags.help.aliases": "Ánh xạ từ đồng nghĩa ('FGO'), tên viết tắt, romaji hoặc lỗi chính tả về thẻ chuẩn này, đồng thời tự động chuyển hướng vĩnh viễn 301 SEO.",

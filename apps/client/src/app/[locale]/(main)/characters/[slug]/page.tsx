@@ -1,7 +1,8 @@
-import React from "react";
+import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import Layout from "@/components/layouts/layout";
 import { getTagBySlug, getTagEncyclopedia } from "@/services/tags";
 import { CharacterDetailView } from "@/components/characters/character-detail-view";
 
@@ -79,6 +80,7 @@ export default async function CharacterDetailPage({
   params,
 }: CharacterPageProps) {
   const { locale, slug } = await params;
+  setRequestLocale(locale);
 
   let character = null;
   try {
@@ -122,12 +124,22 @@ export default async function CharacterDetailPage({
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+    <Layout>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <CharacterDetailView character={character} wiki={wiki} />
-    </div>
+      <Suspense
+        fallback={
+          <div className="space-y-6">
+            <div className="bg-muted/40 h-36 w-full animate-pulse rounded-xl" />
+            <div className="bg-muted/30 h-10 w-64 animate-pulse rounded-xl" />
+            <div className="bg-muted/20 h-96 w-full animate-pulse rounded-xl" />
+          </div>
+        }
+      >
+        <CharacterDetailView character={character} wiki={wiki} />
+      </Suspense>
+    </Layout>
   );
 }

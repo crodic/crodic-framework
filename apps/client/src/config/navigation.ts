@@ -54,6 +54,12 @@ export const APP_SIDEBAR_NAV: NavGroup[] = [
         href: "/tags",
         icon: "book-open",
       },
+      {
+        labelKey: "characters",
+        defaultLabel: "Nhân vật",
+        href: "/characters",
+        icon: "user-check",
+      },
     ],
   },
   {

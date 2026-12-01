@@ -5,7 +5,11 @@ import { Link } from "@/i18n/navigation";
 import { ArrowRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
-import { getTrendingTags, type TagSummaryResDto } from "@/services/tags";
+import {
+  getTagHref,
+  getTrendingTags,
+  type TagSummaryResDto,
+} from "@/services/tags";
 
 export function TrendingTagsWidget() {
   const t = useTranslations("Feed");
@@ -46,12 +50,11 @@ export function TrendingTagsWidget() {
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {tags.slice(0, 6).map((tag) => {
-            const targetSlug = tag.slug || encodeURIComponent(tag.name);
             return (
               <Link
                 key={tag.id}
-                href={`/tags/${targetSlug}`}
-                className="border-border/70 bg-background/60 hover:bg-primary/10 hover:border-primary/40 hover:text-primary text-muted-foreground group inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors select-none"
+                href={getTagHref(tag)}
+                className="border-border/70 bg-background/60 hover:bg-primary/10 hover:border-primary/40 hover:text-primary text-muted-foreground group inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors select-none"
               >
                 <span className="text-primary/70 group-hover:text-primary font-semibold">
                   #

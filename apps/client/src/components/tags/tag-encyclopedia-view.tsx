@@ -79,14 +79,15 @@ export function TagEncyclopediaView({
     <div className="space-y-6">
       {/* 1. Optional Hero Featured Art Banner */}
       {wiki.featuredImageUrl && (
-        <div className="border-border/70 bg-muted/40 relative aspect-[21/9] w-full overflow-hidden rounded-2xl border shadow-xs sm:aspect-[24/9]">
+        <div className="border-border/70 bg-muted/30 flex w-full justify-center overflow-hidden rounded-xl border p-2 sm:p-3">
           <Image
             src={wiki.featuredImageUrl}
             alt={tagName}
-            fill
+            width={1200}
+            height={800}
             priority
             sizes="(max-width: 1024px) 100vw, 1200px"
-            className="object-cover object-center"
+            className="max-h-[460px] w-auto max-w-full rounded-lg object-contain"
           />
         </div>
       )}

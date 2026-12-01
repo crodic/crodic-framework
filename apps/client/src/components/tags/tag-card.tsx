@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { BadgeCheck, Flame, Image as ImageIcon, BookOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { TagSummaryResDto } from "@/services/tags";
+import { getTagHref, type TagSummaryResDto } from "@/services/tags";
 import { TagCategoryBadge } from "./tag-category-badge";
 import { TagSafetyBadge } from "./tag-safety-badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,10 +17,9 @@ interface TagCardProps {
 
 export function TagCard({ tag }: TagCardProps) {
   const t = useTranslations("Tags");
-  const targetSlug = tag.slug || encodeURIComponent(tag.name);
 
   return (
-    <Link href={`/tags/${targetSlug}`} className="group block h-full">
+    <Link href={getTagHref(tag)} className="group block h-full">
       <HoverLiftCard yOffset={-5} className="h-full">
         <Card className="border-border/70 group-hover:border-border flex h-full flex-col gap-0 overflow-hidden p-0 py-0 shadow-xs transition-colors duration-200">
           {/* Cover / Avatar Thumbnail Banner */}

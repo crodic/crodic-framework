@@ -49,7 +49,6 @@ export type TaggableEntityType = z.infer<typeof taggableEntityTypeSchema>
 export const TAG_LOCALES = [
   { value: 'en', label: 'English' },
   { value: 'vi', label: 'Tiếng Việt' },
-  { value: 'jp', label: '日本語' },
 ] as const
 
 export type TagLocale = (typeof TAG_LOCALES)[number]['value']
@@ -58,7 +57,6 @@ export function resolveValidTagLocale(rawLocale?: string | null): TagLocale {
   if (!rawLocale) return 'en'
   const clean = rawLocale.toLowerCase().trim()
   if (clean.startsWith('vi')) return 'vi'
-  if (clean.startsWith('ja') || clean.startsWith('jp')) return 'jp'
   if (clean.startsWith('en')) return 'en'
   const matched = TAG_LOCALES.find((l) => l.value === clean)
   return matched ? matched.value : 'en'
