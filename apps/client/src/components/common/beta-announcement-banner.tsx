@@ -1,16 +1,53 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Rocket, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { getCookieDomain } from "@/lib/cookies";
+
+const BETA_BANNER_COOKIE = "beta_banner_dismissed";
+
+function hasDismissCookie(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.cookie
+    .split(";")
+    .some((part) => part.trim().startsWith(`${BETA_BANNER_COOKIE}=`));
+}
+
+function setDismissCookieUntilNextMidnight() {
+  const nextMidnight = new Date();
+  nextMidnight.setHours(24, 0, 0, 0);
+
+  const domain = getCookieDomain();
+  const parts = [
+    `${BETA_BANNER_COOKIE}=1`,
+    `expires=${nextMidnight.toUTCString()}`,
+    "path=/",
+    "SameSite=Lax",
+    ...(domain ? [`domain=${domain}`] : []),
+  ];
+
+  document.cookie = parts.join("; ");
+}
 
 export function BetaAnnouncementBanner() {
   const t = useTranslations("BetaBanner");
-  const [dismissed, setDismissed] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
 
-  if (dismissed) return null;
+  useEffect(() => {
+    if (!hasDismissCookie()) {
+      setIsVisible(true);
+    }
+  }, []);
+
+  if (!isVisible) return null;
 
   const email = t("email");
+
+  const handleDismiss = () => {
+    setDismissCookieUntilNextMidnight();
+    setIsVisible(false);
+  };
 
   return (
     <div
@@ -40,7 +77,7 @@ export function BetaAnnouncementBanner() {
 
       <button
         type="button"
-        onClick={() => setDismissed(true)}
+        onClick={handleDismiss}
         aria-label={t("close")}
         className="text-primary-foreground/85 hover:bg-primary-foreground/15 hover:text-primary-foreground absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 transition-colors sm:right-3"
       >
