@@ -92,9 +92,12 @@ async function sitemapSection(props: {
       { path: "/explore", changeFrequency: "daily", priority: 0.9 },
       { path: "/feed", changeFrequency: "daily", priority: 0.9 },
       { path: "/ranking", changeFrequency: "daily", priority: 0.8 },
-      { path: "/tags", changeFrequency: "daily", priority: 0.8 },
+      { path: "/series", changeFrequency: "daily", priority: 0.8 },
       { path: "/characters", changeFrequency: "daily", priority: 0.8 },
+      { path: "/tags", changeFrequency: "daily", priority: 0.8 },
       { path: "/events", changeFrequency: "daily", priority: 0.8 },
+      { path: "/auth/login", changeFrequency: "monthly", priority: 0.5 },
+      { path: "/auth/sign-up", changeFrequency: "monthly", priority: 0.5 },
     ];
 
     const appStaticEntries: MetadataRoute.Sitemap = appStaticPages.flatMap(
