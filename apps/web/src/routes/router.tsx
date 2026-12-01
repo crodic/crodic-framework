@@ -221,9 +221,29 @@ const PageSeriesOverview = lazy(() =>
     default: m.PageSeriesOverview,
   }))
 )
+const PageSeriesCreate = lazy(() =>
+  import('@/pages/series/create').then((m) => ({
+    default: m.PageSeriesCreate,
+  }))
+)
+const PageSeriesEdit = lazy(() =>
+  import('@/pages/series/edit').then((m) => ({
+    default: m.PageSeriesEdit,
+  }))
+)
 const PageCharactersOverview = lazy(() =>
   import('@/pages/characters').then((m) => ({
     default: m.PageCharactersOverview,
+  }))
+)
+const PageCharacterCreate = lazy(() =>
+  import('@/pages/characters/create').then((m) => ({
+    default: m.PageCharacterCreate,
+  }))
+)
+const PageCharacterEdit = lazy(() =>
+  import('@/pages/characters/edit').then((m) => ({
+    default: m.PageCharacterEdit,
   }))
 )
 const PageContentReportsOverview = lazy(() =>
@@ -741,19 +761,61 @@ const appRoutes: RouteObject[] = [
       },
       {
         path: '/series',
-        element: (
-          <RouteAuthorize action='read' subject='TAG'>
-            <PageSeriesOverview />
-          </RouteAuthorize>
-        ),
+        children: [
+          {
+            index: true,
+            element: (
+              <RouteAuthorize action='read' subject='TAG'>
+                <PageSeriesOverview />
+              </RouteAuthorize>
+            ),
+          },
+          {
+            path: 'create',
+            element: (
+              <RouteAuthorize action='create' subject='TAG'>
+                <PageSeriesCreate />
+              </RouteAuthorize>
+            ),
+          },
+          {
+            path: ':id/edit',
+            element: (
+              <RouteAuthorize action='update' subject='TAG'>
+                <PageSeriesEdit />
+              </RouteAuthorize>
+            ),
+          },
+        ],
       },
       {
         path: '/characters',
-        element: (
-          <RouteAuthorize action='read' subject='TAG'>
-            <PageCharactersOverview />
-          </RouteAuthorize>
-        ),
+        children: [
+          {
+            index: true,
+            element: (
+              <RouteAuthorize action='read' subject='TAG'>
+                <PageCharactersOverview />
+              </RouteAuthorize>
+            ),
+          },
+          {
+            path: 'create',
+            element: (
+              <RouteAuthorize action='create' subject='TAG'>
+                <PageCharacterCreate />
+              </RouteAuthorize>
+            ),
+          },
+          {
+            path: ':id/edit',
+            element: (
+              <RouteAuthorize action='update' subject='TAG'>
+                <PageCharacterEdit />
+              </RouteAuthorize>
+            ),
+          },
+        ],
       },
       {
         path: '/tags',

@@ -24,6 +24,7 @@ import {
   Sliders,
   Trophy,
   Clock,
+  Users,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -71,18 +72,6 @@ export const sidebarLink: SidebarData = {
           title: 'navigation.management.tags',
           url: '/tags',
           icon: Tags,
-          permission: 'TAG',
-        },
-        {
-          title: 'navigation.management.series',
-          url: '/series',
-          icon: BookOpenText,
-          permission: 'TAG',
-        },
-        {
-          title: 'navigation.management.characters',
-          url: '/characters',
-          icon: Award,
           permission: 'TAG',
         },
         {
@@ -172,6 +161,18 @@ export const sidebarLink: SidebarData = {
           url: '/posts',
           icon: ImageIcon,
           permission: 'POST',
+        },
+        {
+          title: 'navigation.kosume.series',
+          url: '/series',
+          icon: BookOpenText,
+          permission: 'TAG',
+        },
+        {
+          title: 'navigation.kosume.characters',
+          url: '/characters',
+          icon: Users,
+          permission: 'TAG',
         },
         {
           title: 'navigation.kosume.spotlight',

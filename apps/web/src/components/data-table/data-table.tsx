@@ -167,7 +167,7 @@ export function DataTable<TData>({
                       key={header.id}
                       colSpan={header.colSpan}
                       className={cn(
-                        header.column.id.includes('actions') && 'w-20 max-w-20'
+                        header.column.id.includes('actions') && 'w-auto'
                       )}
                       style={{
                         ...getCommonPinningStyles({ column: header.column }),
@@ -661,7 +661,7 @@ function DataTableRow<TData>({
           <TableCell
             key={cell.id}
             className={cn(
-              cell.column.id.includes('actions') && 'w-20 max-w-20',
+              cell.column.id.includes('actions') && 'w-auto whitespace-nowrap',
               onClickRowAction && 'cursor-pointer'
             )}
             style={{
