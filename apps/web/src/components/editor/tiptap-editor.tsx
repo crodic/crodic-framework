@@ -1,56 +1,28 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { EditorContent, useEditor } from '@tiptap/react'
-import 'react-image-crop/dist/ReactCrop.css'
-import { RichTextProvider } from 'reactjs-tiptap-editor'
-import { RichTextBold } from 'reactjs-tiptap-editor/bold'
-import { RichTextBulletList } from 'reactjs-tiptap-editor/bulletlist'
-import { RichTextClear } from 'reactjs-tiptap-editor/clear'
-import { RichTextHeading } from 'reactjs-tiptap-editor/heading'
-import { RichTextRedo, RichTextUndo } from 'reactjs-tiptap-editor/history'
-import { RichTextImage } from 'reactjs-tiptap-editor/image'
-import { RichTextIndent } from 'reactjs-tiptap-editor/indent'
-import { RichTextItalic } from 'reactjs-tiptap-editor/italic'
-import { RichTextLink } from 'reactjs-tiptap-editor/link'
-import { RichTextOrderedList } from 'reactjs-tiptap-editor/orderedlist'
-import { RichTextStrike } from 'reactjs-tiptap-editor/strike'
-import 'reactjs-tiptap-editor/style.css'
-import { RichTextAlign } from 'reactjs-tiptap-editor/textalign'
-import { RichTextUnderline } from 'reactjs-tiptap-editor/textunderline'
-import { themeActions } from 'reactjs-tiptap-editor/theme'
+import { useEffect, useRef, useState } from 'react'
+import Highlight from '@tiptap/extension-highlight'
+import Image from '@tiptap/extension-image'
+import Placeholder from '@tiptap/extension-placeholder'
+import TextAlign from '@tiptap/extension-text-align'
+import Underline from '@tiptap/extension-underline'
+import { useEditor, type AnyExtension } from '@tiptap/react'
+import StarterKit from '@tiptap/starter-kit'
+import { ImagePlusIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
-import { useTheme } from '@/context/theme-provider'
-import { extensions } from './extensions'
+import { FilePickerDialog } from '@/pages/files/file-picker-dialog'
+import { Link } from './extensions'
+import { RichTextEditor } from './rich-text-editor'
+import './style.css'
 import { debounce } from './utils'
 
 interface Props {
   output: 'html' | 'text' | 'json'
   content: string | undefined
   onChangeContent: (value: string) => void
-  disabled: boolean
+  disabled?: boolean
   className?: string
-  extensions?: any[]
-}
-
-type EditorThemeColor =
-  'default' | 'blue' | 'red' | 'violet' | 'yellow' | 'green' | 'orange' | 'rose'
-
-function getEditorThemeColor(colorKey: string): EditorThemeColor {
-  if (colorKey === 'pink') {
-    return 'rose'
-  }
-
-  if (
-    colorKey === 'blue' ||
-    colorKey === 'red' ||
-    colorKey === 'violet' ||
-    colorKey === 'yellow' ||
-    colorKey === 'green' ||
-    colorKey === 'orange'
-  ) {
-    return colorKey
-  }
-
-  return 'default'
+  extensions?: AnyExtension[]
+  placeholder?: string
 }
 
 function serializeEditorOutput(
@@ -62,92 +34,159 @@ function serializeEditorOutput(
   return editor.getHTML()
 }
 
-function TiptapEditor({ className, ...props }: Props) {
-  const { colorKey, resolvedTheme } = useTheme()
+const defaultExtensions: AnyExtension[] = [
+  StarterKit.configure({
+    link: false,
+    underline: false,
+  }),
+  Underline,
+  TextAlign.configure({ types: ['heading', 'paragraph'] }),
+  Highlight,
+  Image,
+  Link,
+  Placeholder.configure({
+    placeholder: 'Start writing...',
+  }),
+]
 
-  const onChangeRef = useRef(props.onChangeContent)
+function TiptapEditor({
+  className,
+  output,
+  content,
+  onChangeContent,
+  disabled = false,
+  extensions,
+  placeholder,
+}: Props) {
+  const { t } = useTranslation()
+  const [isImagePickerOpen, setIsImagePickerOpen] = useState(false)
+
+  const onChangeRef = useRef(onChangeContent)
   useEffect(() => {
-    onChangeRef.current = props.onChangeContent
-  }, [props.onChangeContent])
+    onChangeRef.current = onChangeContent
+  }, [onChangeContent])
 
-  const onValueChange = useMemo(
-    () =>
-      debounce((value: string) => {
-        onChangeRef.current(value)
-      }, 300),
-    []
+  const debouncedOnChangeRef = useRef(
+    debounce((value: string) => {
+      onChangeRef.current(value)
+    }, 300)
   )
 
-  const editor = useEditor({
-    content: props.content || '',
-    editable: !props.disabled,
-    extensions: props.extensions || extensions,
-    immediatelyRender: false,
-    onUpdate: ({ editor }) => {
-      const value = serializeEditorOutput(editor, props.output)
+  const resolvedExtensions = extensions ?? [
+    ...defaultExtensions.slice(0, -1),
+    Placeholder.configure({
+      placeholder:
+        placeholder || t('common.editor.placeholder', 'Start writing...'),
+    }),
+  ]
 
-      onValueChange(value)
+  const editor = useEditor({
+    content: content || '',
+    editable: !disabled,
+    extensions: resolvedExtensions,
+    immediatelyRender: false,
+    onUpdate: ({ editor: activeEditor }) => {
+      const value = serializeEditorOutput(activeEditor, output)
+      debouncedOnChangeRef.current(value)
     },
   })
 
   useEffect(() => {
-    editor?.setEditable(!props.disabled, false)
-  }, [editor, props.disabled])
-
-  useEffect(() => {
-    themeActions.setTheme(resolvedTheme)
-    themeActions.setColor(getEditorThemeColor(colorKey))
-  }, [colorKey, resolvedTheme])
+    editor?.setEditable(!disabled, false)
+  }, [editor, disabled])
 
   useEffect(() => {
     if (!editor || editor.isDestroyed) {
       return
     }
 
-    const content = props.content || ''
-    const currentContent = serializeEditorOutput(editor, props.output)
+    const nextContent = content || ''
+    const currentContent = serializeEditorOutput(editor, output)
 
-    if (content !== currentContent) {
-      editor.commands.setContent(content, { emitUpdate: false })
+    if (nextContent !== currentContent) {
+      editor.commands.setContent(nextContent, { emitUpdate: false })
     }
-  }, [editor, props.content, props.output])
+  }, [editor, content, output])
 
   return (
     <div className={cn('relative', className)}>
-      {editor ? (
-        <div
-          className='bg-background overflow-hidden rounded-lg'
-          style={{ border: '1px solid var(--border)' }}
-        >
-          <RichTextProvider editor={editor} dark={resolvedTheme === 'dark'}>
-            <div className='flex max-h-full w-full flex-col'>
-              <div
-                className='flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2'
-                style={{ borderBottom: '1px solid hsl(var(--border))' }}
-              >
-                <RichTextUndo />
-                <RichTextRedo />
-                <RichTextClear />
-                <RichTextHeading />
-                <RichTextBold />
-                <RichTextItalic />
-                <RichTextUnderline />
-                <RichTextStrike />
-                <RichTextBulletList />
-                <RichTextOrderedList />
-                <RichTextAlign />
-                <RichTextIndent />
-                <RichTextLink />
-                <RichTextImage />
-              </div>
+      <RichTextEditor editor={editor} editable={!disabled}>
+        <RichTextEditor.Toolbar sticky>
+          <RichTextEditor.ControlsGroup>
+            <RichTextEditor.Undo />
+            <RichTextEditor.Redo />
+          </RichTextEditor.ControlsGroup>
 
-              <EditorContent className='min-h-[220px] p-2' editor={editor} />
-            </div>
-          </RichTextProvider>
-        </div>
-      ) : null}
+          <RichTextEditor.ControlsGroup>
+            <RichTextEditor.H1 />
+            <RichTextEditor.H2 />
+            <RichTextEditor.H3 />
+          </RichTextEditor.ControlsGroup>
+
+          <RichTextEditor.ControlsGroup>
+            <RichTextEditor.Bold />
+            <RichTextEditor.Italic />
+            <RichTextEditor.Underline />
+            <RichTextEditor.Strikethrough />
+            <RichTextEditor.Highlight />
+            <RichTextEditor.Code />
+            <RichTextEditor.ClearFormatting />
+          </RichTextEditor.ControlsGroup>
+
+          <RichTextEditor.ControlsGroup>
+            <RichTextEditor.BulletList />
+            <RichTextEditor.OrderedList />
+            <RichTextEditor.Blockquote />
+            <RichTextEditor.CodeBlock />
+            <RichTextEditor.Hr />
+          </RichTextEditor.ControlsGroup>
+
+          <RichTextEditor.ControlsGroup>
+            <RichTextEditor.AlignLeft />
+            <RichTextEditor.AlignCenter />
+            <RichTextEditor.AlignRight />
+            <RichTextEditor.AlignJustify />
+          </RichTextEditor.ControlsGroup>
+
+          <RichTextEditor.ControlsGroup>
+            <RichTextEditor.Link />
+            <RichTextEditor.Unlink />
+            <RichTextEditor.Tooltip
+              label={t('common.editor.insertImage', 'Insert image')}
+            >
+              <RichTextEditor.Control
+                aria-label={t('common.editor.insertImage', 'Insert image')}
+                onClick={() => setIsImagePickerOpen(true)}
+              >
+                <ImagePlusIcon className='rte-editor-icon' />
+              </RichTextEditor.Control>
+            </RichTextEditor.Tooltip>
+          </RichTextEditor.ControlsGroup>
+        </RichTextEditor.Toolbar>
+
+        {editor && <RichTextEditor.BubbleMenu editor={editor} />}
+        <RichTextEditor.Content className='min-h-[260px]' />
+        <RichTextEditor.Footer />
+      </RichTextEditor>
+
+      <FilePickerDialog
+        open={isImagePickerOpen}
+        onOpenChange={setIsImagePickerOpen}
+        mode='file'
+        accept='image/*'
+        onValueChange={(file) => {
+          if (file?.url && editor) {
+            editor
+              .chain()
+              .focus()
+              .setImage({ src: file.url, alt: file.original_name ?? '' })
+              .run()
+          }
+        }}
+      />
     </div>
   )
 }
 
 export default TiptapEditor
+export { TiptapEditor }

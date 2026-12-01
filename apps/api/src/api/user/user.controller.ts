@@ -24,6 +24,7 @@ import {
   Paginated,
   QueryParams,
 } from '../../common/query-builder';
+import { CosplayerCharacterResDto } from '../cosplayer/dto/cosplayer-res.dto';
 import { CreateUserReqDto } from './dto/create-user.req.dto';
 import {
   HandleCosplayerRequestReqDto,
@@ -104,6 +105,40 @@ Response includes paginated data, metadata, and navigation links.`,
   )
   async findUser(@Param('id') id: AutoIncrementID): Promise<UserResDto> {
     return await this.userService.findOne(id);
+  }
+
+  @Get(':id/characters')
+  @ApiAuth({
+    type: CosplayerCharacterResDto,
+    summary: "List user's cosplayer portfolio characters for Admin",
+    isQueryBuilder: true,
+    queryBuilderOptions: {
+      filters: [
+        'characterName',
+        'seriesName',
+        'search',
+        AllowedFilter.exact('characterId'),
+      ],
+      sorts: [
+        'sortOrder',
+        'characterName',
+        'seriesName',
+        'albumsCount',
+        'photosCount',
+        'createdAt',
+      ],
+      defaultSort: 'sortOrder,-createdAt',
+    },
+  })
+  @ApiParam({ name: 'id', type: 'String' })
+  @CheckPolicies((ability: AppAbility) =>
+    ability.can(AppActions.Read, AppSubjects.User),
+  )
+  findUserCharacters(
+    @Param('id') id: AutoIncrementID,
+    @Query() query: QueryParams,
+  ) {
+    return this.userService.findUserCharacters(id, query);
   }
 
   @Put(':id')

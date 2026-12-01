@@ -231,6 +231,11 @@ const PageSeriesEdit = lazy(() =>
     default: m.PageSeriesEdit,
   }))
 )
+const PageSeriesShow = lazy(() =>
+  import('@/pages/series/show').then((m) => ({
+    default: m.PageSeriesShow,
+  }))
+)
 const PageCharactersOverview = lazy(() =>
   import('@/pages/characters').then((m) => ({
     default: m.PageCharactersOverview,
@@ -244,6 +249,11 @@ const PageCharacterCreate = lazy(() =>
 const PageCharacterEdit = lazy(() =>
   import('@/pages/characters/edit').then((m) => ({
     default: m.PageCharacterEdit,
+  }))
+)
+const PageCharacterShow = lazy(() =>
+  import('@/pages/characters/show').then((m) => ({
+    default: m.PageCharacterShow,
   }))
 )
 const PageContentReportsOverview = lazy(() =>
@@ -786,6 +796,14 @@ const appRoutes: RouteObject[] = [
               </RouteAuthorize>
             ),
           },
+          {
+            path: ':id/show',
+            element: (
+              <RouteAuthorize action='read' subject='TAG'>
+                <PageSeriesShow />
+              </RouteAuthorize>
+            ),
+          },
         ],
       },
       {
@@ -812,6 +830,14 @@ const appRoutes: RouteObject[] = [
             element: (
               <RouteAuthorize action='update' subject='TAG'>
                 <PageCharacterEdit />
+              </RouteAuthorize>
+            ),
+          },
+          {
+            path: ':id/show',
+            element: (
+              <RouteAuthorize action='read' subject='TAG'>
+                <PageCharacterShow />
               </RouteAuthorize>
             ),
           },

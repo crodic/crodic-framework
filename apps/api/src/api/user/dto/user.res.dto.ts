@@ -114,6 +114,18 @@ export class UserCosplayerSummaryResDto {
   @NumberField()
   @Expose()
   rankingScore!: number;
+
+  @NumberFieldOptional()
+  @Expose()
+  totalLikesCount?: number;
+
+  @NumberFieldOptional()
+  @Expose()
+  albumsCount?: number;
+
+  @NumberFieldOptional()
+  @Expose()
+  charactersCount?: number;
 }
 
 @Exclude()

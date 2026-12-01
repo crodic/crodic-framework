@@ -5,8 +5,13 @@ import {
   apiMetadataSchema,
   type RestQueryParams,
 } from '@/global'
+import { parsePaginatedResponse } from '@/lib/api-pagination'
 import http from '@/lib/http'
-import { userSchema, type UserSchema } from './schema'
+import {
+  userCosplayerCharacterSchema,
+  userSchema,
+  type UserSchema,
+} from './schema'
 
 async function getUserListing(
   params: RestQueryParams
@@ -84,4 +89,26 @@ export const useDataGetUserDetail = (id: string) =>
   useQuery<UserSchema>({
     queryKey: ['user', id],
     queryFn: () => apiGetUserById(id),
+  })
+
+export async function apiGetUserCharacters(
+  userId: string,
+  params: RestQueryParams
+) {
+  const response = await http.get(`/users/${userId}/characters`, { params })
+  return parsePaginatedResponse(
+    userCosplayerCharacterSchema,
+    response.data,
+    params
+  )
+}
+
+export const useDataUserCharacters = (
+  userId: string,
+  params: RestQueryParams
+) =>
+  useQuery({
+    queryKey: ['user-characters', userId, params],
+    enabled: Boolean(userId),
+    queryFn: () => apiGetUserCharacters(userId, params),
   })

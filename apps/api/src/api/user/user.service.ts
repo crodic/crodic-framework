@@ -219,6 +219,75 @@ export class UserService {
     return user.toDto(UserResDto);
   }
 
+  async findUserCharacters(userId: AutoIncrementID, query: QueryParams) {
+    assert(userId, 'userId is required');
+    const qb = this.dataSource
+      .getRepository(CosplayerCharacterEntity)
+      .createQueryBuilder('cc')
+      .leftJoinAndSelect('cc.character', 'character')
+      .leftJoinAndSelect('character.series', 'series')
+      .where('cc.userId = :userId', { userId });
+
+    const paginated = await QueryBuilder.for(qb, query)
+      .allowedFilters([
+        'characterName',
+        'seriesName',
+        AllowedFilter.exact('characterId'),
+        AllowedFilter.callback('search', (builder, value) => {
+          const term = Array.isArray(value) ? String(value[0]) : String(value);
+          const clean = term.trim().toLowerCase();
+          if (!clean) return;
+          builder.andWhere(
+            `(LOWER(cc.characterName) LIKE :q OR LOWER(cc.seriesName) LIKE :q OR LOWER(character.name) LIKE :q OR LOWER(series.name) LIKE :q)`,
+            { q: `%${clean}%` },
+          );
+        }),
+      ])
+      .allowedSorts([
+        'sortOrder',
+        'characterName',
+        'seriesName',
+        'albumsCount',
+        'photosCount',
+        'createdAt',
+      ])
+      .defaultSort('sortOrder,-createdAt')
+      .paginate();
+
+    const mapped = paginated.data.map((cc) => ({
+      id: cc.id,
+      userId: cc.userId,
+      characterId: cc.characterId ?? null,
+      characterName: cc.characterName,
+      seriesName: cc.seriesName,
+      coverImageUrl: cc.coverImageUrl,
+      albumsCount: Number(cc.albumsCount || 0),
+      photosCount: Number(cc.photosCount || 0),
+      sortOrder: Number(cc.sortOrder || 0),
+      createdAt: cc.createdAt,
+      updatedAt: cc.updatedAt,
+      character: cc.character
+        ? {
+            id: cc.character.id,
+            name: cc.character.name,
+            slug: cc.character.slug,
+            avatarUrl: cc.character.avatarUrl ?? null,
+            status: cc.character.status,
+            isOfficial: cc.character.isOfficial,
+            series: cc.character.series
+              ? {
+                  id: cc.character.series.id,
+                  name: cc.character.series.name,
+                  slug: cc.character.series.slug,
+                }
+              : null,
+          }
+        : null,
+    }));
+
+    return new Paginated(mapped, paginated.meta, paginated.links);
+  }
+
   async update(id: AutoIncrementID, updateUserDto: UpdateUserReqDto) {
     const user = await this.userRepository.findOneByOrFail({ id });
 

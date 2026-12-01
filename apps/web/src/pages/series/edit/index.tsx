@@ -34,7 +34,7 @@ export function PageSeriesEdit() {
 
   const mutation = useMutation({
     mutationFn: async (payload: SeriesFormPayload) => {
-      const res = await http.patch(`/admin/series/${id}`, payload)
+      const res = await http.put(`/admin/series/${id}`, payload)
       return res.data
     },
     onSuccess: () => {

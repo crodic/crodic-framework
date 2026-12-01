@@ -1,21 +1,17 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  BadgeCheck,
-  CheckCircle2,
-  GitMerge,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-} from 'lucide-react'
+import { PlusIcon } from 'lucide-react'
+import { parseAsString } from 'nuqs'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import http from '@/lib/http'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
-import { Badge } from '@/components/ui/badge'
+import {
+  useRestResourceTable,
+  type RestResourceQueryBuilderFn,
+} from '@/hooks/use-rest-resource-table'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -24,7 +20,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -33,25 +28,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
+import { DataTable } from '@/components/data-table/data-table'
+import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
-import type { CharacterRow } from './types'
+import { getCharactersTableColumns } from './columns'
+import {
+  apiApproveAdminCharacter,
+  apiDeleteAdminCharacter,
+  apiMergeAdminCharacter,
+  useDataAdminCharactersOverview,
+} from './queries'
+import { CharacterColumnKey, type CharacterSummary } from './schema'
+import type { SeriesOption } from './types'
 
-const STATUS_BADGE: Record<string, string> = {
-  active: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30',
-  pending: 'bg-amber-500/15 text-amber-600 border-amber-500/30',
-  banned: 'bg-rose-500/15 text-rose-600 border-rose-500/30',
-  merged: 'bg-slate-500/15 text-slate-500 border-slate-500/30',
-}
+const characterFilterParsers = {
+  name: parseAsString,
+  seriesId: parseAsString,
+  status: parseAsString,
+} as const
 
 export function PageCharactersOverview() {
   const { t } = useTranslation()
@@ -59,33 +56,24 @@ export function PageCharactersOverview() {
   const queryClient = useQueryClient()
   useBreadcrumb([{ title: t('navigation.kosume.characters') }])
 
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<string>('all')
-  const [mergeSource, setMergeSource] = useState<CharacterRow | null>(null)
+  const [mergeSource, setMergeSource] = useState<CharacterSummary | null>(null)
   const [mergeTargetId, setMergeTargetId] = useState('')
-  const [deleteTarget, setDeleteTarget] = useState<CharacterRow | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<CharacterSummary | null>(
+    null
+  )
 
-  const { data: characters = [], isLoading } = useQuery({
-    queryKey: ['admin-characters', search, statusFilter],
+  const { data: seriesOptions = [] } = useQuery({
+    queryKey: ['admin-series-options'],
     queryFn: async () => {
-      const params: Record<string, string | number> = {
-        limit: 100,
-        sort: '-createdAt',
-      }
-      if (search.trim()) params['filter[search]'] = search.trim()
-      if (statusFilter !== 'all') params['filter[status]'] = statusFilter
-      const res = await http.get('/admin/characters', { params })
-      return (res.data?.data ?? []) as CharacterRow[]
+      const res = await http.get('/admin/series', {
+        params: { limit: 200, sort: 'name' },
+      })
+      return (res.data?.data ?? []) as SeriesOption[]
     },
   })
 
   const approveMutation = useMutation({
-    mutationFn: async (id: string) => {
-      await http.patch(`/admin/characters/${id}`, {
-        status: 'active',
-        isOfficial: true,
-      })
-    },
+    mutationFn: apiApproveAdminCharacter,
     onSuccess: () => {
       toast.success(t('characters.messages.approved'))
       queryClient.invalidateQueries({ queryKey: ['admin-characters'] })
@@ -94,9 +82,7 @@ export function PageCharactersOverview() {
   })
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      await http.delete(`/admin/characters/${id}`)
-    },
+    mutationFn: apiDeleteAdminCharacter,
     onSuccess: () => {
       toast.success(t('characters.messages.deleted'))
       setDeleteTarget(null)
@@ -108,9 +94,7 @@ export function PageCharactersOverview() {
   const mergeMutation = useMutation({
     mutationFn: async () => {
       if (!mergeSource || !mergeTargetId) return
-      await http.post(`/admin/characters/${mergeSource.id}/merge`, {
-        targetId: mergeTargetId,
-      })
+      return apiMergeAdminCharacter(mergeSource.id, mergeTargetId)
     },
     onSuccess: () => {
       toast.success(t('characters.messages.merged'))
@@ -121,6 +105,63 @@ export function PageCharactersOverview() {
     onError: restApiErrorHandler,
   })
 
+  const { data: mergeOptions = [] } = useQuery({
+    queryKey: ['admin-characters-merge-options'],
+    enabled: Boolean(mergeSource),
+    queryFn: async () => {
+      const res = await http.get('/admin/characters', {
+        params: { limit: 200, sort: 'name' },
+      })
+      return (res.data?.data ?? []) as CharacterSummary[]
+    },
+  })
+
+  const columns = useMemo(
+    () =>
+      getCharactersTableColumns({
+        t,
+        seriesOptions,
+        onView: (row) => navigate(`/characters/${row.id}/show`),
+        onApprove: (row) => approveMutation.mutate(row.id),
+        onEdit: (row) => navigate(`/characters/${row.id}/edit`),
+        onMerge: (row) => {
+          setMergeSource(row)
+          setMergeTargetId('')
+        },
+        onDelete: (row) => setDeleteTarget(row),
+      }),
+    [approveMutation, navigate, seriesOptions, t]
+  )
+
+  const buildQuery: RestResourceQueryBuilderFn<typeof characterFilterParsers> =
+    useCallback((builder, filter) => {
+      if (filter.name) {
+        builder.filter('search', filter.name)
+      }
+      if (filter.seriesId) {
+        builder.filter('seriesId', filter.seriesId)
+      }
+      if (filter.status) {
+        builder.filter('status', filter.status)
+      }
+    }, [])
+
+  const {
+    table,
+    data = [],
+    meta,
+    isFetching,
+  } = useRestResourceTable<CharacterSummary, typeof characterFilterParsers>({
+    columns,
+    filterParsers: characterFilterParsers,
+    queryHook: useDataAdminCharactersOverview,
+    buildQuery,
+    initialState: {
+      columnPinning: { right: ['actions'] },
+      sorting: [{ id: CharacterColumnKey.createdAt, desc: true }],
+    },
+  })
+
   return (
     <Main>
       <div className='space-y-6'>
@@ -129,181 +170,22 @@ export function PageCharactersOverview() {
           description={t('characters.description')}
           actions={
             <Button onClick={() => navigate('/characters/create')}>
-              <Plus className='mr-2 size-4' />
+              <PlusIcon className='mr-2 size-4' />
               {t('characters.actions.create')}
             </Button>
           }
         />
 
-        <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
-          <div className='relative flex-1'>
-            <Search className='text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2' />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('characters.searchPlaceholder')}
-              className='pl-9'
-            />
-          </div>
-          <div className='w-full sm:w-56'>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className='w-full'>
-                <SelectValue placeholder={t('characters.table.status')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='all'>
-                  {t('characters.statusFilter.all')}
-                </SelectItem>
-                <SelectItem value='pending'>
-                  {t('characters.statusFilter.pending')}
-                </SelectItem>
-                <SelectItem value='active'>
-                  {t('characters.statusFilter.active')}
-                </SelectItem>
-                <SelectItem value='merged'>
-                  {t('characters.statusFilter.merged')}
-                </SelectItem>
-                <SelectItem value='banned'>
-                  {t('characters.statusFilter.banned')}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        <div className='bg-card rounded-xl border'>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('characters.table.character')}</TableHead>
-                <TableHead>{t('characters.table.series')}</TableHead>
-                <TableHead>{t('characters.table.status')}</TableHead>
-                <TableHead>{t('characters.table.stats')}</TableHead>
-                <TableHead className='text-right'>
-                  {t('characters.table.actions')}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={5} className='py-10 text-center'>
-                    {t('characters.table.loading')}
-                  </TableCell>
-                </TableRow>
-              ) : characters.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className='text-muted-foreground py-10 text-center'
-                  >
-                    {t('characters.table.empty')}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                characters.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell>
-                      <div className='flex items-center gap-3'>
-                        {row.avatarUrl ? (
-                          <img
-                            src={row.avatarUrl}
-                            alt={row.name}
-                            className='h-12 w-9 rounded object-cover'
-                          />
-                        ) : (
-                          <div className='bg-muted text-muted-foreground flex h-12 w-9 items-center justify-center rounded text-xs font-semibold'>
-                            {row.name.slice(0, 2).toUpperCase()}
-                          </div>
-                        )}
-                        <div>
-                          <div className='flex items-center gap-1.5 font-medium'>
-                            <span>{row.name}</span>
-                            {row.isOfficial && (
-                              <BadgeCheck className='text-primary size-4' />
-                            )}
-                          </div>
-                          <p className='text-muted-foreground text-xs'>
-                            /{row.slug}
-                          </p>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {row.series ? (
-                        <Badge variant='secondary'>{row.series.name}</Badge>
-                      ) : (
-                        <span className='text-muted-foreground text-xs'>
-                          {t('characters.table.standalone')}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant='outline'
-                        className={STATUS_BADGE[row.status] ?? ''}
-                      >
-                        {t(`characters.statuses.${row.status}`, row.status)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className='text-muted-foreground text-sm'>
-                      {t('characters.table.postsCount', {
-                        count: row.postsCount,
-                      })}{' '}
-                      ·{' '}
-                      {t('characters.table.cosplayersCount', {
-                        count: row.cosplayersCount,
-                      })}
-                    </TableCell>
-                    <TableCell className='text-right'>
-                      <div className='flex items-center justify-end gap-1'>
-                        {row.status === 'pending' && (
-                          <Button
-                            size='sm'
-                            variant='outline'
-                            onClick={() => approveMutation.mutate(row.id)}
-                            title={t('characters.actions.approve')}
-                          >
-                            <CheckCircle2 className='mr-1 size-3.5 text-emerald-600' />
-                            {t('characters.actions.approve')}
-                          </Button>
-                        )}
-                        <Button
-                          size='icon'
-                          variant='ghost'
-                          onClick={() => navigate(`/characters/${row.id}/edit`)}
-                          title={t('characters.actions.edit')}
-                        >
-                          <Pencil className='size-4' />
-                        </Button>
-                        <Button
-                          size='icon'
-                          variant='ghost'
-                          onClick={() => {
-                            setMergeSource(row)
-                            setMergeTargetId('')
-                          }}
-                          title={t('characters.actions.merge')}
-                        >
-                          <GitMerge className='size-4' />
-                        </Button>
-                        <Button
-                          size='icon'
-                          variant='ghost'
-                          className='text-destructive'
-                          onClick={() => setDeleteTarget(row)}
-                          title={t('characters.actions.delete')}
-                        >
-                          <Trash2 className='size-4' />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          table={table}
+          isFetching={isFetching}
+          totalRows={meta?.totalItems ?? data.length}
+          onClickRowAction={(row) => navigate(`/characters/${row.id}/show`)}
+        >
+          <DataTableToolbar table={table}>
+            <DataTableSortList table={table} />
+          </DataTableToolbar>
+        </DataTable>
       </div>
 
       <Dialog
@@ -331,7 +213,7 @@ export function PageCharactersOverview() {
                   />
                 </SelectTrigger>
                 <SelectContent>
-                  {characters
+                  {mergeOptions
                     .filter(
                       (c) => c.id !== mergeSource?.id && c.status !== 'merged'
                     )

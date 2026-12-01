@@ -1,4 +1,4 @@
-import { QueryParams } from '../../../common/query-builder';
+import { AllowedFilter, QueryParams } from '../../../common/query-builder';
 import { AutoIncrementID } from '../../../common/types/common.type';
 import { ApiAuth } from '../../../decorators/http.decorators';
 import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
@@ -36,6 +36,25 @@ export class SeriesAdminController {
     type: SeriesSummaryResDto,
     summary: 'Admin: List all series',
     isQueryBuilder: true,
+    queryBuilderOptions: {
+      filters: [
+        'name',
+        'slug',
+        'search',
+        AllowedFilter.exact('mediaType'),
+        AllowedFilter.exact('safetyRating'),
+        AllowedFilter.exact('isOfficial'),
+        AllowedFilter.exact('status'),
+      ],
+      sorts: [
+        'name',
+        'postsCount',
+        'charactersCount',
+        'createdAt',
+        'updatedAt',
+      ],
+      defaultSort: '-postsCount',
+    },
   })
   findAll(@Query() query: QueryParams, @Query('locale') locale?: string) {
     return this.seriesService.findAll(query, locale || 'en', false);

@@ -3,10 +3,15 @@ import { format } from 'date-fns'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeftIcon,
+  BadgeCheckIcon,
   EditIcon,
+  HeartIcon,
+  ImagesIcon,
   Loader2,
   RotateCcw,
   TrashIcon,
+  TrophyIcon,
+  UsersIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
@@ -18,6 +23,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Tooltip,
   TooltipContent,
@@ -37,6 +43,8 @@ import {
   apiRestoreUser,
   useDataGetUserDetail,
 } from '../queries'
+import { UserCharactersPanel } from './user-characters-panel'
+import { UserPostsPanel } from './user-posts-panel'
 
 export function PageUserShow() {
   const navigate = useNavigate()
@@ -335,224 +343,390 @@ export function PageUserShow() {
           </div>
         )}
 
-        <div className='grid gap-8 md:grid-cols-[250px_1fr]'>
-          <Card className='h-max'>
-            <CardContent>
-              <div className='flex flex-col items-center gap-4'>
-                <Avatar className='inline-block size-24'>
-                  <AvatarFallback>
-                    {data?.fullName?.slice(0, 2)?.toUpperCase() || 'US'}
-                  </AvatarFallback>
-                  <AvatarImage
-                    src={data?.avatar ?? undefined}
-                    alt={data?.fullName}
-                  />
-                </Avatar>
-                <h3 className='text-lg font-bold'>{data?.fullName}</h3>
-              </div>
-            </CardContent>
-          </Card>
+        <Tabs defaultValue='overview' className='space-y-6'>
+          <TabsList>
+            <TabsTrigger value='overview'>
+              {t('users.show.tabs.overview')}
+            </TabsTrigger>
+            <TabsTrigger value='posts'>
+              <ImagesIcon className='mr-1.5 size-4' />
+              {t('users.show.tabs.posts')}
+            </TabsTrigger>
+            <TabsTrigger value='characters'>
+              <UsersIcon className='mr-1.5 size-4' />
+              {t('users.show.tabs.characters')}
+              {data?.cosplayerProfile?.charactersCount !== undefined && (
+                <Badge
+                  variant='secondary'
+                  className='ml-1.5 px-1.5 py-0 text-[10px]'
+                >
+                  {data.cosplayerProfile.charactersCount}
+                </Badge>
+              )}
+            </TabsTrigger>
+          </TabsList>
 
-          <div className='flex flex-col gap-6'>
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('users.show.cardTitle')}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Descriptions>
-                  <DescriptionItem
-                    label={t('users.show.email')}
-                    value={data?.email}
+          <TabsContent value='overview' className='space-y-6'>
+            <div className='grid gap-6 md:grid-cols-[260px_1fr]'>
+              <Card className='h-max overflow-hidden'>
+                {data?.cosplayerProfile?.coverUrl && (
+                  <img
+                    src={data.cosplayerProfile.coverUrl}
+                    alt={data.cosplayerProfile.displayName}
+                    className='h-28 w-full object-cover'
                   />
-                  <DescriptionItem
-                    label={t('users.show.fullName')}
-                    value={data?.fullName}
-                  />
-                  <DescriptionItem
-                    label={t('users.show.username', 'Username')}
-                    value={data?.username ? `@${data.username}` : '—'}
-                  />
-                  <DescriptionItem label={t('users.show.status', 'Trạng thái')}>
-                    <div className='mt-2 flex flex-wrap gap-1'>
-                      {isDeleted ? (
-                        <Badge variant='destructive' className='text-xs'>
-                          {t('common.status.deleted', 'Deleted')}
+                )}
+                <CardContent className='pt-6'>
+                  <div className='flex flex-col items-center gap-3 text-center'>
+                    <Avatar className='inline-block size-24 border'>
+                      <AvatarFallback>
+                        {data?.fullName?.slice(0, 2)?.toUpperCase() || 'US'}
+                      </AvatarFallback>
+                      <AvatarImage
+                        src={
+                          data?.cosplayerProfile?.avatarUrl ??
+                          data?.avatar ??
+                          undefined
+                        }
+                        alt={data?.fullName}
+                      />
+                    </Avatar>
+                    <div>
+                      <div className='flex items-center justify-center gap-1.5'>
+                        <h3 className='text-lg font-bold'>{data?.fullName}</h3>
+                        {data?.cosplayerProfile?.isVerified && (
+                          <BadgeCheckIcon className='text-primary size-4' />
+                        )}
+                      </div>
+                      {data?.username && (
+                        <p className='text-muted-foreground text-xs'>
+                          @{data.username}
+                        </p>
+                      )}
+                    </div>
+                    <div className='flex flex-wrap justify-center gap-1.5'>
+                      {data?.cosplayerProfile && (
+                        <Badge variant='secondary'>
+                          {data.cosplayerProfile.roleBadge || 'Cosplayer'}
                         </Badge>
-                      ) : (
-                        <Badge variant='outline-success' className='text-xs'>
-                          {t('common.status.active', 'Active')}
+                      )}
+                      {data?.cosplayerProfile?.isCraftingCreator && (
+                        <Badge variant='outline'>
+                          {t('users.show.craftingCreator')}
                         </Badge>
                       )}
                     </div>
-                  </DescriptionItem>
-                  <DescriptionItem
-                    label={t(
-                      'users.show.emailVerifiedStatus',
-                      'Xác minh Email'
-                    )}
-                    value={
-                      data?.verifiedAt
-                        ? t('users.show.emailVerified', 'Đã xác minh Email')
-                        : t('users.show.emailUnverified', 'Chưa xác minh Email')
-                    }
-                  />
-                  <DescriptionItem
-                    label={t('users.show.createdAt')}
-                    value={format(new Date(data.createdAt), 'dd/MM/yyyy HH:mm')}
-                  />
-                  <DescriptionItem
-                    label={t('users.show.updatedAt')}
-                    value={format(new Date(data.updatedAt), 'dd/MM/yyyy HH:mm')}
-                  />
-                </Descriptions>
-              </CardContent>
-            </Card>
-
-            {data && data.cosplayerProfile && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>
-                    {t('users.show.cosplayerProfileTitle', 'Hồ sơ Cosplayer')}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Descriptions>
-                    <DescriptionItem
-                      label={t(
-                        'users.show.cosplayerDisplayName',
-                        'Tên hiển thị'
-                      )}
-                      value={data.cosplayerProfile.displayName}
-                    />
-                    <DescriptionItem
-                      label={t('users.show.cosplayerBadge', 'Huy hiệu')}
-                      value={data.cosplayerProfile.roleBadge || 'Cosplayer'}
-                    />
-                    <DescriptionItem
-                      label={t('users.show.cosplayerSlug', 'Đường dẫn (Slug)')}
-                      value={`/${data.cosplayerProfile.slug}`}
-                    />
-                    <DescriptionItem
-                      label='Tagline'
-                      value={data.cosplayerProfile.tagline || '—'}
-                    />
-                    <DescriptionItem
-                      label='Địa điểm / Khu vực'
-                      value={
-                        [
-                          data.cosplayerProfile.locationLabel,
-                          data.cosplayerProfile.workArea,
-                        ]
-                          .filter(Boolean)
-                          .join(' • ') || '—'
-                      }
-                    />
-                    <DescriptionItem
-                      label='Chỉ số cơ thể'
-                      value={
-                        [
-                          data.cosplayerProfile.heightCm
-                            ? `${data.cosplayerProfile.heightCm} cm`
-                            : null,
-                          data.cosplayerProfile.experienceYearsNum
-                            ? `${data.cosplayerProfile.experienceYearsNum}+ năm kinh nghiệm`
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' • ') || '—'
-                      }
-                    />
-                    <DescriptionItem
-                      label='Kỹ năng'
-                      value={
-                        data.cosplayerProfile.skills?.length
-                          ? data.cosplayerProfile.skills.join(', ')
-                          : '—'
-                      }
-                    />
-                    <DescriptionItem
-                      label='Sở trường'
-                      value={
-                        data.cosplayerProfile.specialties?.length
-                          ? data.cosplayerProfile.specialties.join(', ')
-                          : '—'
-                      }
-                    />
-                    <DescriptionItem
-                      label='Giải thưởng'
-                      value={
-                        data.cosplayerProfile.awardsBadges?.length
-                          ? data.cosplayerProfile.awardsBadges.join(', ')
-                          : '—'
-                      }
-                    />
-                    <DescriptionItem
-                      label='Liên hệ'
-                      value={
-                        [
-                          data.cosplayerProfile.contactEmail,
-                          data.cosplayerProfile.contactPhone,
-                        ]
-                          .filter(Boolean)
-                          .join(' • ') || '—'
-                      }
-                    />
-                    <DescriptionItem
-                      label='Mạng xã hội'
-                      value={
-                        [
-                          data.cosplayerProfile.facebookUrl
-                            ? `FB: ${data.cosplayerProfile.facebookUrl}`
-                            : null,
-                          data.cosplayerProfile.instagramUrl
-                            ? `IG: ${data.cosplayerProfile.instagramUrl}`
-                            : null,
-                          data.cosplayerProfile.tiktokUrl
-                            ? `TikTok: ${data.cosplayerProfile.tiktokUrl}`
-                            : null,
-                          data.cosplayerProfile.twitterUrl
-                            ? `X: ${data.cosplayerProfile.twitterUrl}`
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' | ') || '—'
-                      }
-                    />
-                    <DescriptionItem
-                      label='Giới thiệu ngắn'
-                      value={data.cosplayerProfile.bio || '—'}
-                    />
-                    <DescriptionItem
-                      label='Tiểu sử nghệ thuật'
-                      value={data.cosplayerProfile.artisticBio || '—'}
-                    />
-                    <DescriptionItem
-                      label={t('users.show.rankingScore', 'Điểm xếp hạng')}
-                      value={`${data.cosplayerProfile.rankingScore ?? 0} pts`}
-                    />
-                    <DescriptionItem
-                      label={t(
-                        'users.show.cosplayerVerified',
-                        'Tích xanh Cosplayer'
-                      )}
-                      value={
-                        data.cosplayerProfile.isVerified
-                          ? t(
-                              'users.show.cosplayerVerifiedTrue',
-                              'Đã duyệt tích xanh (Verified)'
-                            )
-                          : t(
-                              'users.show.cosplayerVerifiedFalse',
-                              'Chưa duyệt tích xanh'
-                            )
-                      }
-                    />
-                  </Descriptions>
+                  </div>
                 </CardContent>
               </Card>
-            )}
-          </div>
-        </div>
+
+              <div className='flex flex-col gap-6'>
+                {data?.cosplayerProfile && (
+                  <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+                    <Card>
+                      <CardContent className='flex items-center gap-3 pt-6'>
+                        <TrophyIcon className='text-primary size-5 shrink-0' />
+                        <div>
+                          <p className='text-muted-foreground text-xs'>
+                            {t('users.show.rankingScore', 'Ranking Score')}
+                          </p>
+                          <p className='text-lg font-bold tabular-nums'>
+                            {data.cosplayerProfile.rankingScore ?? 0}
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardContent className='flex items-center gap-3 pt-6'>
+                        <HeartIcon className='size-5 shrink-0 text-rose-500' />
+                        <div>
+                          <p className='text-muted-foreground text-xs'>
+                            {t('users.show.totalLikes')}
+                          </p>
+                          <p className='text-lg font-bold tabular-nums'>
+                            {data.cosplayerProfile.totalLikesCount ?? 0}
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardContent className='flex items-center gap-3 pt-6'>
+                        <ImagesIcon className='size-5 shrink-0 text-blue-500' />
+                        <div>
+                          <p className='text-muted-foreground text-xs'>
+                            {t('users.show.albumsCount')}
+                          </p>
+                          <p className='text-lg font-bold tabular-nums'>
+                            {data.cosplayerProfile.albumsCount ?? 0}
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardContent className='flex items-center gap-3 pt-6'>
+                        <UsersIcon className='size-5 shrink-0 text-emerald-500' />
+                        <div>
+                          <p className='text-muted-foreground text-xs'>
+                            {t('users.show.charactersCount')}
+                          </p>
+                          <p className='text-lg font-bold tabular-nums'>
+                            {data.cosplayerProfile.charactersCount ?? 0}
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                )}
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{t('users.show.cardTitle')}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <Descriptions>
+                      <DescriptionItem
+                        label={t('users.show.email')}
+                        value={data?.email}
+                      />
+                      <DescriptionItem
+                        label={t('users.show.fullName')}
+                        value={data?.fullName}
+                      />
+                      <DescriptionItem
+                        label={t('users.show.username', 'Username')}
+                        value={data?.username ? `@${data.username}` : '—'}
+                      />
+                      <DescriptionItem label={t('users.show.status', 'Status')}>
+                        <div className='mt-2 flex flex-wrap gap-1'>
+                          {isDeleted ? (
+                            <Badge variant='destructive' className='text-xs'>
+                              {t('common.status.deleted', 'Deleted')}
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant='outline-success'
+                              className='text-xs'
+                            >
+                              {t('common.status.active', 'Active')}
+                            </Badge>
+                          )}
+                        </div>
+                      </DescriptionItem>
+                      <DescriptionItem
+                        label={t(
+                          'users.show.emailVerifiedStatus',
+                          'Email Verification'
+                        )}
+                        value={
+                          data?.verifiedAt
+                            ? t('users.show.emailVerified', 'Verified')
+                            : t('users.show.emailUnverified', 'Unverified')
+                        }
+                      />
+                      <DescriptionItem
+                        label={t('users.show.createdAt')}
+                        value={format(
+                          new Date(data.createdAt),
+                          'dd/MM/yyyy HH:mm'
+                        )}
+                      />
+                      <DescriptionItem
+                        label={t('users.show.updatedAt')}
+                        value={format(
+                          new Date(data.updatedAt),
+                          'dd/MM/yyyy HH:mm'
+                        )}
+                      />
+                    </Descriptions>
+                  </CardContent>
+                </Card>
+
+                {data && data.cosplayerProfile && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>
+                        {t(
+                          'users.show.cosplayerProfileTitle',
+                          'Cosplayer Profile'
+                        )}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <Descriptions>
+                        <DescriptionItem
+                          label={t(
+                            'users.show.cosplayerDisplayName',
+                            'Display Name'
+                          )}
+                          value={data.cosplayerProfile.displayName}
+                        />
+                        <DescriptionItem
+                          label={t('users.show.cosplayerBadge', 'Badge')}
+                          value={data.cosplayerProfile.roleBadge || 'Cosplayer'}
+                        />
+                        <DescriptionItem
+                          label={t('users.show.cosplayerSlug', 'Slug')}
+                          value={`/${data.cosplayerProfile.slug}`}
+                        />
+                        <DescriptionItem
+                          label={t('users.show.tagline')}
+                          value={data.cosplayerProfile.tagline || '—'}
+                        />
+                        <DescriptionItem
+                          label={t('users.show.location')}
+                          value={
+                            [
+                              data.cosplayerProfile.locationLabel,
+                              data.cosplayerProfile.workArea,
+                            ]
+                              .filter(Boolean)
+                              .join(' • ') || '—'
+                          }
+                        />
+                        <DescriptionItem
+                          label={t('users.show.bodyStats')}
+                          value={
+                            [
+                              data.cosplayerProfile.heightCm
+                                ? `${data.cosplayerProfile.heightCm} cm`
+                                : null,
+                              data.cosplayerProfile.experienceYearsNum
+                                ? t('users.show.experienceYears', {
+                                    years:
+                                      data.cosplayerProfile.experienceYearsNum,
+                                  })
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' • ') || '—'
+                          }
+                        />
+                        <DescriptionItem
+                          label={t('users.show.skills')}
+                          value={
+                            data.cosplayerProfile.skills?.length
+                              ? data.cosplayerProfile.skills.join(', ')
+                              : '—'
+                          }
+                        />
+                        <DescriptionItem
+                          label={t('users.show.specialties')}
+                          value={
+                            data.cosplayerProfile.specialties?.length
+                              ? data.cosplayerProfile.specialties.join(', ')
+                              : '—'
+                          }
+                        />
+                        <DescriptionItem
+                          label={t('users.show.awards')}
+                          value={
+                            data.cosplayerProfile.awardsBadges?.length
+                              ? data.cosplayerProfile.awardsBadges.join(', ')
+                              : '—'
+                          }
+                        />
+                        <DescriptionItem
+                          label={t('users.show.contact')}
+                          value={
+                            [
+                              data.cosplayerProfile.contactEmail,
+                              data.cosplayerProfile.contactPhone,
+                            ]
+                              .filter(Boolean)
+                              .join(' • ') || '—'
+                          }
+                        />
+                        <DescriptionItem label={t('users.show.socials')}>
+                          <div className='flex flex-wrap gap-2 text-xs'>
+                            {data.cosplayerProfile.facebookUrl && (
+                              <a
+                                href={data.cosplayerProfile.facebookUrl}
+                                target='_blank'
+                                rel='noreferrer'
+                                className='text-primary hover:underline'
+                              >
+                                Facebook
+                              </a>
+                            )}
+                            {data.cosplayerProfile.instagramUrl && (
+                              <a
+                                href={data.cosplayerProfile.instagramUrl}
+                                target='_blank'
+                                rel='noreferrer'
+                                className='text-primary hover:underline'
+                              >
+                                Instagram
+                              </a>
+                            )}
+                            {data.cosplayerProfile.tiktokUrl && (
+                              <a
+                                href={data.cosplayerProfile.tiktokUrl}
+                                target='_blank'
+                                rel='noreferrer'
+                                className='text-primary hover:underline'
+                              >
+                                TikTok
+                              </a>
+                            )}
+                            {data.cosplayerProfile.twitterUrl && (
+                              <a
+                                href={data.cosplayerProfile.twitterUrl}
+                                target='_blank'
+                                rel='noreferrer'
+                                className='text-primary hover:underline'
+                              >
+                                X / Twitter
+                              </a>
+                            )}
+                            {!data.cosplayerProfile.facebookUrl &&
+                              !data.cosplayerProfile.instagramUrl &&
+                              !data.cosplayerProfile.tiktokUrl &&
+                              !data.cosplayerProfile.twitterUrl && (
+                                <span>—</span>
+                              )}
+                          </div>
+                        </DescriptionItem>
+                        <DescriptionItem
+                          label={t('users.show.bio')}
+                          value={data.cosplayerProfile.bio || '—'}
+                        />
+                        <DescriptionItem
+                          label={t('users.show.artisticBio')}
+                          value={data.cosplayerProfile.artisticBio || '—'}
+                        />
+                        <DescriptionItem
+                          label={t(
+                            'users.show.cosplayerVerified',
+                            'Cosplayer Verified'
+                          )}
+                          value={
+                            data.cosplayerProfile.isVerified
+                              ? t(
+                                  'users.show.cosplayerVerifiedTrue',
+                                  'Verified'
+                                )
+                              : t(
+                                  'users.show.cosplayerVerifiedFalse',
+                                  'Unverified'
+                                )
+                          }
+                        />
+                      </Descriptions>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value='posts'>
+            <UserPostsPanel userId={id} />
+          </TabsContent>
+
+          <TabsContent value='characters'>
+            <UserCharactersPanel userId={id} />
+          </TabsContent>
+        </Tabs>
       </Main>
     </>
   )

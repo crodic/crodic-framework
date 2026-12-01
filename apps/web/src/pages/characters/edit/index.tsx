@@ -34,7 +34,7 @@ export function PageCharacterEdit() {
 
   const mutation = useMutation({
     mutationFn: async (payload: CharacterFormPayload) => {
-      const res = await http.patch(`/admin/characters/${id}`, payload)
+      const res = await http.put(`/admin/characters/${id}`, payload)
       return res.data
     },
     onSuccess: () => {

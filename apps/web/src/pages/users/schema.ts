@@ -39,9 +39,55 @@ export const userCosplayerSummarySchema = z.object({
   isVerified: z.boolean(),
   isCraftingCreator: z.boolean().default(false),
   rankingScore: z.number(),
+  totalLikesCount: z.coerce.number().default(0),
+  albumsCount: z.coerce.number().default(0),
+  charactersCount: z.coerce.number().default(0),
 })
 
 export type UserCosplayerSummary = z.infer<typeof userCosplayerSummarySchema>
+
+export const userCosplayerCharacterSchema = z.object({
+  id: z.union([z.string(), z.number()]).transform(String),
+  userId: z.union([z.string(), z.number()]).transform(String),
+  characterId: z
+    .union([z.string(), z.number()])
+    .transform(String)
+    .nullable()
+    .optional(),
+  characterName: z.string(),
+  seriesName: z.string(),
+  coverImageUrl: z.string(),
+  albumsCount: z.coerce.number().default(0),
+  photosCount: z.coerce.number().default(0),
+  sortOrder: z.coerce.number().default(0),
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
+  character: z
+    .object({
+      id: z.union([z.string(), z.number()]).transform(String),
+      name: z.string(),
+      slug: z.string(),
+      avatarUrl: z.string().nullable().optional(),
+      status: z
+        .enum(['active', 'pending', 'merged', 'banned'])
+        .default('active'),
+      isOfficial: z.boolean().default(false),
+      series: z
+        .object({
+          id: z.union([z.string(), z.number()]).transform(String),
+          name: z.string(),
+          slug: z.string(),
+        })
+        .nullable()
+        .optional(),
+    })
+    .nullable()
+    .optional(),
+})
+
+export type UserCosplayerCharacter = z.infer<
+  typeof userCosplayerCharacterSchema
+>
 
 export const userSchema = z.object({
   id: z.string(),
