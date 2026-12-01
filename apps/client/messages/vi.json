@@ -1987,5 +1987,11 @@
     "photosLabel": "{count} ảnh",
     "seriesLabel": "Series",
     "loadMore": "Xem thêm nhân vật"
+  },
+  "BetaBanner": {
+    "prefix": "Đây là phiên bản Beta! Đăng ký tham gia thử nghiệm, gửi góp ý hoặc request tham gia dự án qua email",
+    "email": "alice01422@gmail.com",
+    "suffix": "để nhận nhiều đặc quyền khi dự án mở chính thức.",
+    "close": "Đóng thông báo"
   }
 }

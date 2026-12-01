@@ -18,6 +18,7 @@ import { FaqSection } from "@/components/landing/faq-section";
 import { CtaBanner } from "@/components/landing/cta-banner";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import type { WithContext, WebSite, Organization, FAQPage } from "schema-dts";
+import { BetaAnnouncementBanner } from "@/components/common/beta-announcement-banner";
 import { getAppExternalUrl, getRootExternalUrl } from "@/lib/subdomain";
 
 // Incremental Static Regeneration (ISR): revalidate page every 5 minutes
@@ -241,6 +242,7 @@ export default async function LandingPage({ params }: LandingPageProps) {
         }}
       />
 
+      <BetaAnnouncementBanner />
       <LandingNavbar />
       <main className="flex-1">
         <HeroBanner />
