@@ -85,10 +85,7 @@ export class CreateSeriesCharactersPostCharacters1796000001000 implements Migrat
       `CREATE UNIQUE INDEX IF NOT EXISTS "UQ_characters_slug" ON "characters" ("slug") WHERE "deleted_at" IS NULL`,
     );
     await queryRunner.query(
-      `CREATE UNIQUE INDEX IF NOT EXISTS "UQ_characters_series_normalized" ON "characters" ("series_id", "normalized_name") WHERE "deleted_at" IS NULL AND "series_id" IS NOT NULL`,
-    );
-    await queryRunner.query(
-      `CREATE UNIQUE INDEX IF NOT EXISTS "UQ_characters_standalone_normalized" ON "characters" ("normalized_name") WHERE "deleted_at" IS NULL AND "series_id" IS NULL`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS "UQ_characters_series_normalized" ON "characters" ("series_id", "normalized_name") WHERE "deleted_at" IS NULL`,
     );
     await queryRunner.query(
       `CREATE INDEX IF NOT EXISTS "IDX_characters_unaccented_name" ON "characters" ("unaccented_name")`,
@@ -161,7 +158,7 @@ export class CreateSeriesCharactersPostCharacters1796000001000 implements Migrat
       `CREATE INDEX IF NOT EXISTS "IDX_cosplayer_characters_character_id" ON "cosplayer_characters" ("character_id")`,
     );
     await queryRunner.query(
-      `CREATE UNIQUE INDEX IF NOT EXISTS "UQ_cosplayer_characters_user_character_id" ON "cosplayer_characters" ("user_id", "character_id") WHERE "character_id" IS NOT NULL`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS "UQ_cosplayer_characters_user_character_id" ON "cosplayer_characters" ("user_id", "character_id")`,
     );
   }
 

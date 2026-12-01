@@ -228,8 +228,11 @@ export class MigrateTagsAndPostsToSeriesCharacters1796000002000 implements Migra
               t_rec.status::text::entity_status_enum,
               t_rec.is_official, t_rec.created_at, t_rec.updated_at
             )
-            ON CONFLICT ("series_id", "normalized_name") WHERE "deleted_at" IS NULL AND "series_id" IS NOT NULL DO NOTHING;
-          ELSE
+            ON CONFLICT ("series_id", "normalized_name") WHERE "deleted_at" IS NULL DO NOTHING;
+          ELSIF NOT EXISTS (
+            SELECT 1 FROM "characters"
+            WHERE "series_id" IS NULL AND "normalized_name" = t_rec.normalized_name AND "deleted_at" IS NULL
+          ) THEN
             INSERT INTO "characters" (
               "series_id", "slug", "name", "normalized_name", "unaccented_name",
               "avatar_url", "translations", "aliases",
@@ -240,8 +243,7 @@ export class MigrateTagsAndPostsToSeriesCharacters1796000002000 implements Migra
               t_rec.safety_rating::text::entity_safety_rating_enum,
               t_rec.status::text::entity_status_enum,
               t_rec.is_official, t_rec.created_at, t_rec.updated_at
-            )
-            ON CONFLICT ("normalized_name") WHERE "deleted_at" IS NULL AND "series_id" IS NULL DO NOTHING;
+            );
           END IF;
         END LOOP;
 

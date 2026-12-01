@@ -24,11 +24,7 @@ import { SeriesEntity } from '../../series/entities/series.entity';
 })
 @Index('UQ_characters_series_normalized', ['seriesId', 'normalizedName'], {
   unique: true,
-  where: '"deleted_at" IS NULL AND "series_id" IS NOT NULL',
-})
-@Index('UQ_characters_standalone_normalized', ['normalizedName'], {
-  unique: true,
-  where: '"deleted_at" IS NULL AND "series_id" IS NULL',
+  where: '"deleted_at" IS NULL',
 })
 @Index('IDX_characters_unaccented_name', ['unaccentedName'])
 @Index('IDX_characters_series_id', ['seriesId'])

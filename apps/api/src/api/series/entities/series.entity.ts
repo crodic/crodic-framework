@@ -56,7 +56,6 @@ export class SeriesEntity extends AbstractEntity {
     name: 'media_type',
     type: 'enum',
     enum: ESeriesMediaType,
-    enumName: 'series_media_type_enum',
     default: ESeriesMediaType.OTHER,
   })
   mediaType!: ESeriesMediaType;

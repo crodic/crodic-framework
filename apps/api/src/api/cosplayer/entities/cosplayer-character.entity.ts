@@ -21,7 +21,6 @@ import { CosplayerProfileEntity } from './cosplayer-profile.entity';
 @Index('IDX_cosplayer_characters_character_id', ['characterId'])
 @Index('UQ_cosplayer_characters_user_character_id', ['userId', 'characterId'], {
   unique: true,
-  where: '"character_id" IS NOT NULL',
 })
 @Index(
   'UQ_cosplayer_characters_user_char',
