@@ -4,98 +4,71 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   BadgeCheck,
   BookOpen,
-  Eye,
-  GitBranch,
   Image as ImageIcon,
   Search,
   Share2,
-  ShieldBan,
   UserCheck,
   Users,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ExploreCard } from "@/components/explore/explore-card";
 import {
-  getCharacterCosplayers,
-  getTagHref,
-  muteTag,
-  unmuteTag,
-  type TagDetailResDto,
-  type TagEncyclopediaResDto,
-} from "@/services/tags";
-import { TagCategoryBadge } from "@/components/tags/tag-category-badge";
+  getCharacterCosplayersList,
+  type CharacterDetailResDto,
+} from "@/services/characters";
+import { getPosts, type PostSummaryResDto } from "@/services/posts";
 import { TagSafetyBadge } from "@/components/tags/tag-safety-badge";
-import { TagEncyclopediaView } from "@/components/tags/tag-encyclopedia-view";
-import { TagArtworksGrid } from "@/components/tags/tag-artworks-grid";
-import { TagHierarchyTree } from "@/components/tags/tag-hierarchy-tree";
-import { TagHoverCard } from "@/components/tags/tag-hover-card";
-import { useAuthStore } from "@/store/use-auth-store";
 
 interface CharacterDetailViewProps {
-  character: TagDetailResDto;
-  wiki: TagEncyclopediaResDto | null;
+  character: CharacterDetailResDto;
 }
 
-export function CharacterDetailView({
-  character,
-  wiki,
-}: CharacterDetailViewProps) {
+export function CharacterDetailView({ character }: CharacterDetailViewProps) {
   const t = useTranslations("Tags");
   const tChar = useTranslations("Characters");
   const locale = useLocale();
   const searchParams = useSearchParams();
-  const queryClient = useQueryClient();
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   const initialTab = searchParams.get("tab") || "artworks";
   const [activeTab, setActiveTab] = useState(initialTab);
-  const [isMuted, setIsMuted] = useState(
-    character.isMutedByCurrentUser ?? false
-  );
-  const [artworksCount, setArtworksCount] = useState<number | null>(null);
-  const displayArtworksCount =
-    artworksCount !== null ? artworksCount : Number(character.usageCount || 0);
 
-  const { data: cosplayersData, isLoading: isLoadingCosplayers } = useQuery({
-    queryKey: ["character-cosplayers", character.slug],
-    queryFn: () => getCharacterCosplayers(character.slug, 24),
+  const { data: postsData, isLoading: isLoadingPosts } = useQuery({
+    queryKey: ["character-posts", character.id],
+    queryFn: () =>
+      getPosts({
+        characterId: character.id,
+        sort: "-publishedAt",
+        limit: 40,
+      }),
     staleTime: 60 * 1000,
   });
 
+  const { data: cosplayersData, isLoading: isLoadingCosplayers } = useQuery({
+    queryKey: ["character-cosplayers", character.slug],
+    queryFn: () => getCharacterCosplayersList(character.slug, 24),
+    staleTime: 60 * 1000,
+  });
+
+  const posts: PostSummaryResDto[] = postsData?.data ?? [];
+  const totalPosts = postsData?.meta?.totalItems ?? character.postsCount ?? 0;
   const cosplayers = cosplayersData?.items ?? [];
 
-  const muteMutation = useMutation({
-    mutationFn: async () => {
-      if (!isAuthenticated) {
-        toast.error("Vui lòng đăng nhập để sử dụng tính năng ẩn tag.");
-        return;
-      }
-      if (isMuted) {
-        await unmuteTag(character.id);
-        setIsMuted(false);
-        toast.success(t("mute.unmutedSuccess", { tag: character.name }));
-      } else {
-        await muteTag(character.id);
-        setIsMuted(true);
-        toast.success(t("mute.mutedSuccess", { tag: character.name }));
-      }
-      queryClient.invalidateQueries({
-        queryKey: ["tag-detail", character.slug],
-      });
-    },
-    onError: (err: any) => {
-      toast.error(
-        err?.response?.data?.message || "Thao tác thất bại. Vui lòng thử lại!"
-      );
-    },
-  });
+  const langKey = locale === "vi" ? "vi" : "en";
+  const localized =
+    character.translations?.[langKey] ||
+    character.translations?.en ||
+    character.translations?.vi;
+  const wikiBody = localized?.wiki;
+  const wikiSummary = localized?.summary || character.shortSummary;
 
   const handleShare = () => {
     if (typeof window !== "undefined") {
@@ -104,18 +77,12 @@ export function CharacterDetailView({
     }
   };
 
-  const totalDagRelations =
-    (character.graph?.parents?.length || 0) +
-    (character.graph?.children?.length || 0) +
-    (character.graph?.related?.length || 0) +
-    (character.graph?.disambiguations?.length || 0);
-
   return (
     <div className="space-y-6">
       {/* 1. Breadcrumb navigation */}
       <nav
         aria-label="Breadcrumb"
-        className="text-muted-foreground flex items-center gap-1.5 text-xs"
+        className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs"
       >
         <Link
           href="/characters"
@@ -124,13 +91,13 @@ export function CharacterDetailView({
           {tChar("title")}
         </Link>
         <span>/</span>
-        {character.graph?.parents?.[0] && (
+        {character.series && (
           <>
             <Link
-              href={getTagHref(character.graph.parents[0])}
+              href={`/series/${character.series.slug}`}
               className="hover:text-primary transition-colors"
             >
-              {character.graph.parents[0].name}
+              {character.series.name}
             </Link>
             <span>/</span>
           </>
@@ -142,18 +109,30 @@ export function CharacterDetailView({
 
       {/* 2. Hero Header Card */}
       <div className="border-border/80 bg-card relative overflow-hidden rounded-xl border shadow-2xs">
-        <div className="from-primary/10 via-primary/5 to-background h-24 bg-gradient-to-r" />
+        {character.bannerUrl ? (
+          <div className="bg-muted relative h-32 w-full sm:h-40">
+            <Image
+              src={character.bannerUrl}
+              alt={character.name}
+              fill
+              sizes="(max-width: 1024px) 100vw, 1200px"
+              className="object-cover"
+            />
+          </div>
+        ) : (
+          <div className="from-primary/10 via-primary/5 to-background h-24 bg-gradient-to-r" />
+        )}
 
-        <div className="relative -mt-12 flex flex-col gap-5 px-6 pb-6 sm:flex-row sm:items-end">
-          {/* Avatar / Featured Image */}
-          <div className="border-card bg-muted relative size-24 shrink-0 overflow-hidden rounded-xl border-4 shadow-md sm:size-28">
-            {character.featuredImageUrl ? (
+        <div className="relative -mt-12 flex flex-col gap-5 px-5 pb-5 sm:flex-row sm:items-end sm:px-6 sm:pb-6">
+          {/* Portrait Avatar (3:4 / 1:1) */}
+          <div className="border-card bg-muted relative h-28 w-24 shrink-0 overflow-hidden rounded-xl border-4 shadow-md sm:h-32 sm:w-28">
+            {character.avatarUrl ? (
               <Image
-                src={character.featuredImageUrl}
+                src={character.avatarUrl}
                 alt={character.name}
                 fill
                 sizes="112px"
-                className="object-cover"
+                className="object-cover object-top"
               />
             ) : (
               <div className="bg-primary/10 text-primary flex h-full w-full items-center justify-center text-3xl font-bold">
@@ -171,8 +150,9 @@ export function CharacterDetailView({
               {character.isOfficial && (
                 <BadgeCheck className="size-5 shrink-0 text-sky-500" />
               )}
-              <TagCategoryBadge category={character.category} />
-              <TagSafetyBadge safetyRating={character.safetyRating} />
+              {character.safetyRating && character.safetyRating !== "safe" && (
+                <TagSafetyBadge safetyRating={character.safetyRating} />
+              )}
             </div>
 
             {character.translatedName &&
@@ -182,25 +162,18 @@ export function CharacterDetailView({
                 </p>
               )}
 
-            {/* Parent Series Chips */}
-            {character.graph?.parents && character.graph.parents.length > 0 && (
+            {/* Parent Series */}
+            {character.series && (
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 <span className="text-muted-foreground font-medium">
                   {tChar("seriesLabel")}:
                 </span>
-                {character.graph.parents.map((p) => {
-                  const pSlug = p.slug || encodeURIComponent(p.name);
-                  return (
-                    <TagHoverCard key={p.id} slugOrName={pSlug}>
-                      <Link
-                        href={getTagHref(p)}
-                        className="bg-muted/60 border-border/70 hover:border-primary/50 hover:text-primary text-foreground inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 font-semibold transition-colors"
-                      >
-                        <span>{p.name}</span>
-                      </Link>
-                    </TagHoverCard>
-                  );
-                })}
+                <Link
+                  href={`/series/${character.series.slug}`}
+                  className="bg-muted/60 border-border/70 hover:border-primary/50 hover:text-primary text-foreground inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 font-semibold transition-colors"
+                >
+                  <span>{character.series.name}</span>
+                </Link>
               </div>
             )}
 
@@ -210,50 +183,38 @@ export function CharacterDetailView({
                 <span className="text-muted-foreground font-medium">
                   {t("aliases")}:
                 </span>
-                {character.aliases.map((al) => (
+                {character.aliases.map((alias) => (
                   <span
-                    key={al.id}
+                    key={alias}
                     className="bg-muted/40 border-border/60 text-muted-foreground rounded-md border px-2 py-0.5 text-[11px]"
                   >
-                    {al.aliasName}
+                    {alias}
                   </span>
                 ))}
               </div>
             )}
 
             {/* Stats Row */}
-            <div className="text-muted-foreground flex flex-wrap items-center gap-4 pt-2 text-xs">
+            <div className="text-muted-foreground flex flex-wrap items-center gap-4 pt-1 text-xs">
               <div className="flex items-center gap-1.5">
                 <ImageIcon className="text-primary size-4" />
                 <span className="text-foreground font-bold tabular-nums">
                   {t("postsCount", {
-                    count: displayArtworksCount.toLocaleString(),
+                    count: Number(totalPosts).toLocaleString(),
                   })}
                 </span>
               </div>
 
-              {cosplayers.length > 0 && (
+              {(cosplayers.length > 0 || character.cosplayersCount > 0) && (
                 <>
                   <span className="text-muted-foreground/40">•</span>
                   <div className="flex items-center gap-1.5">
                     <Users className="text-primary size-4" />
                     <span className="text-foreground font-bold tabular-nums">
                       {tChar("cosplayersCount", {
-                        count: cosplayers.length.toLocaleString(),
-                      })}
-                    </span>
-                  </div>
-                </>
-              )}
-
-              {wiki && (
-                <>
-                  <span className="text-muted-foreground/40">•</span>
-                  <div className="flex items-center gap-1.5">
-                    <Eye className="size-4 text-violet-500" />
-                    <span className="text-foreground font-bold tabular-nums">
-                      {t("viewsCount", {
-                        count: wiki.viewCount.toLocaleString(),
+                        count: (
+                          cosplayers.length || character.cosplayersCount
+                        ).toLocaleString(),
                       })}
                     </span>
                   </div>
@@ -272,23 +233,6 @@ export function CharacterDetailView({
             >
               <Share2 className="size-3.5" />
               <span>Chia sẻ</span>
-            </Button>
-
-            <Button
-              variant={isMuted ? "secondary" : "outline"}
-              size="sm"
-              onClick={() => muteMutation.mutate()}
-              disabled={muteMutation.isPending}
-              className="cursor-pointer gap-1.5 rounded-md text-xs font-semibold shadow-2xs"
-            >
-              <ShieldBan
-                className={
-                  isMuted
-                    ? "size-3.5 text-rose-500"
-                    : "text-muted-foreground size-3.5"
-                }
-              />
-              <span>{isMuted ? t("mute.unmuteTag") : t("mute.muteTag")}</span>
             </Button>
 
             <Button
@@ -321,7 +265,7 @@ export function CharacterDetailView({
               <ImageIcon className="size-3.5" />
               <span>{t("tabArtworks")}</span>
               <span className="bg-background/80 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
-                {displayArtworksCount}
+                {totalPosts}
               </span>
             </TabsTrigger>
 
@@ -345,28 +289,31 @@ export function CharacterDetailView({
               <BookOpen className="size-3.5" />
               <span>{t("tabWiki")}</span>
             </TabsTrigger>
-
-            <TabsTrigger
-              value="hierarchy"
-              className="shrink-0 gap-2 rounded-md px-3.5 text-xs font-semibold sm:px-4"
-            >
-              <GitBranch className="size-3.5" />
-              <span>{t("tabHierarchy")}</span>
-              {totalDagRelations > 0 && (
-                <span className="bg-background/80 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
-                  {totalDagRelations}
-                </span>
-              )}
-            </TabsTrigger>
           </TabsList>
         </div>
 
         <TabsContent value="artworks" className="mt-0 outline-none">
-          <TagArtworksGrid
-            tagId={character.id}
-            tagName={character.name}
-            onCountLoaded={setArtworksCount}
-          />
+          {isLoadingPosts ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="bg-muted/50 aspect-[3/4] w-full animate-pulse rounded-xl"
+                />
+              ))}
+            </div>
+          ) : posts.length === 0 ? (
+            <div className="border-border/70 text-muted-foreground flex flex-col items-center justify-center space-y-2 rounded-xl border border-dashed p-10 text-center">
+              <ImageIcon className="size-7 opacity-60" />
+              <p className="text-sm font-medium">{t("noWikiDesc")}</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+              {posts.map((post) => (
+                <ExploreCard key={post.id} item={post} />
+              ))}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="cosplayers" className="mt-0 outline-none">
@@ -447,15 +394,34 @@ export function CharacterDetailView({
         </TabsContent>
 
         <TabsContent value="wiki" className="mt-0 outline-none">
-          <TagEncyclopediaView
-            tagId={character.id}
-            tagName={character.name}
-            wiki={wiki}
-          />
-        </TabsContent>
-
-        <TabsContent value="hierarchy" className="mt-0 outline-none">
-          <TagHierarchyTree graph={character.graph} tagName={character.name} />
+          <div className="space-y-4">
+            {wikiSummary && (
+              <div className="bg-muted rounded-xl p-4 sm:p-5">
+                <p className="text-foreground text-sm leading-relaxed font-semibold">
+                  {wikiSummary}
+                </p>
+              </div>
+            )}
+            {wikiBody ? (
+              <Card className="border-border/80 shadow-2xs">
+                <CardContent className="p-5 sm:p-7">
+                  <div
+                    className="prose prose-sm dark:prose-invert text-foreground/90 max-w-[70ch] leading-relaxed"
+                    dangerouslySetInnerHTML={{ __html: wikiBody }}
+                  />
+                </CardContent>
+              </Card>
+            ) : !wikiSummary ? (
+              <Card className="border-border/70 shadow-2xs">
+                <CardContent className="flex flex-col items-center justify-center space-y-2 p-10 text-center">
+                  <BookOpen className="text-muted-foreground size-7 opacity-60" />
+                  <p className="text-muted-foreground text-sm">
+                    {t("noWikiDesc")}
+                  </p>
+                </CardContent>
+              </Card>
+            ) : null}
+          </div>
         </TabsContent>
       </Tabs>
     </div>

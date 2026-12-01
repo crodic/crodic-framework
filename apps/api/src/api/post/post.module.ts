@@ -15,14 +15,18 @@ import { PostCommentLikeEntity } from './entities/post-comment-like.entity';
 import { PostCommentEntity } from './entities/post-comment.entity';
 import { PostLikeEntity } from './entities/post-like.entity';
 import { PostMediaEntity } from './entities/post-media.entity';
+import { PostCharacterEntity } from './entities/post-character.entity';
 import { PostEntity } from './entities/post.entity';
 import { PostService } from './services/post.service';
+import { SeriesModule } from '../series/series.module';
+import { CharacterModule } from '../character/character.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       PostEntity,
       PostMediaEntity,
+      PostCharacterEntity,
       PostLikeEntity,
       PostCommentEntity,
       PostCommentLikeEntity,
@@ -34,6 +38,8 @@ import { PostService } from './services/post.service';
       AdminUserEntity,
     ]),
     TagModule,
+    SeriesModule,
+    CharacterModule,
     EmailQueueModule,
   ],
   controllers: [PostPublicController, PostUserController, PostAdminController],

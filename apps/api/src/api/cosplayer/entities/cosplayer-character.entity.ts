@@ -12,11 +12,17 @@ import {
 import { UserEntity } from '../../user/entities/user.entity';
 import { TagEntity } from '../../tag/entities/tag.entity';
 import { FileEntity } from '../../file/entities/file.entity';
+import { CharacterEntity } from '../../character/entities/character.entity';
 import { CosplayerProfileEntity } from './cosplayer-profile.entity';
 
 @Entity('cosplayer_characters')
 @Index('IDX_cosplayer_characters_user_sort', ['userId', 'sortOrder'])
 @Index('IDX_cosplayer_characters_character_tag', ['characterTagId'])
+@Index('IDX_cosplayer_characters_character_id', ['characterId'])
+@Index('UQ_cosplayer_characters_user_character_id', ['userId', 'characterId'], {
+  unique: true,
+  where: '"character_id" IS NOT NULL',
+})
 @Index(
   'UQ_cosplayer_characters_user_char',
   ['userId', 'characterName', 'seriesName'],
@@ -53,6 +59,16 @@ export class CosplayerCharacterEntity extends AbstractEntity {
     referencedColumnName: 'userId',
   })
   cosplayerProfile?: Relation<CosplayerProfileEntity>;
+
+  @Column({ name: 'character_id', type: 'bigint', nullable: true })
+  characterId?: AutoIncrementID | null;
+
+  @ManyToOne(() => CharacterEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({
+    name: 'character_id',
+    foreignKeyConstraintName: 'FK_cosplayer_characters_character_id',
+  })
+  character?: Relation<CharacterEntity> | null;
 
   @Column({ name: 'character_name', length: 160 })
   characterName!: string;

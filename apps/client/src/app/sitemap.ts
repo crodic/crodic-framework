@@ -42,7 +42,15 @@ function buildLocalizedEntries(
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const sections = ["pages", "events", "posts", "cosplayers", "tags"] as const;
+  const sections = [
+    "pages",
+    "events",
+    "posts",
+    "cosplayers",
+    "series",
+    "characters",
+    "tags",
+  ] as const;
   const results = await Promise.allSettled(
     sections.map((id) => sitemapSection({ id }))
   );
@@ -279,6 +287,100 @@ async function sitemapSection(props: {
       console.warn("Failed to fetch tags for sitemap:", err);
     }
 
+    return entries;
+  }
+
+  // 6. Series Sitemap (strict quality filter)
+  if (id === "series") {
+    const entries: MetadataRoute.Sitemap = [];
+    try {
+      const seriesRes = await serverFetch<
+        PaginatedResponse<{
+          slug?: string | null;
+          status?: string | null;
+          safetyRating?: string | null;
+          postsCount?: number | null;
+          shortSummary?: string | null;
+          posterUrl?: string | null;
+          updatedAt?: string | null;
+        }>
+      >("/api/v1/public/series", {
+        params: { limit: 200, sort: "-postsCount" },
+        anonymous: true,
+      });
+
+      for (const s of seriesRes?.data || []) {
+        if (
+          !s.slug ||
+          s.status !== "active" ||
+          s.safetyRating !== "safe" ||
+          Number(s.postsCount || 0) < 10 ||
+          !s.shortSummary?.trim() ||
+          !s.posterUrl?.trim()
+        ) {
+          continue;
+        }
+
+        entries.push(
+          ...buildLocalizedEntries(
+            appBaseUrl,
+            `/series/${s.slug}`,
+            s.updatedAt ? new Date(s.updatedAt) : undefined,
+            "weekly",
+            0.8
+          )
+        );
+      }
+    } catch (err) {
+      console.warn("Failed to fetch series for sitemap:", err);
+    }
+    return entries;
+  }
+
+  // 7. Characters Sitemap (strict quality filter)
+  if (id === "characters") {
+    const entries: MetadataRoute.Sitemap = [];
+    try {
+      const charsRes = await serverFetch<
+        PaginatedResponse<{
+          slug?: string | null;
+          status?: string | null;
+          safetyRating?: string | null;
+          postsCount?: number | null;
+          shortSummary?: string | null;
+          avatarUrl?: string | null;
+          updatedAt?: string | null;
+        }>
+      >("/api/v1/public/characters", {
+        params: { limit: 200, sort: "-postsCount" },
+        anonymous: true,
+      });
+
+      for (const c of charsRes?.data || []) {
+        if (
+          !c.slug ||
+          c.status !== "active" ||
+          c.safetyRating !== "safe" ||
+          Number(c.postsCount || 0) < 10 ||
+          !c.shortSummary?.trim() ||
+          !c.avatarUrl?.trim()
+        ) {
+          continue;
+        }
+
+        entries.push(
+          ...buildLocalizedEntries(
+            appBaseUrl,
+            `/characters/${c.slug}`,
+            c.updatedAt ? new Date(c.updatedAt) : undefined,
+            "weekly",
+            0.8
+          )
+        );
+      }
+    } catch (err) {
+      console.warn("Failed to fetch characters for sitemap:", err);
+    }
     return entries;
   }
 

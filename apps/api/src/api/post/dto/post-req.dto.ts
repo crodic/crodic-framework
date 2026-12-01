@@ -85,6 +85,15 @@ export class CreatePostReqDto {
   fandomName?: string;
 
   @StringFieldOptional()
+  seriesId?: AutoIncrementID;
+
+  @StringFieldOptional()
+  primaryCharacterId?: AutoIncrementID;
+
+  @ArrayFieldOptional(() => String)
+  characterIds?: AutoIncrementID[];
+
+  @StringFieldOptional()
   cosplayerCharacterId?: AutoIncrementID;
 
   @StringFieldOptional()
@@ -137,6 +146,15 @@ export class UpdatePostReqDto {
   @StringFieldOptional({ maxLength: 150 })
   @Trim()
   fandomName?: string;
+
+  @StringFieldOptional()
+  seriesId?: AutoIncrementID;
+
+  @StringFieldOptional()
+  primaryCharacterId?: AutoIncrementID;
+
+  @ArrayFieldOptional(() => String)
+  characterIds?: AutoIncrementID[];
 
   @StringFieldOptional()
   cosplayerCharacterId?: AutoIncrementID;

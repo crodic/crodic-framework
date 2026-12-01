@@ -25,6 +25,8 @@ import { ContentReportModule } from './content-report/content-report.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { CosplayerApplicationModule } from './cosplayer-application/cosplayer-application.module';
 import { CronJobModule } from './cron-job/cron-job.module';
+import { SeriesModule } from './series/series.module';
+import { CharacterModule } from './character/character.module';
 
 @Module({
   imports: [
@@ -42,6 +44,8 @@ import { CronJobModule } from './cron-job/cron-job.module';
     LocationModule,
     HomeModule,
     TagModule,
+    SeriesModule,
+    CharacterModule,
     CosplayerModule,
     PostModule,
     SocialModule,
@@ -70,6 +74,8 @@ import { CronJobModule } from './cron-job/cron-job.module';
     LocationModule,
     HomeModule,
     TagModule,
+    SeriesModule,
+    CharacterModule,
     CosplayerModule,
     PostModule,
     SocialModule,

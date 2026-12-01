@@ -44,6 +44,7 @@ import { PostCommentLikeEntity } from '../entities/post-comment-like.entity';
 import { PostCommentEntity } from '../entities/post-comment.entity';
 import { PostLikeEntity } from '../entities/post-like.entity';
 import { PostMediaEntity } from '../entities/post-media.entity';
+import { PostCharacterEntity } from '../entities/post-character.entity';
 import { PostEntity } from '../entities/post.entity';
 import { CollectionItemEntity } from '../../collection/entities/collection-item.entity';
 import {
@@ -53,6 +54,8 @@ import {
 import { EntityTagEntity } from '../../tag/entities/entity-tag.entity';
 import { EntityTaggingService } from '../../tag/services/entity-tagging.service';
 import { TagService } from '../../tag/services/tag.service';
+import { SeriesService } from '../../series/services/series.service';
+import { CharacterService } from '../../character/services/character.service';
 import {
   ENotificationCategory,
   ENotificationType,
@@ -104,6 +107,10 @@ export class PostService {
     private readonly redisService?: RedisService,
     @Optional()
     private readonly tagService?: TagService,
+    @Optional()
+    private readonly seriesService?: SeriesService,
+    @Optional()
+    private readonly characterService?: CharacterService,
   ) {}
 
   /**
@@ -116,7 +123,11 @@ export class PostService {
     const baseQb = this.postRepo
       .createQueryBuilder('post')
       .innerJoinAndSelect('post.author', 'author', 'author.deletedAt IS NULL')
-      .where('post.deletedAt IS NULL');
+      .where('post.deletedAt IS NULL')
+      .andWhere('post.isPublic = true')
+      .andWhere('post.status = :publishedStatus', {
+        publishedStatus: EPostStatus.PUBLISHED,
+      });
 
     const paginated = await QueryBuilder.for(baseQb, query)
       .allowedFilters([
@@ -126,6 +137,26 @@ export class PostService {
         AllowedFilter.exact('isPublic'),
         AllowedFilter.exact('status'),
         AllowedFilter.exact('isFeaturedWork'),
+        AllowedFilter.exact('seriesId'),
+        AllowedFilter.exact('primaryCharacterId'),
+        AllowedFilter.callback('characterId', (qb, value) => {
+          const cId = Array.isArray(value) ? value[0] : value;
+          if (!cId) return;
+          qb.andWhere(
+            new Brackets((b) => {
+              b.where('post.primaryCharacterId = :cFilterId', {
+                cFilterId: cId,
+              }).orWhere(
+                `EXISTS (
+                  SELECT 1 FROM post_characters pc
+                  WHERE pc.post_id = post.id
+                    AND pc.character_id = :cFilterId
+                )`,
+                { cFilterId: cId },
+              );
+            }),
+          );
+        }),
         AllowedFilter.exact('copyrightTagId'),
         AllowedFilter.exact('characterTagId'),
         AllowedFilter.callback('tagId', (qb, value) => {
@@ -699,7 +730,78 @@ export class PostService {
         1,
       );
 
-      // Auto-resolve canonical Character & Series (Copyright) tags if missing
+      // Resolve canonical Series & Characters (Option A + 2a multi-character support)
+      let resolvedSeriesId = dto.seriesId ?? null;
+      if (!resolvedSeriesId && dto.fandomName?.trim() && this.seriesService) {
+        try {
+          const resolvedSeries = await this.seriesService.resolveOrCreateSeries(
+            dto.fandomName.trim(),
+            em,
+          );
+          resolvedSeriesId = resolvedSeries?.id ?? null;
+        } catch {
+          // Non-blocking fallback
+        }
+      }
+
+      const resolvedCharacterIds: AutoIncrementID[] = Array.isArray(
+        dto.characterIds,
+      )
+        ? (Array.from(
+            new Set(dto.characterIds.map(String)),
+          ) as AutoIncrementID[])
+        : [];
+      let resolvedPrimaryCharacterId: AutoIncrementID | null =
+        dto.primaryCharacterId ?? resolvedCharacterIds[0] ?? null;
+
+      if (
+        !resolvedPrimaryCharacterId &&
+        dto.characterName?.trim() &&
+        this.characterService
+      ) {
+        try {
+          const resolvedChar =
+            await this.characterService.resolveOrCreateCharacter(
+              dto.characterName.trim(),
+              resolvedSeriesId,
+              dto.coverImageUrl || savedMedia[0]?.url || null,
+              em,
+            );
+          if (resolvedChar) {
+            resolvedPrimaryCharacterId = resolvedChar.id;
+            if (!resolvedSeriesId && resolvedChar.seriesId) {
+              resolvedSeriesId = resolvedChar.seriesId;
+            }
+          }
+        } catch {
+          // Non-blocking fallback
+        }
+      }
+
+      if (
+        resolvedPrimaryCharacterId &&
+        !resolvedCharacterIds.some(
+          (cid) => String(cid) === String(resolvedPrimaryCharacterId),
+        )
+      ) {
+        resolvedCharacterIds.unshift(resolvedPrimaryCharacterId);
+      }
+
+      if (resolvedCharacterIds.length > 0) {
+        const pcEntities = resolvedCharacterIds.map((cid, idx) =>
+          em.create(PostCharacterEntity, {
+            postId: savedPost.id,
+            characterId: cid,
+            isPrimary:
+              String(cid) === String(resolvedPrimaryCharacterId ?? '') ||
+              idx === 0,
+            sortOrder: idx,
+          }),
+        );
+        await em.save(PostCharacterEntity, pcEntities);
+      }
+
+      // Auto-resolve legacy Character & Series (Copyright) tags if missing
       let resolvedCharacterTagId = dto.characterTagId ?? null;
       let resolvedCopyrightTagId = dto.copyrightTagId ?? null;
 
@@ -745,24 +847,41 @@ export class PostService {
         }
       }
 
-      // Auto-upsert into CosplayerCharacterEntity if characterName is provided
-      if (dto.characterName && dto.characterName.trim()) {
-        const cleanCharName = dto.characterName.trim();
+      // Auto-upsert into CosplayerCharacterEntity if characterName or primaryCharacterId is provided
+      if (
+        (dto.characterName && dto.characterName.trim()) ||
+        resolvedPrimaryCharacterId
+      ) {
+        const cleanCharName = (dto.characterName || 'Character').trim();
         const cleanSeriesName = (dto.fandomName || 'Original').trim();
         const addedPhotosCount = savedMedia.length || dto.media?.length || 1;
 
-        let character = await em.findOne(CosplayerCharacterEntity, {
-          where: {
-            userId: authorId,
-            characterName: ILike(cleanCharName),
-            seriesName: ILike(cleanSeriesName),
-          },
-        });
+        let character = resolvedPrimaryCharacterId
+          ? await em.findOne(CosplayerCharacterEntity, {
+              where: {
+                userId: authorId,
+                characterId: resolvedPrimaryCharacterId,
+              },
+            })
+          : null;
+
+        if (!character) {
+          character = await em.findOne(CosplayerCharacterEntity, {
+            where: {
+              userId: authorId,
+              characterName: ILike(cleanCharName),
+              seriesName: ILike(cleanSeriesName),
+            },
+          });
+        }
 
         if (character) {
           character.albumsCount = (character.albumsCount || 0) + 1;
           character.photosCount =
             (character.photosCount || 0) + addedPhotosCount;
+          if (!character.characterId && resolvedPrimaryCharacterId) {
+            character.characterId = resolvedPrimaryCharacterId;
+          }
           if (!character.coverImageUrl && dto.coverImageUrl) {
             character.coverImageUrl = dto.coverImageUrl;
           }
@@ -776,6 +895,7 @@ export class PostService {
         } else {
           character = em.create(CosplayerCharacterEntity, {
             userId: authorId,
+            characterId: resolvedPrimaryCharacterId,
             characterName: cleanCharName,
             seriesName: cleanSeriesName,
             coverImageUrl: dto.coverImageUrl || savedMedia[0]?.url || '',
@@ -800,13 +920,26 @@ export class PostService {
       }
 
       if (
+        resolvedSeriesId !== savedPost.seriesId ||
+        resolvedPrimaryCharacterId !== savedPost.primaryCharacterId ||
         resolvedCharacterTagId !== savedPost.characterTagId ||
         resolvedCopyrightTagId !== savedPost.copyrightTagId ||
         savedPost.cosplayerCharacterId
       ) {
+        savedPost.seriesId = resolvedSeriesId;
+        savedPost.primaryCharacterId = resolvedPrimaryCharacterId;
         savedPost.characterTagId = resolvedCharacterTagId;
         savedPost.copyrightTagId = resolvedCopyrightTagId;
         await em.save(PostEntity, savedPost);
+      }
+
+      if (this.seriesService && resolvedSeriesId) {
+        await this.seriesService.reconcileCounts(resolvedSeriesId, em);
+      }
+      if (this.characterService && resolvedCharacterIds.length > 0) {
+        for (const cid of resolvedCharacterIds) {
+          await this.characterService.reconcileCounts(cid, em);
+        }
       }
 
       // Sync tags with Tag Management system
@@ -1038,19 +1171,6 @@ export class PostService {
           );
         }
       }
-      if (post.copyrightTagId) {
-        await em.query(
-          `UPDATE tags SET usage_count = GREATEST(usage_count - 1, 0) WHERE id = $1`,
-          [post.copyrightTagId],
-        );
-      }
-      if (post.characterTagId) {
-        await em.query(
-          `UPDATE tags SET usage_count = GREATEST(usage_count - 1, 0) WHERE id = $1`,
-          [post.characterTagId],
-        );
-      }
-
       if (post.cosplayerCharacterId) {
         const char = await em.findOne(CosplayerCharacterEntity, {
           where: { id: post.cosplayerCharacterId },
@@ -1063,6 +1183,16 @@ export class PostService {
           );
           await em.save(CosplayerCharacterEntity, char);
         }
+      }
+
+      if (this.seriesService && post.seriesId) {
+        await this.seriesService.reconcileCounts(post.seriesId, em);
+      }
+      if (this.characterService && post.primaryCharacterId) {
+        await this.characterService.reconcileCounts(
+          post.primaryCharacterId,
+          em,
+        );
       }
 
       const profile = await em.findOne(CosplayerProfileEntity, {
@@ -1926,6 +2056,8 @@ export class PostService {
       caption: post.caption ?? null,
       postType: post.postType,
       albumCategory: post.albumCategory,
+      seriesId: post.seriesId ?? null,
+      primaryCharacterId: post.primaryCharacterId ?? null,
       characterName: post.characterName ?? null,
       fandomName: post.fandomName ?? null,
       coverImageUrl: post.coverImageUrl,

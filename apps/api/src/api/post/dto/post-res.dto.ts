@@ -102,6 +102,12 @@ export class PostSummaryResDto {
   @ApiProperty({ enum: EAlbumCategory, example: EAlbumCategory.SERIES })
   albumCategory!: EAlbumCategory;
 
+  @ApiPropertyOptional({ type: String, nullable: true })
+  seriesId?: AutoIncrementID | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  primaryCharacterId?: AutoIncrementID | null;
+
   @ApiPropertyOptional({ example: 'Acheron' })
   characterName?: string | null;
 

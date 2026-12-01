@@ -34,6 +34,8 @@ import {
 import { applyKosumeWatermark } from '../utils/watermark.util';
 import { ETagCategory } from '../../tag/constants/tag.constant';
 import { TagService } from '../../tag/services/tag.service';
+import { SeriesService } from '../../series/services/series.service';
+import { CharacterService } from '../../character/services/character.service';
 
 @Injectable()
 export class CosplayerService {
@@ -50,6 +52,10 @@ export class CosplayerService {
     private readonly filesystemService?: FilesystemService,
     @Optional()
     private readonly tagService?: TagService,
+    @Optional()
+    private readonly seriesService?: SeriesService,
+    @Optional()
+    private readonly characterService?: CharacterService,
   ) {}
 
   /**
@@ -509,6 +515,31 @@ export class CosplayerService {
   ): Promise<CosplayerCharacterResDto> {
     let characterTagId = dto.characterTagId ?? null;
     let copyrightTagId = dto.copyrightTagId ?? null;
+    let resolvedCharacterId: AutoIncrementID | null = null;
+
+    if (this.characterService && dto.characterName?.trim()) {
+      const resolvedSeries =
+        this.seriesService && dto.seriesName?.trim()
+          ? await this.seriesService.resolveOrCreateSeries(dto.seriesName)
+          : null;
+      const resolvedChar = await this.characterService.resolveOrCreateCharacter(
+        dto.characterName,
+        resolvedSeries?.id ?? null,
+        dto.coverImageUrl || null,
+      );
+      resolvedCharacterId = resolvedChar?.id ?? null;
+
+      if (resolvedCharacterId) {
+        const existing = await this.characterRepo.findOne({
+          where: { userId, characterId: resolvedCharacterId },
+        });
+        if (existing) {
+          throw new ConflictException(
+            `Character "${dto.characterName}" is already in your portfolio`,
+          );
+        }
+      }
+    }
 
     if (this.tagService) {
       if (!characterTagId && dto.characterName?.trim()) {
@@ -534,6 +565,7 @@ export class CosplayerService {
     const saved = await this.dataSource.transaction(async (em) => {
       const character = em.create(CosplayerCharacterEntity, {
         userId,
+        characterId: resolvedCharacterId,
         characterName: dto.characterName,
         seriesName: dto.seriesName,
         characterTagId,
@@ -554,6 +586,10 @@ export class CosplayerService {
         'charactersCount',
         1,
       );
+
+      if (this.characterService && resolvedCharacterId) {
+        await this.characterService.reconcileCounts(resolvedCharacterId, em);
+      }
 
       return savedChar;
     });

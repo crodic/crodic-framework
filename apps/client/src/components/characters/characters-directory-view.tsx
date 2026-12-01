@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   Search,
   UserCheck,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +22,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getTags, type TagSummaryResDto } from "@/services/tags";
+import {
+  getCharacters,
+  type CharacterSummaryResDto,
+} from "@/services/characters";
 
 export function CharactersDirectoryView() {
   const t = useTranslations("Characters");
@@ -30,7 +34,7 @@ export function CharactersDirectoryView() {
 
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [sortBy, setSortBy] = useState<string>("-usageCount");
+  const [sortBy, setSortBy] = useState<string>("-postsCount");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -44,8 +48,7 @@ export function CharactersDirectoryView() {
       queryKey: ["characters-directory", debouncedSearch, sortBy, locale],
       initialPageParam: 1,
       queryFn: ({ pageParam }) =>
-        getTags({
-          category: "character",
+        getCharacters({
           search: debouncedSearch || undefined,
           sort: sortBy,
           page: pageParam,
@@ -61,7 +64,7 @@ export function CharactersDirectoryView() {
       },
     });
 
-  const characters: TagSummaryResDto[] =
+  const characters: CharacterSummaryResDto[] =
     data?.pages.flatMap((page) => page.data || []) ?? [];
 
   return (
@@ -96,7 +99,7 @@ export function CharactersDirectoryView() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="-usageCount">{t("sortPopular")}</SelectItem>
+              <SelectItem value="-postsCount">{t("sortPopular")}</SelectItem>
               <SelectItem value="-createdAt">{t("sortRecent")}</SelectItem>
               <SelectItem value="name">{t("sortName")}</SelectItem>
             </SelectContent>
@@ -142,22 +145,20 @@ export function CharactersDirectoryView() {
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {characters.map((char) => {
-              const slug = char.slug || encodeURIComponent(char.name);
-              const coverUrl = char.featuredImageUrl || null;
               return (
                 <Link
                   key={char.id}
-                  href={`/characters/${slug}`}
+                  href={`/characters/${char.slug}`}
                   className="group border-border/70 bg-card hover:border-primary/50 flex flex-col overflow-hidden rounded-xl border transition-colors"
                 >
                   <div className="bg-muted relative aspect-[3/4] w-full overflow-hidden">
-                    {coverUrl ? (
+                    {char.avatarUrl ? (
                       <Image
-                        src={coverUrl}
+                        src={char.avatarUrl}
                         alt={char.name}
                         fill
-                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 16vw"
-                        className="object-cover"
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                        className="object-cover object-top"
                       />
                     ) : (
                       <div className="bg-primary/5 text-primary/60 flex h-full w-full items-center justify-center text-2xl font-bold">
@@ -176,21 +177,31 @@ export function CharactersDirectoryView() {
                           <BadgeCheck className="size-3.5 shrink-0 text-sky-500" />
                         )}
                       </div>
-                      {char.translatedName &&
-                        char.translatedName !== char.name && (
-                          <p className="text-muted-foreground truncate text-xs">
-                            {char.translatedName}
-                          </p>
-                        )}
+                      {char.series ? (
+                        <p className="text-muted-foreground truncate text-xs">
+                          {char.series.name}
+                        </p>
+                      ) : char.translatedName &&
+                        char.translatedName !== char.name ? (
+                        <p className="text-muted-foreground truncate text-xs">
+                          {char.translatedName}
+                        </p>
+                      ) : null}
                     </div>
 
-                    <div className="text-muted-foreground flex items-center gap-1 text-xs tabular-nums">
-                      <ImageIcon className="size-3.5 shrink-0" />
-                      <span>
+                    <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <ImageIcon className="size-3.5 shrink-0" />
                         {tTags("postsCount", {
-                          count: Number(char.usageCount || 0).toLocaleString(),
+                          count: Number(char.postsCount || 0).toLocaleString(),
                         })}
                       </span>
+                      {char.cosplayersCount > 0 && (
+                        <span className="inline-flex items-center gap-1">
+                          <Users className="size-3.5 shrink-0" />
+                          {char.cosplayersCount}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </Link>

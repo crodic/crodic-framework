@@ -14,6 +14,9 @@ import {
 import { UserEntity } from '../../user/entities/user.entity';
 import { TagEntity } from '../../tag/entities/tag.entity';
 import { CosplayerCharacterEntity } from '../../cosplayer/entities/cosplayer-character.entity';
+import { SeriesEntity } from '../../series/entities/series.entity';
+import { CharacterEntity } from '../../character/entities/character.entity';
+import { PostCharacterEntity } from './post-character.entity';
 import {
   EAlbumCategory,
   EPostCollaboratorRole,
@@ -47,6 +50,11 @@ export interface IPostCollaborator {
 @Index('IDX_posts_copyright_tag', ['copyrightTagId', 'publishedAt'])
 @Index('IDX_posts_character_tag', ['characterTagId', 'publishedAt'])
 @Index('IDX_posts_cosplayer_character', ['cosplayerCharacterId', 'publishedAt'])
+@Index('IDX_posts_series_published', ['seriesId', 'publishedAt'])
+@Index('IDX_posts_primary_character_published', [
+  'primaryCharacterId',
+  'publishedAt',
+])
 export class PostEntity extends AbstractEntity {
   constructor(data?: Partial<PostEntity>) {
     super();
@@ -106,6 +114,29 @@ export class PostEntity extends AbstractEntity {
 
   @Column({ name: 'fandom_name', type: 'varchar', length: 160, nullable: true })
   fandomName?: string | null;
+
+  @Column({ name: 'series_id', type: 'bigint', nullable: true })
+  seriesId?: AutoIncrementID | null;
+
+  @ManyToOne(() => SeriesEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({
+    name: 'series_id',
+    foreignKeyConstraintName: 'FK_posts_series_id',
+  })
+  series?: Relation<SeriesEntity> | null;
+
+  @Column({ name: 'primary_character_id', type: 'bigint', nullable: true })
+  primaryCharacterId?: AutoIncrementID | null;
+
+  @ManyToOne(() => CharacterEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({
+    name: 'primary_character_id',
+    foreignKeyConstraintName: 'FK_posts_primary_character_id',
+  })
+  primaryCharacter?: Relation<CharacterEntity> | null;
+
+  @OneToMany(() => PostCharacterEntity, (pc) => pc.post)
+  postCharacters?: Relation<PostCharacterEntity[]>;
 
   @Column({ name: 'cosplayer_character_id', type: 'bigint', nullable: true })
   cosplayerCharacterId?: AutoIncrementID | null;

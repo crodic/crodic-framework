@@ -1,9 +1,9 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import Layout from "@/components/layouts/layout";
-import { getTagBySlug, getTagEncyclopedia } from "@/services/tags";
+import { getCharacterBySlug } from "@/services/characters";
 import { CharacterDetailView } from "@/components/characters/character-detail-view";
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://kosume.com";
@@ -12,19 +12,19 @@ interface CharacterPageProps {
   params: Promise<{ locale: string; slug: string }>;
 }
 
-function isIndexableCharacter(tag: {
+function isIndexableCharacter(char: {
   status?: string;
   safetyRating?: string;
-  usageCount?: number;
+  postsCount?: number;
   shortSummary?: string | null;
-  featuredImageUrl?: string | null;
+  avatarUrl?: string | null;
 }) {
   return (
-    tag.status === "active" &&
-    tag.safetyRating === "safe" &&
-    Number(tag.usageCount || 0) >= 10 &&
-    Boolean(tag.shortSummary?.trim()) &&
-    Boolean(tag.featuredImageUrl?.trim())
+    char.status === "active" &&
+    char.safetyRating === "safe" &&
+    Number(char.postsCount || 0) >= 10 &&
+    Boolean(char.shortSummary?.trim()) &&
+    Boolean(char.avatarUrl?.trim())
   );
 }
 
@@ -34,18 +34,18 @@ export async function generateMetadata({
   const { locale, slug } = await params;
 
   try {
-    const tag = await getTagBySlug(slug, locale);
+    const character = await getCharacterBySlug(slug, locale);
     const t = await getTranslations({ locale, namespace: "Characters" });
 
-    const seriesName = tag.graph?.parents?.[0]?.name;
+    const seriesName = character.series?.name;
     const title = seriesName
-      ? `${tag.name} (${seriesName}) Cosplay | Kosume`
-      : `${tag.name} Cosplay | Kosume`;
+      ? `${character.name} (${seriesName}) Cosplay | Kosume`
+      : `${character.name} Cosplay | Kosume`;
     const description =
-      tag.shortSummary ||
-      `${tag.name} cosplay albums, cosplayers, and wiki on Kosume. ${t("metaDescription")}`;
-    const canonicalUrl = `${SITE_URL}/${locale}/characters/${encodeURIComponent(tag.slug)}`;
-    const canIndex = isIndexableCharacter(tag);
+      character.shortSummary ||
+      `${character.name} cosplay albums, cosplayers, and wiki on Kosume. ${t("metaDescription")}`;
+    const canonicalUrl = `${SITE_URL}/${locale}/characters/${encodeURIComponent(character.slug)}`;
+    const canIndex = isIndexableCharacter(character);
 
     return {
       title,
@@ -56,15 +56,15 @@ export async function generateMetadata({
       alternates: {
         canonical: canonicalUrl,
         languages: {
-          en: `${SITE_URL}/en/characters/${encodeURIComponent(tag.slug)}`,
-          vi: `${SITE_URL}/vi/characters/${encodeURIComponent(tag.slug)}`,
+          en: `${SITE_URL}/en/characters/${encodeURIComponent(character.slug)}`,
+          vi: `${SITE_URL}/vi/characters/${encodeURIComponent(character.slug)}`,
         },
       },
       openGraph: {
         title,
         description,
         url: canonicalUrl,
-        images: tag.featuredImageUrl ? [{ url: tag.featuredImageUrl }] : [],
+        images: character.avatarUrl ? [{ url: character.avatarUrl }] : [],
         type: "profile",
       },
     };
@@ -84,7 +84,7 @@ export default async function CharacterDetailPage({
 
   let character = null;
   try {
-    character = await getTagBySlug(slug, locale);
+    character = await getCharacterBySlug(slug, locale);
   } catch {
     notFound();
   }
@@ -93,25 +93,14 @@ export default async function CharacterDetailPage({
     notFound();
   }
 
-  if (character.category !== "character") {
-    permanentRedirect(`/${locale}/tags/${encodeURIComponent(character.slug)}`);
-  }
-
-  let wiki = null;
-  try {
-    wiki = await getTagEncyclopedia(slug, locale, true);
-  } catch {
-    wiki = null;
-  }
-
-  const seriesName = character.graph?.parents?.[0]?.name;
+  const seriesName = character.series?.name;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Person",
     name: character.name,
     alternateName: character.translatedName || undefined,
     description: character.shortSummary || undefined,
-    image: character.featuredImageUrl || undefined,
+    image: character.avatarUrl || undefined,
     url: `${SITE_URL}/${locale}/characters/${encodeURIComponent(character.slug)}`,
     ...(seriesName
       ? {
@@ -138,7 +127,7 @@ export default async function CharacterDetailPage({
           </div>
         }
       >
-        <CharacterDetailView character={character} wiki={wiki} />
+        <CharacterDetailView character={character} />
       </Suspense>
     </Layout>
   );
