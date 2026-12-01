@@ -75,10 +75,12 @@ export class MigrateTagsAndPostsToSeriesCharacters1796000002000 implements Migra
           FROM "tag_aliases" ta
           WHERE ta.tag_id = t_rec.id;
 
-          SELECT COALESCE(
-            (SELECT te.featured_image_url FROM "tag_encyclopedias" te WHERE te.tag_id = t_rec.id AND te.featured_image_url IS NOT NULL ORDER BY CASE WHEN te.locale = 'en' THEN 0 ELSE 1 END LIMIT 1),
-            (SELECT f.url FROM "tag_encyclopedias" te JOIN "files" f ON f.id = te.featured_file_id WHERE te.tag_id = t_rec.id LIMIT 1)
-          ) INTO v_poster;
+          SELECT te.featured_image_url
+          INTO v_poster
+          FROM "tag_encyclopedias" te
+          WHERE te.tag_id = t_rec.id AND te.featured_image_url IS NOT NULL
+          ORDER BY CASE WHEN te.locale = 'en' THEN 0 ELSE 1 END
+          LIMIT 1;
 
           INSERT INTO "series" (
             "slug", "name", "normalized_name", "unaccented_name",
@@ -206,10 +208,12 @@ export class MigrateTagsAndPostsToSeriesCharacters1796000002000 implements Migra
           FROM "tag_aliases" ta
           WHERE ta.tag_id = t_rec.id;
 
-          SELECT COALESCE(
-            (SELECT te.featured_image_url FROM "tag_encyclopedias" te WHERE te.tag_id = t_rec.id AND te.featured_image_url IS NOT NULL ORDER BY CASE WHEN te.locale = 'en' THEN 0 ELSE 1 END LIMIT 1),
-            (SELECT f.url FROM "tag_encyclopedias" te JOIN "files" f ON f.id = te.featured_file_id WHERE te.tag_id = t_rec.id LIMIT 1)
-          ) INTO v_poster;
+          SELECT te.featured_image_url
+          INTO v_poster
+          FROM "tag_encyclopedias" te
+          WHERE te.tag_id = t_rec.id AND te.featured_image_url IS NOT NULL
+          ORDER BY CASE WHEN te.locale = 'en' THEN 0 ELSE 1 END
+          LIMIT 1;
 
           v_slug := t_rec.slug;
           IF EXISTS (SELECT 1 FROM "characters" WHERE "slug" = v_slug AND "deleted_at" IS NULL) THEN
