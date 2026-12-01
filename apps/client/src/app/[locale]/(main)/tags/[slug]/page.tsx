@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
@@ -11,6 +11,22 @@ import type { WithContext, DefinedTerm } from "schema-dts";
 
 interface TagDetailPageProps {
   params: Promise<{ locale: string; slug: string }>;
+}
+
+function isIndexableTag(tag: {
+  status?: string;
+  safetyRating?: string;
+  usageCount?: number;
+  shortSummary?: string | null;
+  featuredImageUrl?: string | null;
+}) {
+  return (
+    tag.status === "active" &&
+    tag.safetyRating === "safe" &&
+    Number(tag.usageCount || 0) >= 10 &&
+    Boolean(tag.shortSummary?.trim()) &&
+    Boolean(tag.featuredImageUrl?.trim())
+  );
 }
 
 export async function generateMetadata({
@@ -50,11 +66,16 @@ export async function generateMetadata({
       ])
     );
 
+    const canIndex = isIndexableTag(tag);
+
     return {
       title: {
         absolute: title,
       },
       description,
+      robots: canIndex
+        ? { index: true, follow: true }
+        : { index: false, follow: true },
       alternates: {
         canonical: canonicalUrl,
         languages,
@@ -84,6 +105,7 @@ export async function generateMetadata({
   } catch {
     return {
       title: `Tag | ${whiteLabel?.brandName || "Kosume"}`,
+      robots: { index: false, follow: false },
     };
   }
 }
@@ -108,6 +130,10 @@ export default async function TagDetailPage({ params }: TagDetailPageProps) {
 
   if (!tag) {
     notFound();
+  }
+
+  if (tag.category === "character") {
+    permanentRedirect(`/${locale}/characters/${encodeURIComponent(tag.slug)}`);
   }
 
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";

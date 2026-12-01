@@ -250,3 +250,43 @@ export const contributeTagEncyclopedia = async (
   );
   return data;
 };
+
+export interface CharacterCosplayerItemDto {
+  id: string;
+  characterName: string;
+  seriesName: string;
+  coverImageUrl: string;
+  albumsCount: number;
+  photosCount: number;
+  cosplayer: {
+    id: string;
+    userId: string;
+    slug: string;
+    displayName: string;
+    avatarUrl: string | null;
+    isVerified: boolean;
+    roleBadge: string | null;
+  };
+}
+
+export const getCharacterCosplayers = async (
+  slug: string,
+  limit = 24
+): Promise<{ items: CharacterCosplayerItemDto[] }> => {
+  const { data } = await http.get<{ items: CharacterCosplayerItemDto[] }>(
+    `/api/v1/public/tags/${encodeURIComponent(slug)}/cosplayers?limit=${limit}`
+  );
+  return data;
+};
+
+export const getTagHref = (tag: {
+  slug?: string | null;
+  name: string;
+  category?: string | null;
+}): string => {
+  const slug = tag.slug || encodeURIComponent(tag.name);
+  if (tag.category === "character") {
+    return `/characters/${slug}`;
+  }
+  return `/tags/${slug}`;
+};

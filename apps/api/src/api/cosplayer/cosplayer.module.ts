@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { TagModule } from '../tag/tag.module';
 import { UserEntity } from '../user/entities/user.entity';
 import { CosplayerPublicController } from './controllers/cosplayer-public.controller';
 import { CosplayerUserController } from './controllers/cosplayer-user.controller';
@@ -14,6 +15,7 @@ import { CosplayerService } from './services/cosplayer.service';
       CosplayerCharacterEntity,
       UserEntity,
     ]),
+    TagModule,
   ],
   controllers: [CosplayerPublicController, CosplayerUserController],
   providers: [CosplayerService],

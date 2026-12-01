@@ -42,7 +42,7 @@ function buildLocalizedEntries(
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const sections = ["pages", "events", "posts", "cosplayers"] as const;
+  const sections = ["pages", "events", "posts", "cosplayers", "tags"] as const;
   const results = await Promise.allSettled(
     sections.map((id) => sitemapSection({ id }))
   );
@@ -74,7 +74,7 @@ async function sitemapSection(props: {
       1.0
     );
 
-    // 1b. App Static Pages on Subdomain (feed, explore, ranking, tags, events)
+    // 1b. App Static Pages on Subdomain (feed, explore, ranking, tags, characters, events)
     const appStaticPages: {
       path: string;
       changeFrequency: SitemapFrequency;
@@ -85,6 +85,7 @@ async function sitemapSection(props: {
       { path: "/feed", changeFrequency: "daily", priority: 0.9 },
       { path: "/ranking", changeFrequency: "daily", priority: 0.8 },
       { path: "/tags", changeFrequency: "daily", priority: 0.8 },
+      { path: "/characters", changeFrequency: "daily", priority: 0.8 },
       { path: "/events", changeFrequency: "daily", priority: 0.8 },
     ];
 
@@ -221,6 +222,61 @@ async function sitemapSection(props: {
       }
     } catch (err) {
       console.warn("Failed to fetch cosplayers for sitemap:", err);
+    }
+
+    return entries;
+  }
+
+  // 5. Tags & Characters Sitemap (strict quality filter)
+  if (id === "tags") {
+    const entries: MetadataRoute.Sitemap = [];
+
+    try {
+      const tagsRes = await serverFetch<
+        PaginatedResponse<{
+          slug?: string | null;
+          category?: string | null;
+          status?: string | null;
+          safetyRating?: string | null;
+          usageCount?: number | null;
+          shortSummary?: string | null;
+          featuredImageUrl?: string | null;
+          updatedAt?: string | null;
+        }>
+      >("/api/v1/public/tags", {
+        params: { limit: 200, sort: "-usageCount" },
+        anonymous: true,
+      });
+
+      for (const tag of tagsRes?.data || []) {
+        if (
+          !tag.slug ||
+          tag.status !== "active" ||
+          tag.safetyRating !== "safe" ||
+          Number(tag.usageCount || 0) < 10 ||
+          !tag.shortSummary?.trim() ||
+          !tag.featuredImageUrl?.trim()
+        ) {
+          continue;
+        }
+
+        const isCharacter = tag.category === "character";
+        const targetPath = isCharacter
+          ? `/characters/${tag.slug}`
+          : `/tags/${tag.slug}`;
+
+        entries.push(
+          ...buildLocalizedEntries(
+            appBaseUrl,
+            targetPath,
+            tag.updatedAt ? new Date(tag.updatedAt) : undefined,
+            "weekly",
+            isCharacter ? 0.8 : 0.7
+          )
+        );
+      }
+    } catch (err) {
+      console.warn("Failed to fetch tags for sitemap:", err);
     }
 
     return entries;

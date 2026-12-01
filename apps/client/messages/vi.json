@@ -1964,5 +1964,27 @@
       "impersonation": "Mạo danh người khác",
       "other": "Lý do khác"
     }
+  },
+  "Characters": {
+    "title": "Nhân vật Cosplay",
+    "subtitle": "Khám phá danh bạ nhân vật anime, game, manga được cộng đồng cosplayer hóa thân nhiều nhất.",
+    "metaTitle": "Nhân vật Cosplay & Bách khoa | Kosume",
+    "metaDescription": "Khám phá danh bạ nhân vật cosplay, bộ ảnh HD và các cosplayer nổi bật tại Kosume.",
+    "searchPlaceholder": "Tìm tên nhân vật...",
+    "sortPopular": "Phổ biến nhất",
+    "sortRecent": "Mới cập nhật",
+    "sortName": "Tên A-Z",
+    "emptyTitle": "Chưa tìm thấy nhân vật phù hợp",
+    "emptyDesc": "Thử từ khóa khác hoặc khám phá toàn bộ Bách khoa Tags.",
+    "browseTags": "Xem Bách khoa Tags",
+    "cosplayersCount": "{count} cosplayer đã hóa thân",
+    "tabCosplayers": "Cosplayers",
+    "cosplayersSectionTitle": "Cosplayers đã hóa thân thành {name}",
+    "noCosplayersTitle": "Chưa có cosplayer nào liên kết nhân vật này",
+    "noCosplayersDesc": "Hãy là người đầu tiên gắn nhân vật này vào hồ sơ hoặc album cosplay của bạn.",
+    "albumsLabel": "{count} album",
+    "photosLabel": "{count} ảnh",
+    "seriesLabel": "Series",
+    "loadMore": "Xem thêm nhân vật"
   }
 }

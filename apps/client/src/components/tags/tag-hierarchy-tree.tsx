@@ -4,7 +4,11 @@ import React from "react";
 import { Link } from "@/i18n/navigation";
 import { GitBranch, FolderTree, Wand2, HelpCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { TagGraphResDto, TagSummaryResDto } from "@/services/tags";
+import {
+  getTagHref,
+  type TagGraphResDto,
+  type TagSummaryResDto,
+} from "@/services/tags";
 import { TagCategoryBadge } from "./tag-category-badge";
 import { TagHoverCard } from "./tag-hover-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,7 +35,7 @@ export function TagHierarchyTree({ graph, tagName }: TagHierarchyTreeProps) {
 
   if (totalRelations === 0) {
     return (
-      <div className="border-border/70 text-muted-foreground rounded-2xl border border-dashed p-8 text-center text-xs">
+      <div className="border-border/70 text-muted-foreground rounded-xl border border-dashed p-8 text-center text-xs">
         <GitBranch className="text-muted-foreground/60 mx-auto mb-2 size-6" />
         <p>Chưa có quan hệ phả hệ hoặc liên kết taxonomy nào cho #{tagName}.</p>
       </div>
@@ -43,8 +47,8 @@ export function TagHierarchyTree({ graph, tagName }: TagHierarchyTreeProps) {
     return (
       <TagHoverCard key={item.id} slugOrName={slug}>
         <Link
-          href={`/tags/${slug}`}
-          className="group border-border/70 bg-card hover:border-primary/50 hover:bg-primary/5 hover:text-primary inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold shadow-2xs transition-all"
+          href={getTagHref(item)}
+          className="group border-border/70 bg-card hover:border-primary/50 hover:bg-primary/5 hover:text-primary inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold shadow-2xs transition-all"
         >
           <span className="text-primary/70 group-hover:text-primary font-bold">
             #

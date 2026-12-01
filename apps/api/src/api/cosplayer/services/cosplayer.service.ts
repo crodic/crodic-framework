@@ -32,6 +32,8 @@ import {
   CosplayerSummaryResDto,
 } from '../dto/cosplayer-res.dto';
 import { applyKosumeWatermark } from '../utils/watermark.util';
+import { ETagCategory } from '../../tag/constants/tag.constant';
+import { TagService } from '../../tag/services/tag.service';
 
 @Injectable()
 export class CosplayerService {
@@ -46,6 +48,8 @@ export class CosplayerService {
     private readonly userRepo: Repository<UserEntity>,
     @Optional()
     private readonly filesystemService?: FilesystemService,
+    @Optional()
+    private readonly tagService?: TagService,
   ) {}
 
   /**
@@ -503,13 +507,37 @@ export class CosplayerService {
     userId: AutoIncrementID,
     dto: CreateCosplayerCharacterReqDto,
   ): Promise<CosplayerCharacterResDto> {
-    return await this.dataSource.transaction(async (em) => {
+    let characterTagId = dto.characterTagId ?? null;
+    let copyrightTagId = dto.copyrightTagId ?? null;
+
+    if (this.tagService) {
+      if (!characterTagId && dto.characterName?.trim()) {
+        const resolved = await this.tagService.resolveOrCreateCanonicalTag(
+          dto.characterName,
+          { userId },
+          undefined,
+          ETagCategory.CHARACTER,
+        );
+        characterTagId = resolved?.id ?? null;
+      }
+      if (!copyrightTagId && dto.seriesName?.trim()) {
+        const resolved = await this.tagService.resolveOrCreateCanonicalTag(
+          dto.seriesName,
+          { userId },
+          undefined,
+          ETagCategory.COPYRIGHT,
+        );
+        copyrightTagId = resolved?.id ?? null;
+      }
+    }
+
+    const saved = await this.dataSource.transaction(async (em) => {
       const character = em.create(CosplayerCharacterEntity, {
         userId,
         characterName: dto.characterName,
         seriesName: dto.seriesName,
-        characterTagId: dto.characterTagId ?? null,
-        copyrightTagId: dto.copyrightTagId ?? null,
+        characterTagId,
+        copyrightTagId,
         coverFileId: dto.coverFileId ?? null,
         coverImageUrl: dto.coverImageUrl,
         albumsCount: dto.albumsCount ?? 0,
@@ -517,7 +545,7 @@ export class CosplayerService {
         sortOrder: dto.sortOrder ?? 0,
       });
 
-      const saved = await em.save(CosplayerCharacterEntity, character);
+      const savedChar = await em.save(CosplayerCharacterEntity, character);
 
       // Update charactersCount on profile atomically
       await em.increment(
@@ -527,8 +555,17 @@ export class CosplayerService {
         1,
       );
 
-      return this.toCharacterDto(saved);
+      return savedChar;
     });
+
+    if (this.tagService && copyrightTagId && characterTagId) {
+      await this.tagService.linkHierarchyIfMissing(
+        copyrightTagId,
+        characterTagId,
+      );
+    }
+
+    return this.toCharacterDto(saved);
   }
 
   async updateCharacter(
@@ -548,8 +585,34 @@ export class CosplayerService {
       );
     }
 
-    if (dto.characterName !== undefined) char.characterName = dto.characterName;
-    if (dto.seriesName !== undefined) char.seriesName = dto.seriesName;
+    if (dto.characterName !== undefined) {
+      char.characterName = dto.characterName;
+      if (dto.characterTagId === undefined && this.tagService) {
+        const resolved = dto.characterName.trim()
+          ? await this.tagService.resolveOrCreateCanonicalTag(
+              dto.characterName,
+              { userId },
+              undefined,
+              ETagCategory.CHARACTER,
+            )
+          : null;
+        char.characterTagId = resolved?.id ?? null;
+      }
+    }
+    if (dto.seriesName !== undefined) {
+      char.seriesName = dto.seriesName;
+      if (dto.copyrightTagId === undefined && this.tagService) {
+        const resolved = dto.seriesName.trim()
+          ? await this.tagService.resolveOrCreateCanonicalTag(
+              dto.seriesName,
+              { userId },
+              undefined,
+              ETagCategory.COPYRIGHT,
+            )
+          : null;
+        char.copyrightTagId = resolved?.id ?? null;
+      }
+    }
     if (dto.characterTagId !== undefined)
       char.characterTagId = dto.characterTagId;
     if (dto.copyrightTagId !== undefined)
@@ -561,6 +624,14 @@ export class CosplayerService {
     if (dto.sortOrder !== undefined) char.sortOrder = dto.sortOrder;
 
     const saved = await this.characterRepo.save(char);
+
+    if (this.tagService && saved.copyrightTagId && saved.characterTagId) {
+      await this.tagService.linkHierarchyIfMissing(
+        saved.copyrightTagId,
+        saved.characterTagId,
+      );
+    }
+
     return this.toCharacterDto(saved);
   }
 

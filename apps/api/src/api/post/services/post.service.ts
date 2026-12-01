@@ -46,9 +46,13 @@ import { PostLikeEntity } from '../entities/post-like.entity';
 import { PostMediaEntity } from '../entities/post-media.entity';
 import { PostEntity } from '../entities/post.entity';
 import { CollectionItemEntity } from '../../collection/entities/collection-item.entity';
-import { ETaggableEntityType } from '../../tag/constants/tag.constant';
+import {
+  ETagCategory,
+  ETaggableEntityType,
+} from '../../tag/constants/tag.constant';
 import { EntityTagEntity } from '../../tag/entities/entity-tag.entity';
 import { EntityTaggingService } from '../../tag/services/entity-tagging.service';
+import { TagService } from '../../tag/services/tag.service';
 import {
   ENotificationCategory,
   ENotificationType,
@@ -98,6 +102,8 @@ export class PostService {
     private readonly configService?: ConfigService<AllConfigType>,
     @Optional()
     private readonly redisService?: RedisService,
+    @Optional()
+    private readonly tagService?: TagService,
   ) {}
 
   /**
@@ -693,6 +699,52 @@ export class PostService {
         1,
       );
 
+      // Auto-resolve canonical Character & Series (Copyright) tags if missing
+      let resolvedCharacterTagId = dto.characterTagId ?? null;
+      let resolvedCopyrightTagId = dto.copyrightTagId ?? null;
+
+      if (this.tagService) {
+        if (
+          !resolvedCopyrightTagId &&
+          dto.fandomName &&
+          dto.fandomName.trim()
+        ) {
+          const cleanFandom = dto.fandomName.trim();
+          if (cleanFandom.toLowerCase() !== 'original') {
+            try {
+              const fandomTag =
+                await this.tagService.resolveOrCreateCanonicalTag(
+                  cleanFandom,
+                  { userId: authorId },
+                  em,
+                  ETagCategory.COPYRIGHT,
+                );
+              resolvedCopyrightTagId = fandomTag.id;
+            } catch {
+              // Non-blocking fallback
+            }
+          }
+        }
+
+        if (
+          !resolvedCharacterTagId &&
+          dto.characterName &&
+          dto.characterName.trim()
+        ) {
+          try {
+            const charTag = await this.tagService.resolveOrCreateCanonicalTag(
+              dto.characterName.trim(),
+              { userId: authorId },
+              em,
+              ETagCategory.CHARACTER,
+            );
+            resolvedCharacterTagId = charTag.id;
+          } catch {
+            // Non-blocking fallback
+          }
+        }
+      }
+
       // Auto-upsert into CosplayerCharacterEntity if characterName is provided
       if (dto.characterName && dto.characterName.trim()) {
         const cleanCharName = dto.characterName.trim();
@@ -714,11 +766,11 @@ export class PostService {
           if (!character.coverImageUrl && dto.coverImageUrl) {
             character.coverImageUrl = dto.coverImageUrl;
           }
-          if (!character.characterTagId && dto.characterTagId) {
-            character.characterTagId = dto.characterTagId;
+          if (!character.characterTagId && resolvedCharacterTagId) {
+            character.characterTagId = resolvedCharacterTagId;
           }
-          if (!character.copyrightTagId && dto.copyrightTagId) {
-            character.copyrightTagId = dto.copyrightTagId;
+          if (!character.copyrightTagId && resolvedCopyrightTagId) {
+            character.copyrightTagId = resolvedCopyrightTagId;
           }
           await em.save(CosplayerCharacterEntity, character);
         } else {
@@ -729,8 +781,8 @@ export class PostService {
             coverImageUrl: dto.coverImageUrl || savedMedia[0]?.url || '',
             albumsCount: 1,
             photosCount: addedPhotosCount,
-            characterTagId: dto.characterTagId ?? null,
-            copyrightTagId: dto.copyrightTagId ?? null,
+            characterTagId: resolvedCharacterTagId,
+            copyrightTagId: resolvedCopyrightTagId,
             sortOrder: 0,
           });
           character = await em.save(CosplayerCharacterEntity, character);
@@ -745,6 +797,15 @@ export class PostService {
         }
 
         savedPost.cosplayerCharacterId = character.id;
+      }
+
+      if (
+        resolvedCharacterTagId !== savedPost.characterTagId ||
+        resolvedCopyrightTagId !== savedPost.copyrightTagId ||
+        savedPost.cosplayerCharacterId
+      ) {
+        savedPost.characterTagId = resolvedCharacterTagId;
+        savedPost.copyrightTagId = resolvedCopyrightTagId;
         await em.save(PostEntity, savedPost);
       }
 
@@ -771,6 +832,13 @@ export class PostService {
         dto.tags,
       );
     });
+
+    if (this.tagService && result.copyrightTagId && result.characterTagId) {
+      await this.tagService.linkHierarchyIfMissing(
+        result.copyrightTagId,
+        result.characterTagId,
+      );
+    }
 
     if (dto.tags && dto.tags.length > 0 && this.entityTaggingService) {
       await this.entityTaggingService.invalidateCache();
@@ -827,9 +895,34 @@ export class PostService {
       if (dto.postType !== undefined) post.postType = dto.postType;
       if (dto.albumCategory !== undefined)
         post.albumCategory = dto.albumCategory;
-      if (dto.characterName !== undefined)
+      if (dto.characterName !== undefined) {
         post.characterName = dto.characterName;
-      if (dto.fandomName !== undefined) post.fandomName = dto.fandomName;
+        if (dto.characterTagId === undefined && this.tagService) {
+          const resolved = dto.characterName.trim()
+            ? await this.tagService.resolveOrCreateCanonicalTag(
+                dto.characterName,
+                { userId: authorId },
+                em,
+                ETagCategory.CHARACTER,
+              )
+            : null;
+          post.characterTagId = resolved?.id ?? null;
+        }
+      }
+      if (dto.fandomName !== undefined) {
+        post.fandomName = dto.fandomName;
+        if (dto.copyrightTagId === undefined && this.tagService) {
+          const resolved = dto.fandomName.trim()
+            ? await this.tagService.resolveOrCreateCanonicalTag(
+                dto.fandomName,
+                { userId: authorId },
+                em,
+                ETagCategory.COPYRIGHT,
+              )
+            : null;
+          post.copyrightTagId = resolved?.id ?? null;
+        }
+      }
       if (dto.cosplayerCharacterId !== undefined)
         post.cosplayerCharacterId = dto.cosplayerCharacterId;
       if (dto.characterTagId !== undefined)
@@ -895,6 +988,13 @@ export class PostService {
         dto.tags,
       );
     });
+
+    if (this.tagService && result.copyrightTagId && result.characterTagId) {
+      await this.tagService.linkHierarchyIfMissing(
+        result.copyrightTagId,
+        result.characterTagId,
+      );
+    }
 
     if (dto.tags !== undefined && this.entityTaggingService) {
       await this.entityTaggingService.invalidateCache();

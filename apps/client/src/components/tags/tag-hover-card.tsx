@@ -18,7 +18,11 @@ import {
 } from "@/components/ui/hover-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getTagTooltip, type TagTooltipResDto } from "@/services/tags";
+import {
+  getTagHref,
+  getTagTooltip,
+  type TagTooltipResDto,
+} from "@/services/tags";
 import { TagCategoryBadge } from "./tag-category-badge";
 import { TagSafetyBadge } from "./tag-safety-badge";
 
@@ -48,7 +52,13 @@ export function TagHoverCard({
     staleTime: 5 * 60 * 1000,
   });
 
-  const targetSlug = tooltip?.slug || cleanQuery;
+  const targetHref = tooltip
+    ? getTagHref({
+        slug: tooltip.slug || cleanQuery,
+        name: tooltip.name || cleanQuery,
+        category: tooltip.category,
+      })
+    : `/tags/${encodeURIComponent(cleanQuery)}`;
 
   return (
     <HoverCard openDelay={250} closeDelay={150} onOpenChange={setIsOpen}>
@@ -56,7 +66,7 @@ export function TagHoverCard({
       <HoverCardContent
         side={side}
         align={align}
-        className="border-border/80 bg-popover w-80 overflow-hidden rounded-2xl p-0 shadow-lg"
+        className="border-border/80 bg-popover w-80 overflow-hidden rounded-xl p-0 shadow-lg"
       >
         {isLoading ? (
           <div className="space-y-3 p-4">
@@ -145,9 +155,9 @@ export function TagHoverCard({
                 asChild
                 variant="outline"
                 size="sm"
-                className="h-8 gap-1.5 rounded-xl text-xs font-semibold shadow-2xs"
+                className="h-8 gap-1.5 rounded-md text-xs font-semibold shadow-2xs"
               >
-                <Link href={`/tags/${targetSlug}`}>
+                <Link href={targetHref}>
                   <BookOpen className="text-primary size-3.5" />
                   <span>{t("tabWiki")}</span>
                 </Link>
@@ -156,9 +166,9 @@ export function TagHoverCard({
               <Button
                 asChild
                 size="sm"
-                className="h-8 gap-1.5 rounded-xl text-xs font-semibold shadow-xs"
+                className="h-8 gap-1.5 rounded-md text-xs font-semibold shadow-xs"
               >
-                <Link href={`/tags/${targetSlug}?tab=artworks`}>
+                <Link href={`${targetHref}?tab=artworks`}>
                   <ImageIcon className="size-3.5" />
                   <span>{t("tabArtworks")}</span>
                 </Link>

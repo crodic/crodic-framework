@@ -44,6 +44,8 @@ import { TagRelationEntity } from '../entities/tag-relation.entity';
 import { TagTranslationEntity } from '../entities/tag-translation.entity';
 import { TagEntity } from '../entities/tag.entity';
 import { UserMutedTagEntity } from '../entities/user-muted-tag.entity';
+import { CosplayerCharacterEntity } from '../../cosplayer/entities/cosplayer-character.entity';
+import { CosplayerProfileEntity } from '../../cosplayer/entities/cosplayer-profile.entity';
 import { TagCacheService } from './tag-cache.service';
 import { TagHierarchyService } from './tag-hierarchy.service';
 import { TagNormalizationService } from './tag-normalization.service';
@@ -569,6 +571,7 @@ export class TagService {
       adminId?: AutoIncrementID | null;
     },
     manager?: EntityManager,
+    preferredCategory: ETagCategory = ETagCategory.GENERAL,
   ): Promise<TagEntity> {
     const parsed = this.normalizationService.parseTagInput(rawInput);
 
@@ -633,7 +636,7 @@ export class TagService {
       }
 
       const defaultCat = await em.findOne(TagCategoryEntity, {
-        where: { slug: 'general' },
+        where: { slug: preferredCategory },
       });
 
       const created = em.create(TagEntity, {
@@ -641,7 +644,7 @@ export class TagService {
         slug: uniqueSlug,
         normalizedName: parsed.normalizedName,
         unaccentedName: parsed.unaccentedName,
-        category: defaultCat?.slug ?? ETagCategory.GENERAL,
+        category: defaultCat?.slug ?? preferredCategory,
         categoryId: defaultCat?.id ?? null,
         safetyRating: ETagSafetyRating.SAFE,
         status: ETagStatus.ACTIVE,
@@ -1359,5 +1362,109 @@ export class TagService {
     if (entities.length > 0) {
       await manager.save(TagAliasEntity, entities);
     }
+  }
+
+  /**
+   * Safely links a parent Series tag to a child Character tag in the hierarchy DAG if not already linked.
+   */
+  async linkHierarchyIfMissing(
+    parentTagId: AutoIncrementID,
+    childTagId: AutoIncrementID,
+  ): Promise<void> {
+    if (String(parentTagId) === String(childTagId)) return;
+    try {
+      await this.hierarchyService.addRelation(
+        parentTagId,
+        childTagId,
+        ETagRelationType.HIERARCHY,
+      );
+    } catch {
+      // Ignore ConflictException (already exists) or cycle errors so post/character creation never fails
+    }
+  }
+
+  /**
+   * Returns cosplayers who have cosplayed a given character tag (matched by characterTagId or canonical name).
+   */
+  async getCharacterCosplayers(
+    slugOrName: string,
+    limit = 24,
+  ): Promise<{
+    items: Array<{
+      id: string;
+      characterName: string;
+      seriesName: string;
+      coverImageUrl: string;
+      albumsCount: number;
+      photosCount: number;
+      cosplayer: {
+        id: string;
+        userId: string;
+        slug: string;
+        displayName: string;
+        avatarUrl: string | null;
+        isVerified: boolean;
+        roleBadge: string | null;
+      };
+    }>;
+  }> {
+    const tag = await this.findBySlugOrAlias(slugOrName, 'en');
+    const safeLimit = Math.min(Math.max(limit, 1), 60);
+
+    const rows = await this.dataSource
+      .getRepository(CosplayerCharacterEntity)
+      .createQueryBuilder('cc')
+      .innerJoin(
+        CosplayerProfileEntity,
+        'cp',
+        'cp.userId = cc.userId AND cp.deletedAt IS NULL',
+      )
+      .where(
+        new Brackets((qb) => {
+          qb.where('cc.characterTagId = :tagId', { tagId: tag.id }).orWhere(
+            'LOWER(cc.characterName) = LOWER(:tagName)',
+            { tagName: tag.name },
+          );
+        }),
+      )
+      .orderBy('cc.albumsCount', 'DESC')
+      .addOrderBy('cc.photosCount', 'DESC')
+      .take(safeLimit)
+      .select([
+        'cc.id AS "id"',
+        'cc.characterName AS "characterName"',
+        'cc.seriesName AS "seriesName"',
+        'cc.coverImageUrl AS "coverImageUrl"',
+        'cc.albumsCount AS "albumsCount"',
+        'cc.photosCount AS "photosCount"',
+        'cp.id AS "profileId"',
+        'cp.userId AS "userId"',
+        'cp.slug AS "profileSlug"',
+        'cp.displayName AS "displayName"',
+        'cp.avatarUrl AS "avatarUrl"',
+        'cp.isVerified AS "isVerified"',
+        'cp.roleBadge AS "roleBadge"',
+      ])
+      .getRawMany();
+
+    return {
+      items: rows.map((r) => ({
+        id: String(r.id),
+        characterName: r.characterName,
+        seriesName: r.seriesName,
+        coverImageUrl: r.coverImageUrl,
+        albumsCount: Number(r.albumsCount || 0),
+        photosCount: Number(r.photosCount || 0),
+        cosplayer: {
+          id: String(r.profileId),
+          userId: String(r.userId),
+          slug: r.profileSlug,
+          displayName: r.displayName,
+          avatarUrl: r.avatarUrl || null,
+          isVerified: Boolean(r.isVerified),
+          roleBadge: r.roleBadge || null,
+        },
+      })),
+    };
   }
 }

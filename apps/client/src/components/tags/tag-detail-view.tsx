@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  getTagHref,
   muteTag,
   unmuteTag,
   type TagDetailResDto,
@@ -149,8 +150,8 @@ export function TagDetailView({ tag, wiki }: TagDetailViewProps) {
                   return (
                     <TagHoverCard key={p.id} slugOrName={pSlug}>
                       <Link
-                        href={`/tags/${pSlug}`}
-                        className="bg-muted/60 border-border/70 hover:border-primary/50 hover:text-primary text-foreground inline-flex items-center gap-1 rounded-xl border px-2.5 py-0.5 font-semibold transition-colors"
+                        href={getTagHref(p)}
+                        className="bg-muted/60 border-border/70 hover:border-primary/50 hover:text-primary text-foreground inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 font-semibold transition-colors"
                       >
                         <span className="text-primary/70">#</span>
                         <span>{p.name}</span>

@@ -210,4 +210,19 @@ export class TagPublicController {
       viewerKey,
     );
   }
+
+  @Get(':slug/cosplayers')
+  @ApiPublic({
+    summary: 'Get cosplayers who have cosplayed a given character tag',
+  })
+  @ApiParam({ name: 'slug', type: 'String' })
+  getCharacterCosplayers(
+    @Param('slug') slug: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.tagService.getCharacterCosplayers(
+      slug,
+      limit ? Number(limit) : 24,
+    );
+  }
 }

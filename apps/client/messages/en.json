@@ -1964,5 +1964,27 @@
       "impersonation": "Impersonating someone else",
       "other": "Other reason"
     }
+  },
+  "Characters": {
+    "title": "Cosplay Characters",
+    "subtitle": "Browse the most cosplayed anime, game, and manga characters by our community.",
+    "metaTitle": "Cosplay Characters & Wiki | Kosume",
+    "metaDescription": "Explore cosplay characters, HD photo albums, and featured cosplayers on Kosume.",
+    "searchPlaceholder": "Search characters...",
+    "sortPopular": "Most Popular",
+    "sortRecent": "Recently Updated",
+    "sortName": "Name A-Z",
+    "emptyTitle": "No matching characters found",
+    "emptyDesc": "Try another keyword or explore the full Tag Encyclopedia.",
+    "browseTags": "Browse Tag Encyclopedia",
+    "cosplayersCount": "{count} cosplayers",
+    "tabCosplayers": "Cosplayers",
+    "cosplayersSectionTitle": "Cosplayers who cosplayed {name}",
+    "noCosplayersTitle": "No cosplayers linked to this character yet",
+    "noCosplayersDesc": "Be the first to link this character in your cosplayer profile or album.",
+    "albumsLabel": "{count} albums",
+    "photosLabel": "{count} photos",
+    "seriesLabel": "Series",
+    "loadMore": "Load more characters"
   }
 }
