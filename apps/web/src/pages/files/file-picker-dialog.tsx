@@ -205,6 +205,7 @@ export function FilePickerDialog(props: FilePickerDialogProps) {
   const [isDragging, setIsDragging] = useState(false)
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const dragCounterRef = useRef(0)
 
@@ -317,10 +318,16 @@ export function FilePickerDialog(props: FilePickerDialogProps) {
     )
   }, [props.open, props.mode, props.value, files])
 
-  // Infinite scroll observer
+  // Infinite scroll observer scoped to ScrollArea viewport
   useEffect(() => {
+    if (!props.open) return
     const target = loadMoreRef.current
     if (!target) return
+
+    const viewport =
+      scrollContainerRef.current?.querySelector<HTMLElement>(
+        '[data-slot="scroll-area-viewport"]'
+      ) ?? null
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -328,12 +335,19 @@ export function FilePickerDialog(props: FilePickerDialogProps) {
           void fetchNextPage()
         }
       },
-      { rootMargin: '240px' }
+      { root: viewport, rootMargin: '200px' }
     )
 
     observer.observe(target)
     return () => observer.disconnect()
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, files.length])
+  }, [
+    props.open,
+    viewMode,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    files.length,
+  ])
 
   const handleFolderSelect = (folder: string | null) => {
     setActiveFolder(folder)
@@ -551,10 +565,24 @@ export function FilePickerDialog(props: FilePickerDialogProps) {
       )
     }
     if (hasNextPage) {
-      return t('files.picker.loadMoreHint', {
-        count: files.length,
-        total: visibleTotal,
-      })
+      return (
+        <div className='flex flex-col items-center gap-2 py-1'>
+          <span>
+            {t('files.picker.loadMoreHint', {
+              count: files.length,
+              total: visibleTotal,
+            })}
+          </span>
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            onClick={() => void fetchNextPage()}
+          >
+            {t('files.picker.loadMoreBtn', 'Load more')}
+          </Button>
+        </div>
+      )
     }
     return t('files.picker.loadedAll', {
       count: files.length,
@@ -705,7 +733,7 @@ export function FilePickerDialog(props: FilePickerDialogProps) {
         </div>
 
         {/* Content Body: Sidebar + File List */}
-        <div className='grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-lg border md:grid-cols-[220px_minmax(0,1fr)]'>
+        <div className='grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-lg border md:grid-cols-[220px_minmax(0,1fr)] md:grid-rows-1'>
           <FilePickerFolderPane
             folders={folders}
             activeFolder={activeFolder}
@@ -714,7 +742,10 @@ export function FilePickerDialog(props: FilePickerDialogProps) {
             onCreateFolder={handleCreateFolder}
           />
 
-          <div className='relative min-h-0 overflow-hidden'>
+          <div
+            ref={scrollContainerRef}
+            className='relative min-h-0 overflow-hidden'
+          >
             <ScrollArea className='h-full'>
               {viewMode === 'grid' ? (
                 <div className='grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4'>
@@ -790,7 +821,7 @@ export function FilePickerDialog(props: FilePickerDialogProps) {
                     </div>
                   )}
 
-                  {files.length > 0 && (
+                  {(files.length > 0 || hasNextPage) && (
                     <div
                       ref={loadMoreRef}
                       className='text-muted-foreground col-span-full flex min-h-12 items-center justify-center gap-2 text-xs'
@@ -862,7 +893,7 @@ export function FilePickerDialog(props: FilePickerDialogProps) {
                     </div>
                   )}
 
-                  {files.length > 0 && (
+                  {(files.length > 0 || hasNextPage) && (
                     <div
                       ref={loadMoreRef}
                       className='text-muted-foreground flex min-h-10 items-center justify-center gap-2 py-3 text-xs'

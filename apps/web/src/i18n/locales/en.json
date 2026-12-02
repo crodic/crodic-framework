@@ -272,6 +272,7 @@
   "files.picker.empty": "No files found.",
   "files.picker.loadingMore": "Loading more files...",
   "files.picker.loadMoreHint": "Showing {{count}} of {{total}} files",
+  "files.picker.loadMoreBtn": "Load more",
   "files.picker.loadedAll": "Showing all {{count}} files",
   "files.picker.select": "Select file",
   "files.picker.selectCount": "Select {{count}} file(s)",

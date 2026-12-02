@@ -272,6 +272,7 @@
   "files.picker.empty": "Không tìm thấy tệp.",
   "files.picker.loadingMore": "Đang tải thêm tệp...",
   "files.picker.loadMoreHint": "Đang hiển thị {{count}} / {{total}} tệp",
+  "files.picker.loadMoreBtn": "Tải thêm",
   "files.picker.loadedAll": "Đã hiển thị toàn bộ {{count}} tệp",
   "files.picker.select": "Chọn tệp",
   "files.picker.selectCount": "Chọn {{count}} tệp",
