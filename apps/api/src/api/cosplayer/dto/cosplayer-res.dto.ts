@@ -121,6 +121,9 @@ export class CosplayerSummaryResDto {
   @ApiPropertyOptional({ example: 'lv10_sovereign', nullable: true })
   equippedFrameSvgPreset?: string | null;
 
+  @ApiPropertyOptional({ nullable: true })
+  equippedFrameSvgCode?: string | null;
+
   @ApiProperty({
     type: [String],
     example: ['Genshin Impact', 'Honkai: Star Rail'],

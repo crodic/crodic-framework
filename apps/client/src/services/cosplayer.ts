@@ -41,6 +41,7 @@ export interface CosplayerSummaryResDto {
   equippedFrameCode?: string | null;
   equippedFrameImageUrl?: string | null;
   equippedFrameSvgPreset?: string | null;
+  equippedFrameSvgCode?: string | null;
   specialties: string[];
   createdAt: string;
 }
@@ -237,11 +238,13 @@ export const deleteMyCharacter = async (id: string): Promise<void> => {
 };
 
 export interface AvatarFrameInfoDto {
+  id?: string;
   code: string;
   minLevel: number | null;
   name?: string;
   nameKey?: string | null;
   svgPreset?: string | null;
+  svgCode?: string | null;
   imageUrl?: string | null;
   unlocked: boolean;
   granted?: boolean;
@@ -255,6 +258,7 @@ export interface CosplayerLevelTierDto {
   minExp: number;
   title?: string;
   titleKey?: string | null;
+  frameId?: string | null;
   frameCode?: string | null;
 }
 

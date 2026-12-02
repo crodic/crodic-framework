@@ -1,1 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 132"><defs><linearGradient id="g6" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FDE047"/><stop offset="50%" stop-color="#EC4899"/><stop offset="100%" stop-color="#7C3AED"/></linearGradient></defs><circle cx="66" cy="66" r="57" fill="none" stroke="url(#g6)" stroke-width="4"/><circle cx="66" cy="66" r="52" fill="none" stroke="#FDE047" stroke-width="1.2" stroke-dasharray="7 4" opacity="0.85"/><path d="M15 62 C5 50, 9 36, 20 42 C25 45, 22 55, 17 61 Z" fill="#7C3AED" stroke="#FDE047" stroke-width="1.1"/><path d="M117 62 C127 50, 123 36, 112 42 C107 45, 110 55, 115 61 Z" fill="#7C3AED" stroke="#FDE047" stroke-width="1.1"/><polygon points="66,4 70,10 66,16 62,10" fill="#FDE047" stroke="#FEF9C3" stroke-width="0.9"/><polygon points="66,116 70,122 66,128 62,122" fill="#EC4899" stroke="#FDE047" stroke-width="0.9"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 132">
+  <defs>
+    <linearGradient id="g6" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C084FC"/>
+      <stop offset="50%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#FDE047"/>
+    </linearGradient>
+  </defs>
+  <circle cx="66" cy="66" r="57" fill="none" stroke="url(#g6)" stroke-width="4"/>
+  <circle cx="66" cy="66" r="52" fill="none" stroke="#FDE047" stroke-width="1.2" stroke-dasharray="7 4" opacity="0.85">
+    <animateTransform attributeName="transform" type="rotate" from="0 66 66" to="360 66 66" dur="22s" repeatCount="indefinite"/>
+  </circle>
+  <path d="M15 62 C5 50, 9 36, 20 42 C25 45, 22 55, 17 61 Z" fill="#7C3AED" stroke="#FDE047" stroke-width="1.1"/>
+  <path d="M117 62 C127 50, 123 36, 112 42 C107 45, 110 55, 115 61 Z" fill="#7C3AED" stroke="#FDE047" stroke-width="1.1"/>
+  <polygon points="66,4 70,10 66,16 62,10" fill="#FDE047" stroke="#FEF9C3" stroke-width="0.9"/>
+  <polygon points="66,116 70,122 66,128 62,122" fill="#C084FC" stroke="#FDE047" stroke-width="0.9"/>
+</svg>

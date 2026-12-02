@@ -1,1 +1,56 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><defs><linearGradient id="g10" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FDE047"/><stop offset="50%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#D97706"/></linearGradient><linearGradient id="p10" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#22D3EE"/><stop offset="45%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#EC4899"/></linearGradient><linearGradient id="w10" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#5B21B6"/><stop offset="55%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#EC4899"/></linearGradient></defs><circle cx="80" cy="80" r="65" fill="none" stroke="url(#p10)" stroke-width="5"/><circle cx="80" cy="80" r="60" fill="none" stroke="url(#g10)" stroke-width="2.2"/><circle cx="80" cy="80" r="69" fill="none" stroke="#22D3EE" stroke-width="0.9" stroke-dasharray="6 5" opacity="0.75"/><path d="M19 68 C4 48, 8 20, 29 29 C40 34, 34 52, 24 64 Z" fill="url(#w10)" stroke="url(#g10)" stroke-width="1.6"/><path d="M21 82 C7 92, 12 114, 28 108 C36 105, 32 90, 24 83 Z" fill="url(#w10)" stroke="#22D3EE" stroke-width="1.2"/><path d="M141 68 C156 48, 152 20, 131 29 C120 34, 126 52, 136 64 Z" fill="url(#w10)" stroke="url(#g10)" stroke-width="1.6"/><path d="M139 82 C153 92, 148 114, 132 108 C124 105, 128 90, 136 83 Z" fill="url(#w10)" stroke="#22D3EE" stroke-width="1.2"/><path d="M66 15 L71 5 L80 12 L89 5 L94 15 Z" fill="url(#g10)" stroke="#FEF08A" stroke-width="1"/><circle cx="80" cy="12" r="2.2" fill="#22D3EE"/><path d="M78 144 L61 137 C56 135, 55 144, 61 148 L74 150 Z" fill="#EC4899" stroke="#FDE047" stroke-width="1.1"/><path d="M82 144 L99 137 C104 135, 105 144, 99 148 L86 150 Z" fill="#EC4899" stroke="#FDE047" stroke-width="1.1"/><polygon points="80,138 86,146 80,154 74,146" fill="#22D3EE" stroke="#FEF08A" stroke-width="1.3"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <defs>
+    <linearGradient id="g10" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="p10" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C084FC"/>
+      <stop offset="35%" stop-color="#7C3AED"/>
+      <stop offset="70%" stop-color="#5B21B6"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="w10" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4C1D95"/>
+      <stop offset="50%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <filter id="glow10" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- Rotating Cosmic Violet Halo -->
+  <circle cx="80" cy="80" r="70" fill="none" stroke="#C084FC" stroke-width="1.1" stroke-dasharray="8 6" opacity="0.85">
+    <animateTransform attributeName="transform" type="rotate" from="0 80 80" to="360 80 80" dur="14s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="80" cy="80" r="65" fill="none" stroke="url(#p10)" stroke-width="5.5" filter="url(#glow10)"/>
+  <circle cx="80" cy="80" r="59.5" fill="none" stroke="url(#g10)" stroke-width="2.2"/>
+  <!-- Animated Kosume Royal Violet Butterfly Wings -->
+  <g filter="url(#glow10)">
+    <path d="M19 68 C4 48, 8 20, 29 29 C40 34, 34 52, 24 64 Z" fill="url(#w10)" stroke="url(#g10)" stroke-width="1.6">
+      <animateTransform attributeName="transform" type="rotate" values="0 24 64;-8 24 64;0 24 64" dur="2.4s" repeatCount="indefinite"/>
+    </path>
+    <path d="M21 82 C7 92, 12 114, 28 108 C36 105, 32 90, 24 83 Z" fill="url(#w10)" stroke="#22D3EE" stroke-width="1.2">
+      <animateTransform attributeName="transform" type="rotate" values="0 24 83;5 24 83;0 24 83" dur="2.4s" repeatCount="indefinite"/>
+    </path>
+    <path d="M141 68 C156 48, 152 20, 131 29 C120 34, 126 52, 136 64 Z" fill="url(#w10)" stroke="url(#g10)" stroke-width="1.6">
+      <animateTransform attributeName="transform" type="rotate" values="0 136 64;8 136 64;0 136 64" dur="2.4s" repeatCount="indefinite"/>
+    </path>
+    <path d="M139 82 C153 92, 148 114, 132 108 C124 105, 128 90, 136 83 Z" fill="url(#w10)" stroke="#22D3EE" stroke-width="1.2">
+      <animateTransform attributeName="transform" type="rotate" values="0 136 83;-5 136 83;0 136 83" dur="2.4s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  <!-- Sovereign Crown -->
+  <path d="M66 15 L71 5 L80 12 L89 5 L94 15 Z" fill="url(#g10)" stroke="#FEF08A" stroke-width="1.1"/>
+  <circle cx="80" cy="12" r="2.4" fill="#22D3EE">
+    <animate attributeName="opacity" values="0.6;1;0.6" dur="1.8s" repeatCount="indefinite"/>
+  </circle>
+  <!-- Pink/Violet Ribbon + Cyan Diamond Bow Gem -->
+  <path d="M78 144 L61 137 C56 135, 55 144, 61 148 L74 150 Z" fill="#A855F7" stroke="#FDE047" stroke-width="1.1"/>
+  <path d="M82 144 L99 137 C104 135, 105 144, 99 148 L86 150 Z" fill="#A855F7" stroke="#FDE047" stroke-width="1.1"/>
+  <polygon points="80,138 86,146 80,154 74,146" fill="#22D3EE" stroke="#FEF08A" stroke-width="1.3">
+    <animate attributeName="opacity" values="0.75;1;0.75" dur="1.6s" repeatCount="indefinite"/>
+  </polygon>
+</svg>

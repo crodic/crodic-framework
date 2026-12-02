@@ -1,6 +1,15 @@
 import { AutoIncrementID } from '../../../common/types/common.type';
 import { AbstractEntity } from '../../../database/entities/abstract.entity';
-import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+  Relation,
+} from 'typeorm';
+import { AvatarFrameEntity } from './avatar-frame.entity';
 
 @Entity('cosplayer_level_configs')
 @Index('UQ_cosplayer_level_configs_level', ['level'], { unique: true })
@@ -28,6 +37,16 @@ export class CosplayerLevelConfigEntity extends AbstractEntity {
   @Column({ name: 'title_key', type: 'varchar', length: 64, nullable: true })
   titleKey!: string | null;
 
+  @Column({ name: 'frame_id', type: 'bigint', nullable: true })
+  frameId!: AutoIncrementID | null;
+
   @Column({ name: 'frame_code', type: 'varchar', length: 64, nullable: true })
   frameCode!: string | null;
+
+  @ManyToOne(() => AvatarFrameEntity, { onDelete: 'SET NULL' })
+  @JoinColumn({
+    name: 'frame_id',
+    foreignKeyConstraintName: 'FK_cosplayer_level_configs_frame_id',
+  })
+  frame?: Relation<AvatarFrameEntity> | null;
 }

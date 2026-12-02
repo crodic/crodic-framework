@@ -2337,5 +2337,10 @@
   "cosplayerLevels.fieldScaleRatio": "Scale Ratio",
   "cosplayerLevels.fieldSortOrder": "Thứ tự",
   "cosplayerLevels.fieldIsActive": "Đang kích hoạt",
-  "cosplayerLevels.saveFrameBtn": "Lưu khung"
+  "cosplayerLevels.saveFrameBtn": "Lưu khung",
+  "cosplayerLevels.customSvgLabel": "SVG tùy chỉnh",
+  "cosplayerLevels.fieldSvgCode": "Mã SVG (tùy chọn)",
+  "cosplayerLevels.fieldSvgCodePlaceholder": "<svg viewBox=\"0 0 160 160\" ...>...</svg>",
+  "cosplayerLevels.pickFileBtn": "Chọn File",
+  "cosplayerLevels.pickFileTitle": "Chọn ảnh / SVG khung Avatar"
 }

@@ -10,6 +10,7 @@ import {
   Relation,
 } from 'typeorm';
 import { UserEntity } from '../../user/entities/user.entity';
+import { AvatarFrameEntity } from './avatar-frame.entity';
 
 @Entity('user_avatar_frames')
 @Index('UQ_user_avatar_frames_user_frame', ['userId', 'frameCode'], {
@@ -31,8 +32,18 @@ export class UserAvatarFrameEntity extends AbstractEntity {
   @Column({ name: 'user_id', type: 'bigint' })
   userId!: AutoIncrementID;
 
+  @Column({ name: 'frame_id', type: 'bigint', nullable: true })
+  frameId!: AutoIncrementID | null;
+
   @Column({ name: 'frame_code', type: 'varchar', length: 64 })
   frameCode!: string;
+
+  @ManyToOne(() => AvatarFrameEntity, { onDelete: 'CASCADE' })
+  @JoinColumn({
+    name: 'frame_id',
+    foreignKeyConstraintName: 'FK_user_avatar_frames_frame_id',
+  })
+  frame?: Relation<AvatarFrameEntity> | null;
 
   @Column({ name: 'source', type: 'varchar', length: 32, default: 'admin' })
   source!: string;

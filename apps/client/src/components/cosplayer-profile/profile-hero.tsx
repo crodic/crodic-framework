@@ -343,6 +343,7 @@ export function ProfileHero({
                   profile.equippedFrameSvgPreset || profile.equippedFrameCode
                 }
                 frameImageUrl={profile.equippedFrameImageUrl}
+                frameSvgCode={profile.equippedFrameSvgCode}
                 level={profile.level ?? 1}
                 size="2xl"
                 showLevelPill

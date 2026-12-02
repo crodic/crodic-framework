@@ -9,6 +9,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { AutoIncrementID } from '../../../common/types/common.type';
+import { KOSUME_DEFAULT_FRAME_SVGS } from '../constants/cosplayer-frame-svgs.constant';
 import {
   AVATAR_FRAMES,
   COSPLAYER_LEVEL_TIERS,
@@ -188,23 +189,35 @@ export class CosplayerLevelService {
     }
 
     let equippedFrameCode = profile.equippedFrameCode ?? null;
-    if (equippedFrameCode) {
-      const frame = frames.find((f) => f.code === equippedFrameCode);
+    let equippedFrameId: AutoIncrementID | null =
+      profile.equippedFrameId ?? null;
+    if (equippedFrameId || equippedFrameCode) {
+      const frame = frames.find(
+        (f) =>
+          (equippedFrameId && f.id === equippedFrameId) ||
+          (equippedFrameCode && f.code === equippedFrameCode),
+      );
       const grantedMap = await this.getUserGrantedFrameMap(userId, em);
-      const isGranted = grantedMap.has(equippedFrameCode);
+      const isGranted = frame
+        ? grantedMap.has(frame.code) || grantedMap.has(frame.id)
+        : false;
       const isUnlockedByLevel =
         frame?.minLevel !== null &&
         frame?.minLevel !== undefined &&
         level >= frame.minLevel;
       if (!frame || !frame.isActive || (!isUnlockedByLevel && !isGranted)) {
         equippedFrameCode = null;
+        equippedFrameId = null;
+      } else {
+        equippedFrameCode = frame.code;
+        equippedFrameId = frame.id as AutoIncrementID;
       }
     }
 
     await em.update(
       CosplayerProfileEntity,
       { userId },
-      { exp, level, equippedFrameCode },
+      { exp, level, equippedFrameCode, equippedFrameId },
     );
 
     return { exp, level };
@@ -288,30 +301,55 @@ export class CosplayerLevelService {
             .catch(() => [])
         : [];
 
+    const frameIdByCode = new Map(frameRows.map((f) => [f.code, f.id]));
+    const frameCodeById = new Map(frameRows.map((f) => [f.id, f.code]));
+
     const tiers =
       levelRows.length > 0
         ? levelRows
             .filter((r) => r.level >= 1 && r.level <= maxLevel)
-            .map((r) => ({
-              level: Number(r.level),
-              minExp: Number(r.minExp),
-              title: r.title,
-              titleKey: r.titleKey ?? null,
-              frameCode: r.frameCode ?? null,
-            }))
-        : COSPLAYER_LEVEL_TIERS.filter((t) => t.level <= maxLevel).map((t) => ({
-            level: t.level,
-            minExp: t.minExp,
-            title: t.titleKey,
-            titleKey: t.titleKey,
-            frameCode:
-              AVATAR_FRAMES.find((f) => f.minLevel === t.level)?.code ?? null,
-          }));
+            .map((r) => {
+              const resolvedFrameId =
+                r.frameId ??
+                (r.frameCode ? (frameIdByCode.get(r.frameCode) ?? null) : null);
+              const resolvedFrameCode =
+                (resolvedFrameId
+                  ? (frameCodeById.get(resolvedFrameId) ?? r.frameCode)
+                  : r.frameCode) ?? null;
+              return {
+                level: Number(r.level),
+                minExp: Number(r.minExp),
+                title: r.title,
+                titleKey: r.titleKey ?? null,
+                frameId: resolvedFrameId,
+                frameCode: resolvedFrameCode,
+              };
+            })
+        : COSPLAYER_LEVEL_TIERS.filter((t) => t.level <= maxLevel).map((t) => {
+            const fallbackFrame = AVATAR_FRAMES.find(
+              (f) => f.minLevel === t.level,
+            );
+            const fallbackCode = fallbackFrame?.code ?? null;
+            return {
+              level: t.level,
+              minExp: t.minExp,
+              title: t.titleKey,
+              titleKey: t.titleKey,
+              frameId: fallbackCode
+                ? (frameIdByCode.get(fallbackCode) ?? null)
+                : null,
+              frameCode: fallbackCode,
+            };
+          });
 
-    const frameMinLevelMap = new Map<string, number>();
+    const frameMinLevelById = new Map<string, number>();
+    const frameMinLevelByCode = new Map<string, number>();
     for (const tier of tiers) {
-      if (tier.frameCode && !frameMinLevelMap.has(tier.frameCode)) {
-        frameMinLevelMap.set(tier.frameCode, tier.level);
+      if (tier.frameId && !frameMinLevelById.has(tier.frameId)) {
+        frameMinLevelById.set(tier.frameId, tier.level);
+      }
+      if (tier.frameCode && !frameMinLevelByCode.has(tier.frameCode)) {
+        frameMinLevelByCode.set(tier.frameCode, tier.level);
       }
     }
 
@@ -323,12 +361,19 @@ export class CosplayerLevelService {
             name: f.name,
             nameKey: f.nameKey ?? null,
             svgPreset: f.svgPreset ?? null,
+            svgCode:
+              f.svgCode ??
+              KOSUME_DEFAULT_FRAME_SVGS[f.svgPreset || f.code] ??
+              null,
             imageUrl: f.imageUrl ?? null,
             isAnimated: f.isAnimated,
             scaleRatio: Number(f.scaleRatio ?? 1.3),
             isActive: f.isActive,
             sortOrder: f.sortOrder,
-            minLevel: frameMinLevelMap.get(f.code) ?? null,
+            minLevel:
+              frameMinLevelById.get(f.id) ??
+              frameMinLevelByCode.get(f.code) ??
+              null,
           }))
         : AVATAR_FRAMES.map((f, idx) => ({
             id: String(idx + 1),
@@ -336,12 +381,13 @@ export class CosplayerLevelService {
             name: f.nameKey,
             nameKey: f.nameKey,
             svgPreset: f.code,
+            svgCode: KOSUME_DEFAULT_FRAME_SVGS[f.code] ?? null,
             imageUrl: null as string | null,
             isAnimated: f.isAnimated,
             scaleRatio: f.scaleRatio,
             isActive: true,
             sortOrder: idx + 1,
-            minLevel: frameMinLevelMap.get(f.code) ?? f.minLevel,
+            minLevel: frameMinLevelByCode.get(f.code) ?? f.minLevel,
           }));
 
     return { maxLevel, tiers, frames };
@@ -415,16 +461,21 @@ export class CosplayerLevelService {
       throw new NotFoundException('Cosplayer profile not found');
     }
 
+    let resolvedFrameCode: string | null = null;
+    let resolvedFrameId: AutoIncrementID | null = null;
+
     if (frameCode) {
       const [{ frames }, grantedMap] = await Promise.all([
         this.getDynamicLevelConfig(),
         this.getUserGrantedFrameMap(userId),
       ]);
-      const frame = frames.find((f) => f.code === frameCode && f.isActive);
+      const frame = frames.find(
+        (f) => (f.code === frameCode || f.id === frameCode) && f.isActive,
+      );
       if (!frame) {
         throw new NotFoundException(`Avatar frame "${frameCode}" not found`);
       }
-      const isGranted = grantedMap.has(frame.code);
+      const isGranted = grantedMap.has(frame.code) || grantedMap.has(frame.id);
       const isUnlockedByLevel =
         frame.minLevel !== null && Number(profile.level ?? 1) >= frame.minLevel;
       if (!isUnlockedByLevel && !isGranted) {
@@ -434,11 +485,16 @@ export class CosplayerLevelService {
             : `Avatar frame "${frameCode}" is not unlocked for this user`,
         );
       }
+      resolvedFrameCode = frame.code;
+      resolvedFrameId = frame.id as AutoIncrementID;
     }
 
     await this.profileRepo.update(
       { userId },
-      { equippedFrameCode: frameCode || null },
+      {
+        equippedFrameCode: resolvedFrameCode,
+        equippedFrameId: resolvedFrameId,
+      },
     );
 
     return this.getMyLevelSummary(userId);
@@ -534,6 +590,7 @@ export class CosplayerLevelService {
       minExp: number;
       title: string;
       titleKey?: string | null;
+      frameId?: string | null;
       frameCode?: string | null;
     }>;
   }) {
@@ -556,6 +613,39 @@ export class CosplayerLevelService {
         );
       }
 
+      const allFrames = await em.find(AvatarFrameEntity);
+      const frameById = new Map<string, AvatarFrameEntity>(
+        allFrames.map((f) => [f.id, f]),
+      );
+      const frameByCode = new Map<string, AvatarFrameEntity>(
+        allFrames.map((f) => [f.code, f]),
+      );
+
+      const resolveFramePair = (item?: {
+        frameId?: string | null;
+        frameCode?: string | null;
+      }):
+        | { frameId: AutoIncrementID | null; frameCode: string | null }
+        | undefined => {
+        if (!item) return undefined;
+        if (item.frameId === undefined && item.frameCode === undefined) {
+          return undefined;
+        }
+        if (item.frameId) {
+          const found = frameById.get(item.frameId);
+          return found
+            ? { frameId: found.id, frameCode: found.code }
+            : { frameId: null, frameCode: item.frameCode ?? null };
+        }
+        if (item.frameCode) {
+          const found = frameByCode.get(item.frameCode);
+          return found
+            ? { frameId: found.id, frameCode: found.code }
+            : { frameId: null, frameCode: item.frameCode };
+        }
+        return { frameId: null, frameCode: null };
+      };
+
       const inputMap = new Map(input.levels.map((l) => [l.level, l]));
       let prevMinExp = -1;
       for (let lvl = 1; lvl <= maxLevel; lvl++) {
@@ -576,6 +666,7 @@ export class CosplayerLevelService {
         }
         prevMinExp = minExp;
 
+        const resolvedPair = resolveFramePair(item);
         const existingRow = await em.findOne(CosplayerLevelConfigEntity, {
           where: { level: lvl },
         });
@@ -585,8 +676,9 @@ export class CosplayerLevelService {
           if (item && item.titleKey !== undefined) {
             existingRow.titleKey = item.titleKey;
           }
-          if (item && item.frameCode !== undefined) {
-            existingRow.frameCode = item.frameCode || null;
+          if (resolvedPair !== undefined) {
+            existingRow.frameId = resolvedPair.frameId;
+            existingRow.frameCode = resolvedPair.frameCode;
           }
           await em.save(CosplayerLevelConfigEntity, existingRow);
         } else {
@@ -597,7 +689,8 @@ export class CosplayerLevelService {
               minExp,
               title: item?.title?.trim() || `Level ${lvl}`,
               titleKey: item?.titleKey ?? null,
-              frameCode: item?.frameCode || null,
+              frameId: resolvedPair?.frameId ?? null,
+              frameCode: resolvedPair?.frameCode ?? null,
             }),
           );
         }
@@ -611,6 +704,7 @@ export class CosplayerLevelService {
     code: string;
     name: string;
     svgPreset?: string | null;
+    svgCode?: string | null;
     imageUrl?: string | null;
     isAnimated?: boolean;
     scaleRatio?: number;
@@ -633,6 +727,7 @@ export class CosplayerLevelService {
       name: dto.name.trim(),
       nameKey: null,
       svgPreset: dto.svgPreset ?? null,
+      svgCode: dto.svgCode?.trim() || null,
       imageUrl: dto.imageUrl ?? null,
       isAnimated: dto.isAnimated ?? false,
       scaleRatio: dto.scaleRatio ?? 1.3,
@@ -647,6 +742,7 @@ export class CosplayerLevelService {
     dto: {
       name?: string;
       svgPreset?: string | null;
+      svgCode?: string | null;
       imageUrl?: string | null;
       isAnimated?: boolean;
       scaleRatio?: number;
@@ -663,6 +759,9 @@ export class CosplayerLevelService {
     }
     if (dto.name !== undefined) frame.name = dto.name.trim();
     if (dto.svgPreset !== undefined) frame.svgPreset = dto.svgPreset;
+    if (dto.svgCode !== undefined) {
+      frame.svgCode = dto.svgCode ? dto.svgCode.trim() : null;
+    }
     if (dto.imageUrl !== undefined) frame.imageUrl = dto.imageUrl;
     if (dto.isAnimated !== undefined) frame.isAnimated = dto.isAnimated;
     if (dto.scaleRatio !== undefined) frame.scaleRatio = dto.scaleRatio;
@@ -682,13 +781,23 @@ export class CosplayerLevelService {
     await this.dataSource.transaction(async (em) => {
       await em.update(
         CosplayerLevelConfigEntity,
+        { frameId: frame.id },
+        { frameId: null, frameCode: null },
+      );
+      await em.update(
+        CosplayerLevelConfigEntity,
         { frameCode: frame.code },
-        { frameCode: null },
+        { frameId: null, frameCode: null },
+      );
+      await em.update(
+        CosplayerProfileEntity,
+        { equippedFrameId: frame.id },
+        { equippedFrameId: null, equippedFrameCode: null },
       );
       await em.update(
         CosplayerProfileEntity,
         { equippedFrameCode: frame.code },
-        { equippedFrameCode: null },
+        { equippedFrameId: null, equippedFrameCode: null },
       );
       await em.delete(AvatarFrameEntity, { id });
     });
@@ -706,7 +815,8 @@ export class CosplayerLevelService {
   async grantFrameToUser(
     userId: AutoIncrementID,
     dto: {
-      frameCode: string;
+      frameId?: string | null;
+      frameCode?: string | null;
       source?: string;
       sourceRefId?: string | null;
       note?: string | null;
@@ -716,19 +826,31 @@ export class CosplayerLevelService {
     if (!this.userFrameRepo || !this.avatarFrameRepo) {
       throw new BadRequestException('Frame repository not available');
     }
-    const cleanCode = dto.frameCode.trim().toLowerCase();
-    const frame = await this.avatarFrameRepo.findOne({
-      where: { code: cleanCode },
-    });
+    const cleanCode = dto.frameCode?.trim().toLowerCase();
+    const frame = dto.frameId
+      ? await this.avatarFrameRepo.findOne({
+          where: { id: dto.frameId as AutoIncrementID },
+        })
+      : cleanCode
+        ? await this.avatarFrameRepo.findOne({ where: { code: cleanCode } })
+        : null;
     if (!frame) {
-      throw new NotFoundException(`Avatar frame "${cleanCode}" not found`);
+      throw new NotFoundException(
+        `Avatar frame "${dto.frameId || cleanCode || ''}" not found`,
+      );
     }
 
-    const existing = await this.userFrameRepo.findOne({
-      where: { userId, frameCode: cleanCode },
-    });
+    const existing =
+      (await this.userFrameRepo.findOne({
+        where: { userId, frameId: frame.id },
+      })) ||
+      (await this.userFrameRepo.findOne({
+        where: { userId, frameCode: frame.code },
+      }));
     const expiresAt = dto.expiresAt ? new Date(dto.expiresAt) : null;
     if (existing) {
+      existing.frameId = frame.id;
+      existing.frameCode = frame.code;
       existing.source = dto.source || existing.source || 'admin';
       existing.sourceRefId = dto.sourceRefId ?? existing.sourceRefId;
       existing.note = dto.note ?? existing.note;
@@ -738,7 +860,8 @@ export class CosplayerLevelService {
 
     const created = this.userFrameRepo.create({
       userId,
-      frameCode: cleanCode,
+      frameId: frame.id,
+      frameCode: frame.code,
       source: dto.source || 'admin',
       sourceRefId: dto.sourceRefId ?? null,
       note: dto.note ?? null,
@@ -747,12 +870,20 @@ export class CosplayerLevelService {
     return this.userFrameRepo.save(created);
   }
 
-  async revokeFrameFromUser(userId: AutoIncrementID, frameCode: string) {
+  async revokeFrameFromUser(userId: AutoIncrementID, frameIdentifier: string) {
     if (!this.userFrameRepo) {
       throw new BadRequestException('Frame repository not available');
     }
-    const cleanCode = frameCode.trim().toLowerCase();
-    await this.userFrameRepo.delete({ userId, frameCode: cleanCode });
+    const clean = frameIdentifier.trim();
+    const cleanLower = clean.toLowerCase();
+    if (/^\d+$/.test(clean)) {
+      await this.userFrameRepo.delete({
+        userId,
+        frameId: clean as AutoIncrementID,
+      });
+    } else {
+      await this.userFrameRepo.delete({ userId, frameCode: cleanLower });
+    }
     await this.recomputeProfileLevel(userId);
     return { revoked: true };
   }
@@ -760,7 +891,14 @@ export class CosplayerLevelService {
   async resolveFrameVisualsMap(
     codes: Array<string | null | undefined>,
   ): Promise<
-    Map<string, { imageUrl: string | null; svgPreset: string | null }>
+    Map<
+      string,
+      {
+        imageUrl: string | null;
+        svgPreset: string | null;
+        svgCode: string | null;
+      }
+    >
   > {
     const unique = Array.from(
       new Set(
@@ -769,7 +907,11 @@ export class CosplayerLevelService {
     );
     const map = new Map<
       string,
-      { imageUrl: string | null; svgPreset: string | null }
+      {
+        imageUrl: string | null;
+        svgPreset: string | null;
+        svgCode: string | null;
+      }
     >();
     if (unique.length === 0 || !this.avatarFrameRepo) return map;
 
@@ -783,6 +925,10 @@ export class CosplayerLevelService {
       map.set(row.code, {
         imageUrl: row.imageUrl ?? null,
         svgPreset: row.svgPreset ?? null,
+        svgCode:
+          row.svgCode ??
+          KOSUME_DEFAULT_FRAME_SVGS[row.svgPreset || row.code] ??
+          null,
       });
     }
     return map;

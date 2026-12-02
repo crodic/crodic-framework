@@ -595,13 +595,17 @@ export default function ComponentTableRowActions({
             </DialogHeader>
             <Form {...grantFrameForm}>
               <form
-                onSubmit={grantFrameForm.handleSubmit((values) =>
+                onSubmit={grantFrameForm.handleSubmit((values) => {
+                  const selected = (levelConfigData?.frames ?? []).find(
+                    (f) => f.code === values.frameCode
+                  )
                   grantFrameMutation.mutate({
+                    frameId: selected?.id,
                     frameCode: values.frameCode,
                     source: values.source,
                     note: values.note?.trim() || null,
                   })
-                )}
+                })}
                 className='space-y-4 py-2'
               >
                 <FormField

@@ -13,14 +13,39 @@ export const FRAME_SVG_PRESETS: Record<string, string> = {
   lv10_sovereign: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><defs><linearGradient id="g10" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FDE047"/><stop offset="50%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#D97706"/></linearGradient><linearGradient id="p10" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#22D3EE"/><stop offset="45%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#EC4899"/></linearGradient><linearGradient id="w10" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#5B21B6"/><stop offset="55%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#EC4899"/></linearGradient></defs><circle cx="80" cy="80" r="65" fill="none" stroke="url(#p10)" stroke-width="5"/><circle cx="80" cy="80" r="60" fill="none" stroke="url(#g10)" stroke-width="2.2"/><circle cx="80" cy="80" r="69" fill="none" stroke="#22D3EE" stroke-width="0.9" stroke-dasharray="6 5" opacity="0.75"/><path d="M19 68 C4 48, 8 20, 29 29 C40 34, 34 52, 24 64 Z" fill="url(#w10)" stroke="url(#g10)" stroke-width="1.6"/><path d="M21 82 C7 92, 12 114, 28 108 C36 105, 32 90, 24 83 Z" fill="url(#w10)" stroke="#22D3EE" stroke-width="1.2"/><path d="M141 68 C156 48, 152 20, 131 29 C120 34, 126 52, 136 64 Z" fill="url(#w10)" stroke="url(#g10)" stroke-width="1.6"/><path d="M139 82 C153 92, 148 114, 132 108 C124 105, 128 90, 136 83 Z" fill="url(#w10)" stroke="#22D3EE" stroke-width="1.2"/><path d="M66 15 L71 5 L80 12 L89 5 L94 15 Z" fill="url(#g10)" stroke="#FEF08A" stroke-width="1"/><circle cx="80" cy="12" r="2.2" fill="#22D3EE"/><path d="M78 144 L61 137 C56 135, 55 144, 61 148 L74 150 Z" fill="#EC4899" stroke="#FDE047" stroke-width="1.1"/><path d="M82 144 L99 137 C104 135, 105 144, 99 148 L86 150 Z" fill="#EC4899" stroke="#FDE047" stroke-width="1.1"/><polygon points="80,138 86,146 80,154 74,146" fill="#22D3EE" stroke="#FEF08A" stroke-width="1.3"/></svg>`,
 }
 
-export function downloadFrameSvg(presetKey: string) {
-  const svg = FRAME_SVG_PRESETS[presetKey]
+function scopeSvgIds(rawSvg: string, uid: string): string {
+  const ids = new Set<string>()
+  const idRegex = /\bid=["']([^"']+)["']/g
+  let match: RegExpExecArray | null
+  while ((match = idRegex.exec(rawSvg)) !== null) {
+    if (match[1]) ids.add(match[1])
+  }
+  let scoped = rawSvg
+  for (const id of ids) {
+    const safeId = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const nextId = `${uid}-${id}`
+    scoped = scoped
+      .replace(new RegExp(`\\bid=["']${safeId}["']`, 'g'), `id="${nextId}"`)
+      .replace(new RegExp(`url\\(#${safeId}\\)`, 'g'), `url(#${nextId})`)
+      .replace(
+        new RegExp(`(xlink:)?href=["']#${safeId}["']`, 'g'),
+        (_, xlink) => `${xlink || ''}href="#${nextId}"`
+      )
+  }
+  return scoped
+}
+
+export function downloadFrameSvg(
+  presetKey: string,
+  customSvgCode?: string | null
+) {
+  const svg = customSvgCode?.trim() || FRAME_SVG_PRESETS[presetKey]
   if (!svg) return
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `${presetKey}.svg`
+  a.download = `${presetKey || 'avatar_frame'}.svg`
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
@@ -29,20 +54,19 @@ export function downloadFrameSvg(presetKey: string) {
 
 export function AdminFramePreview({
   svgPreset,
+  svgCode,
   imageUrl,
   size = 48,
 }: {
   svgPreset?: string | null
+  svgCode?: string | null
   imageUrl?: string | null
   size?: number
 }) {
   const uid = useId().replace(/:/g, '')
-  const rawSvg = svgPreset ? FRAME_SVG_PRESETS[svgPreset] : undefined
-  const scopedSvg = rawSvg
-    ? rawSvg
-        .replace(/id="(g\d+|w\d+|p\d+)"/g, `id="${uid}-$1"`)
-        .replace(/url\(#(g\d+|w\d+|p\d+)\)/g, `url(#${uid}-$1)`)
-    : undefined
+  const rawSvg =
+    svgCode?.trim() || (svgPreset ? FRAME_SVG_PRESETS[svgPreset] : undefined)
+  const scopedSvg = rawSvg ? scopeSvgIds(rawSvg, uid) : undefined
 
   return (
     <div
@@ -60,7 +84,7 @@ export function AdminFramePreview({
         />
       ) : scopedSvg ? (
         <div
-          className='pointer-events-none absolute inset-0 h-full w-full'
+          className='pointer-events-none absolute inset-0 h-full w-full [&>svg]:h-full [&>svg]:w-full'
           dangerouslySetInnerHTML={{ __html: scopedSvg }}
         />
       ) : null}

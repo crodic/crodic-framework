@@ -2,7 +2,15 @@ import { useEffect, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Crown, Download, Edit2, Plus, Save, Trash2 } from 'lucide-react'
+import {
+  Crown,
+  Download,
+  Edit2,
+  FolderOpen,
+  Plus,
+  Save,
+  Trash2,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
@@ -40,8 +48,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { Header } from '@/components/layout/header'
+import { Textarea } from '@/components/ui/textarea'
 import { Main } from '@/components/layout/main'
+import { FilePickerDialog } from '@/pages/files/file-picker-dialog'
 import {
   AdminFramePreview,
   FRAME_SVG_PRESETS,
@@ -97,6 +106,7 @@ export function PageCosplayerLevels() {
   })
 
   const [frameDialogOpen, setFrameDialogOpen] = useState(false)
+  const [filePickerOpen, setFilePickerOpen] = useState(false)
   const [editingFrame, setEditingFrame] = useState<AdminAvatarFrameItem | null>(
     null
   )
@@ -107,6 +117,7 @@ export function PageCosplayerLevels() {
       code: '',
       name: '',
       svgPreset: 'lv10_sovereign',
+      svgCode: '',
       imageUrl: '',
       isAnimated: false,
       scaleRatio: 1.3,
@@ -116,6 +127,7 @@ export function PageCosplayerLevels() {
   })
 
   const watchedSvgPreset = frameForm.watch('svgPreset')
+  const watchedSvgCode = frameForm.watch('svgCode')
   const watchedImageUrl = frameForm.watch('imageUrl')
 
   useEffect(() => {
@@ -127,6 +139,10 @@ export function PageCosplayerLevels() {
           minExp: l.minExp,
           title: l.title,
           titleKey: l.titleKey ?? null,
+          frameId:
+            l.frameId ??
+            data.frames.find((f) => f.code === l.frameCode)?.id ??
+            null,
           frameCode: l.frameCode ?? null,
         })),
       })
@@ -151,6 +167,7 @@ export function PageCosplayerLevels() {
           minExp: suggestedExp,
           title: `Level ${lvl}`,
           titleKey: null,
+          frameId: null,
           frameCode: null,
         })
         prevExp = suggestedExp
@@ -216,6 +233,7 @@ export function PageCosplayerLevels() {
       code: '',
       name: '',
       svgPreset: 'lv10_sovereign',
+      svgCode: '',
       imageUrl: '',
       isAnimated: false,
       scaleRatio: 1.3,
@@ -231,6 +249,7 @@ export function PageCosplayerLevels() {
       code: frame.code,
       name: frame.name,
       svgPreset: frame.svgPreset || 'none',
+      svgCode: frame.svgCode || '',
       imageUrl: frame.imageUrl || '',
       isAnimated: frame.isAnimated,
       scaleRatio: Number(frame.scaleRatio ?? 1.3),
@@ -243,6 +262,7 @@ export function PageCosplayerLevels() {
   const onSubmitFrame = (values: AvatarFrameFormValues) => {
     const svgPreset =
       values.svgPreset && values.svgPreset !== 'none' ? values.svgPreset : null
+    const svgCode = values.svgCode.trim() || null
     const imageUrl = values.imageUrl.trim() || null
 
     if (editingFrame) {
@@ -251,6 +271,7 @@ export function PageCosplayerLevels() {
         payload: {
           name: values.name.trim(),
           svgPreset,
+          svgCode,
           imageUrl,
           isAnimated: values.isAnimated,
           scaleRatio: values.scaleRatio,
@@ -263,6 +284,7 @@ export function PageCosplayerLevels() {
         code: values.code.trim().toLowerCase(),
         name: values.name.trim(),
         svgPreset,
+        svgCode,
         imageUrl,
         isAnimated: values.isAnimated,
         scaleRatio: values.scaleRatio,
@@ -274,14 +296,14 @@ export function PageCosplayerLevels() {
 
   return (
     <>
-      <Header fixed>
-        <div className='flex items-center gap-2 font-semibold'>
-          <Crown className='h-5 w-5 text-violet-500' />
-          <span>{t('cosplayerLevels.headerTitle')}</span>
-        </div>
-      </Header>
-
       <Main className='space-y-6'>
+        <div className='flex items-center gap-2'>
+          <Crown className='h-5 w-5 text-violet-500' />
+          <h1 className='text-2xl font-bold tracking-tight'>
+            {t('cosplayerLevels.headerTitle')}
+          </h1>
+        </div>
+
         {/* 1. Max Level & Level Table Form */}
         <Form {...levelForm}>
           <form
@@ -298,7 +320,7 @@ export function PageCosplayerLevels() {
                   </CardDescription>
                 </div>
 
-                <div className='flex items-center gap-3'>
+                <div className='flex flex-wrap items-center gap-3'>
                   <FormField
                     control={levelForm.control}
                     name='maxLevel'
@@ -406,26 +428,45 @@ export function PageCosplayerLevels() {
                           <td className='py-2.5'>
                             <FormField
                               control={levelForm.control}
-                              name={`levels.${idx}.frameCode`}
+                              name={`levels.${idx}.frameId`}
                               render={({ field }) => {
+                                const fallbackCode = levelForm.getValues(
+                                  `levels.${idx}.frameCode`
+                                )
                                 const selectedFrame = (data?.frames ?? []).find(
-                                  (f) => f.code === field.value
+                                  (f) =>
+                                    (field.value && f.id === field.value) ||
+                                    (!field.value &&
+                                      fallbackCode &&
+                                      f.code === fallbackCode)
                                 )
                                 return (
                                   <FormItem className='space-y-0'>
                                     <div className='flex items-center gap-2.5'>
                                       <AdminFramePreview
                                         svgPreset={selectedFrame?.svgPreset}
+                                        svgCode={selectedFrame?.svgCode}
                                         imageUrl={selectedFrame?.imageUrl}
                                         size={36}
                                       />
                                       <Select
-                                        value={field.value || 'none'}
-                                        onValueChange={(val) =>
-                                          field.onChange(
-                                            val === 'none' ? null : val
-                                          )
+                                        value={
+                                          field.value ||
+                                          selectedFrame?.id ||
+                                          'none'
                                         }
+                                        onValueChange={(val) => {
+                                          const nextId =
+                                            val === 'none' ? null : val
+                                          field.onChange(nextId)
+                                          const found = (
+                                            data?.frames ?? []
+                                          ).find((x) => x.id === nextId)
+                                          levelForm.setValue(
+                                            `levels.${idx}.frameCode`,
+                                            found?.code ?? null
+                                          )
+                                        }}
                                       >
                                         <FormControl>
                                           <SelectTrigger className='min-w-[220px]'>
@@ -443,10 +484,7 @@ export function PageCosplayerLevels() {
                                             )}
                                           </SelectItem>
                                           {(data?.frames ?? []).map((f) => (
-                                            <SelectItem
-                                              key={f.code}
-                                              value={f.code}
-                                            >
+                                            <SelectItem key={f.id} value={f.id}>
                                               {f.name} ({f.code})
                                             </SelectItem>
                                           ))}
@@ -492,6 +530,7 @@ export function PageCosplayerLevels() {
                   <div className='flex min-w-0 items-center gap-3'>
                     <AdminFramePreview
                       svgPreset={frame.svgPreset}
+                      svgCode={frame.svgCode}
                       imageUrl={frame.imageUrl}
                       size={48}
                     />
@@ -513,16 +552,25 @@ export function PageCosplayerLevels() {
                         {frame.code}
                         {frame.imageUrl
                           ? ` • ${t('cosplayerLevels.customUrlLabel')}`
-                          : ` • ${frame.svgPreset || 'none'}`}
+                          : frame.svgCode
+                            ? ` • ${t('cosplayerLevels.customSvgLabel', 'Custom SVG')}`
+                            : ` • ${frame.svgPreset || 'none'}`}
                       </div>
                     </div>
                   </div>
                   <div className='flex shrink-0 items-center gap-1'>
-                    {frame.svgPreset && FRAME_SVG_PRESETS[frame.svgPreset] && (
+                    {(frame.svgCode ||
+                      (frame.svgPreset &&
+                        FRAME_SVG_PRESETS[frame.svgPreset])) && (
                       <Button
                         size='icon'
                         variant='ghost'
-                        onClick={() => downloadFrameSvg(frame.svgPreset!)}
+                        onClick={() =>
+                          downloadFrameSvg(
+                            frame.code || frame.svgPreset || 'frame',
+                            frame.svgCode
+                          )
+                        }
                         title={t('cosplayerLevels.downloadSvgTitle')}
                         aria-label={t('cosplayerLevels.downloadSvgTitle')}
                       >
@@ -557,7 +605,7 @@ export function PageCosplayerLevels() {
 
       {/* Create / Edit Frame Dialog with React Hook Form + Zod */}
       <Dialog open={frameDialogOpen} onOpenChange={setFrameDialogOpen}>
-        <DialogContent className='sm:max-w-[460px]'>
+        <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-[540px]'>
           <DialogHeader>
             <DialogTitle>
               {editingFrame
@@ -578,45 +626,52 @@ export function PageCosplayerLevels() {
                   svgPreset={
                     watchedSvgPreset !== 'none' ? watchedSvgPreset : null
                   }
+                  svgCode={watchedSvgCode.trim() || null}
                   imageUrl={watchedImageUrl.trim() || null}
-                  size={76}
+                  size={84}
                 />
               </div>
 
-              <FormField
-                control={frameForm.control}
-                name='code'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('cosplayerLevels.fieldCode')}</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        disabled={Boolean(editingFrame)}
-                        placeholder={t('cosplayerLevels.fieldCodePlaceholder')}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+                <FormField
+                  control={frameForm.control}
+                  name='code'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('cosplayerLevels.fieldCode')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          disabled={Boolean(editingFrame)}
+                          placeholder={t(
+                            'cosplayerLevels.fieldCodePlaceholder'
+                          )}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-              <FormField
-                control={frameForm.control}
-                name='name'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('cosplayerLevels.fieldName')}</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        placeholder={t('cosplayerLevels.fieldNamePlaceholder')}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                <FormField
+                  control={frameForm.control}
+                  name='name'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('cosplayerLevels.fieldName')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          placeholder={t(
+                            'cosplayerLevels.fieldNamePlaceholder'
+                          )}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
               <FormField
                 control={frameForm.control}
@@ -648,18 +703,54 @@ export function PageCosplayerLevels() {
 
               <FormField
                 control={frameForm.control}
+                name='svgCode'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t('cosplayerLevels.fieldSvgCode', 'SVG Code (optional)')}
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        rows={4}
+                        className='font-mono text-xs'
+                        placeholder={t(
+                          'cosplayerLevels.fieldSvgCodePlaceholder',
+                          '<svg viewBox="0 0 160 160" ...>...</svg>'
+                        )}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={frameForm.control}
                 name='imageUrl'
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t('cosplayerLevels.fieldImageUrl')}</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        placeholder={t(
-                          'cosplayerLevels.fieldImageUrlPlaceholder'
-                        )}
-                      />
-                    </FormControl>
+                    <div className='flex gap-2'>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          placeholder={t(
+                            'cosplayerLevels.fieldImageUrlPlaceholder'
+                          )}
+                        />
+                      </FormControl>
+                      <Button
+                        type='button'
+                        variant='outline'
+                        size='sm'
+                        className='shrink-0'
+                        onClick={() => setFilePickerOpen(true)}
+                      >
+                        <FolderOpen className='mr-1.5 h-4 w-4' />
+                        {t('cosplayerLevels.pickFileBtn', 'Choose File')}
+                      </Button>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -753,6 +844,18 @@ export function PageCosplayerLevels() {
           </Form>
         </DialogContent>
       </Dialog>
+
+      <FilePickerDialog
+        open={filePickerOpen}
+        onOpenChange={setFilePickerOpen}
+        mode='url'
+        accept='image/*,.svg'
+        title={t('cosplayerLevels.pickFileTitle', 'Select Frame Image / SVG')}
+        value={watchedImageUrl}
+        onValueChange={(url) => {
+          frameForm.setValue('imageUrl', url || '', { shouldDirty: true })
+        }}
+      />
     </>
   )
 }

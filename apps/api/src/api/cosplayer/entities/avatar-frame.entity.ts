@@ -28,6 +28,9 @@ export class AvatarFrameEntity extends AbstractEntity {
   @Column({ name: 'svg_preset', type: 'varchar', length: 64, nullable: true })
   svgPreset!: string | null;
 
+  @Column({ name: 'svg_code', type: 'text', nullable: true })
+  svgCode!: string | null;
+
   @Column({ name: 'image_url', type: 'text', nullable: true })
   imageUrl!: string | null;
 

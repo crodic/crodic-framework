@@ -778,6 +778,7 @@ export class CosplayerService {
         ...item,
         equippedFrameImageUrl: vis.imageUrl,
         equippedFrameSvgPreset: vis.svgPreset,
+        equippedFrameSvgCode: vis.svgCode,
       };
     });
   }

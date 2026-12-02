@@ -271,6 +271,7 @@ export function FeedPostCard({ post }: FeedPostCardProps) {
                   post.author.equippedFrameCode
                 }
                 frameImageUrl={post.author.equippedFrameImageUrl}
+                frameSvgCode={post.author.equippedFrameSvgCode}
                 level={post.author.level}
                 size="md"
               />

@@ -2337,5 +2337,10 @@
   "cosplayerLevels.fieldScaleRatio": "Scale Ratio",
   "cosplayerLevels.fieldSortOrder": "Sort Order",
   "cosplayerLevels.fieldIsActive": "Active",
-  "cosplayerLevels.saveFrameBtn": "Save Frame"
+  "cosplayerLevels.saveFrameBtn": "Save Frame",
+  "cosplayerLevels.customSvgLabel": "Custom SVG",
+  "cosplayerLevels.fieldSvgCode": "SVG Code (optional)",
+  "cosplayerLevels.fieldSvgCodePlaceholder": "<svg viewBox=\"0 0 160 160\" ...>...</svg>",
+  "cosplayerLevels.pickFileBtn": "Choose File",
+  "cosplayerLevels.pickFileTitle": "Select Frame Image / SVG"
 }

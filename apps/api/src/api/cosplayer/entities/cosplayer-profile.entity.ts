@@ -17,6 +17,7 @@ import { FileEntity } from '../../file/entities/file.entity';
 import { CityEntity } from '../../location/entities/city.entity';
 import { CountryEntity } from '../../location/entities/country.entity';
 import { CosplayerCharacterEntity } from './cosplayer-character.entity';
+import { AvatarFrameEntity } from './avatar-frame.entity';
 
 @Entity('cosplayer_profiles')
 @Index('UQ_cosplayer_profiles_user_id', ['userId'], {
@@ -213,6 +214,9 @@ export class CosplayerProfileEntity extends AbstractEntity {
   @Column({ type: 'smallint', default: 1 })
   level!: number;
 
+  @Column({ name: 'equipped_frame_id', type: 'bigint', nullable: true })
+  equippedFrameId?: AutoIncrementID | null;
+
   @Column({
     name: 'equipped_frame_code',
     type: 'varchar',
@@ -220,6 +224,13 @@ export class CosplayerProfileEntity extends AbstractEntity {
     nullable: true,
   })
   equippedFrameCode?: string | null;
+
+  @ManyToOne(() => AvatarFrameEntity, { onDelete: 'SET NULL' })
+  @JoinColumn({
+    name: 'equipped_frame_id',
+    foreignKeyConstraintName: 'FK_cosplayer_profiles_equipped_frame_id',
+  })
+  equippedFrame?: Relation<AvatarFrameEntity> | null;
 
   @OneToMany(() => CosplayerCharacterEntity, (char) => char.cosplayerProfile)
   characters?: Relation<CosplayerCharacterEntity>[];

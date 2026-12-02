@@ -5,6 +5,7 @@ export interface AdminLevelConfigItem {
   minExp: number
   title: string
   titleKey?: string | null
+  frameId?: string | null
   frameCode?: string | null
 }
 
@@ -14,6 +15,7 @@ export interface AdminAvatarFrameItem {
   name: string
   nameKey?: string | null
   svgPreset?: string | null
+  svgCode?: string | null
   imageUrl?: string | null
   isAnimated: boolean
   scaleRatio: number
@@ -50,6 +52,7 @@ export async function apiCreateAvatarFrame(payload: {
   code: string
   name: string
   svgPreset?: string | null
+  svgCode?: string | null
   imageUrl?: string | null
   isAnimated?: boolean
   scaleRatio?: number
@@ -68,6 +71,7 @@ export async function apiUpdateAvatarFrame(
   payload: Partial<{
     name: string
     svgPreset: string | null
+    svgCode: string | null
     imageUrl: string | null
     isAnimated: boolean
     scaleRatio: number
@@ -89,6 +93,7 @@ export async function apiDeleteAvatarFrame(id: string): Promise<void> {
 export interface UserGrantedAvatarFrame {
   id: string
   userId: string
+  frameId?: string | null
   frameCode: string
   source: string
   sourceRefId?: string | null
@@ -109,7 +114,8 @@ export async function apiGetUserGrantedFrames(
 export async function apiGrantFrameToUser(
   userId: string,
   payload: {
-    frameCode: string
+    frameId?: string
+    frameCode?: string
     source?: string
     sourceRefId?: string | null
     note?: string | null

@@ -33,6 +33,10 @@ export class AdminLevelItemInputDto {
 
   @IsOptional()
   @IsString()
+  frameId?: string | null;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(64)
   frameCode?: string | null;
 }
@@ -62,6 +66,10 @@ export class CreateAvatarFrameDto {
   @IsString()
   @MaxLength(64)
   svgPreset?: string | null;
+
+  @IsOptional()
+  @IsString()
+  svgCode?: string | null;
 
   @IsOptional()
   @IsString()
@@ -99,6 +107,10 @@ export class UpdateAvatarFrameDto {
 
   @IsOptional()
   @IsString()
+  svgCode?: string | null;
+
+  @IsOptional()
+  @IsString()
   imageUrl?: string | null;
 
   @IsOptional()
@@ -121,9 +133,14 @@ export class UpdateAvatarFrameDto {
 }
 
 export class GrantUserFrameDto {
+  @IsOptional()
+  @IsString()
+  frameId?: string | null;
+
+  @IsOptional()
   @IsString()
   @MaxLength(64)
-  frameCode!: string;
+  frameCode?: string;
 
   @IsOptional()
   @IsString()

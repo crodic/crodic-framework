@@ -23,6 +23,7 @@ export interface CosplayerAvatarProps {
   fallbackText?: string;
   frameCode?: AvatarFrameCode | null;
   frameImageUrl?: string | null;
+  frameSvgCode?: string | null;
   level?: number;
   size?: "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
   className?: string;
@@ -782,12 +783,35 @@ function FrameOverlay({ frameCode, uid }: { frameCode: string; uid: string }) {
   );
 }
 
+function scopeSvgIds(rawSvg: string, uid: string): string {
+  const ids = new Set<string>();
+  const idRegex = /\bid=["']([^"']+)["']/g;
+  let match: RegExpExecArray | null;
+  while ((match = idRegex.exec(rawSvg)) !== null) {
+    if (match[1]) ids.add(match[1]);
+  }
+  let scoped = rawSvg;
+  for (const id of ids) {
+    const safeId = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const nextId = `${uid}-${id}`;
+    scoped = scoped
+      .replace(new RegExp(`\\bid=["']${safeId}["']`, "g"), `id="${nextId}"`)
+      .replace(new RegExp(`url\\(#${safeId}\\)`, "g"), `url(#${nextId})`)
+      .replace(
+        new RegExp(`(xlink:)?href=["']#${safeId}["']`, "g"),
+        (_, xlink) => `${xlink || ""}href="#${nextId}"`
+      );
+  }
+  return scoped;
+}
+
 export function CosplayerAvatar({
   src,
   alt,
   fallbackText,
   frameCode,
   frameImageUrl,
+  frameSvgCode,
   level,
   size = "md",
   className,
@@ -798,6 +822,10 @@ export function CosplayerAvatar({
   const cfg = SIZE_MAP[size];
   const resolvedSrc = src || null;
   const initials = getInitials(fallbackText || alt || "?");
+  const scopedSvg = React.useMemo(() => {
+    if (!frameSvgCode) return null;
+    return scopeSvgIds(frameSvgCode, uid);
+  }, [frameSvgCode, uid]);
 
   return (
     <div
@@ -811,7 +839,7 @@ export function CosplayerAvatar({
       <div
         className={cn(
           "bg-muted relative flex h-full w-full items-center justify-center overflow-hidden rounded-full",
-          !frameCode && !frameImageUrl && "ring-border ring-1",
+          !frameCode && !frameImageUrl && !scopedSvg && "ring-border ring-1",
           imageClassName
         )}
       >
@@ -838,6 +866,15 @@ export function CosplayerAvatar({
             "pointer-events-none absolute object-contain",
             cfg.ringInset
           )}
+        />
+      ) : scopedSvg ? (
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute [&>svg]:h-full [&>svg]:w-full",
+            cfg.ringInset
+          )}
+          dangerouslySetInnerHTML={{ __html: scopedSvg }}
         />
       ) : frameCode ? (
         <div className={cn("pointer-events-none absolute", cfg.ringInset)}>

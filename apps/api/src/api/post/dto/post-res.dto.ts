@@ -90,6 +90,9 @@ export class PostAuthorSummaryDto {
 
   @ApiPropertyOptional({ example: 'lv10_sovereign', nullable: true })
   equippedFrameSvgPreset?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  equippedFrameSvgCode?: string | null;
 }
 
 export class PostSummaryResDto {

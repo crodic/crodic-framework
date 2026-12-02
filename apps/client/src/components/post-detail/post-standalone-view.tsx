@@ -479,6 +479,7 @@ export function PostStandaloneView({
                       post.author?.equippedFrameCode
                     }
                     frameImageUrl={post.author?.equippedFrameImageUrl}
+                    frameSvgCode={post.author?.equippedFrameSvgCode}
                     level={post.author?.level}
                     size="md"
                   />
@@ -773,6 +774,7 @@ export function PostStandaloneView({
                     post.author?.equippedFrameCode
                   }
                   frameImageUrl={post.author?.equippedFrameImageUrl}
+                  frameSvgCode={post.author?.equippedFrameSvgCode}
                   level={post.author?.level}
                   size="lg"
                 />

@@ -5,6 +5,7 @@ export const levelConfigItemSchema = z.object({
   minExp: z.number().int().min(0),
   title: z.string().trim().min(1).max(120),
   titleKey: z.string().nullable().optional(),
+  frameId: z.string().nullable().optional(),
   frameCode: z.string().nullable().optional(),
 })
 
@@ -24,6 +25,7 @@ export const avatarFrameFormSchema = z.object({
     .regex(/^[a-z0-9_]+$/i),
   name: z.string().trim().min(1).max(120),
   svgPreset: z.string(),
+  svgCode: z.string(),
   imageUrl: z.string().trim(),
   isAnimated: z.boolean(),
   scaleRatio: z.number().min(1).max(2),

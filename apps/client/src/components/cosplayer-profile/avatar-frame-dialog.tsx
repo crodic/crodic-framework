@@ -102,6 +102,16 @@ export function AvatarFrameDialog({
                   src={avatarUrl}
                   alt={displayName}
                   frameCode={summary.equippedFrameCode}
+                  frameImageUrl={
+                    summary.frames.find(
+                      (f) => f.code === summary.equippedFrameCode
+                    )?.imageUrl
+                  }
+                  frameSvgCode={
+                    summary.frames.find(
+                      (f) => f.code === summary.equippedFrameCode
+                    )?.svgCode
+                  }
                   level={summary.level}
                   size="lg"
                   showLevelPill
@@ -186,6 +196,7 @@ export function AvatarFrameDialog({
                           alt={displayName}
                           frameCode={frame.svgPreset || frame.code}
                           frameImageUrl={frame.imageUrl}
+                          frameSvgCode={frame.svgCode}
                           size="lg"
                         />
                       </div>

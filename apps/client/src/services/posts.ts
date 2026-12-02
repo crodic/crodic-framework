@@ -34,6 +34,7 @@ export interface PostAuthorSummaryDto {
   equippedFrameCode?: string | null;
   equippedFrameImageUrl?: string | null;
   equippedFrameSvgPreset?: string | null;
+  equippedFrameSvgCode?: string | null;
   role?: string;
 }
 

@@ -2281,6 +2281,7 @@ export class PostService {
           ...item.author,
           equippedFrameImageUrl: vis.imageUrl,
           equippedFrameSvgPreset: vis.svgPreset,
+          equippedFrameSvgCode: vis.svgCode,
         },
       };
     });
