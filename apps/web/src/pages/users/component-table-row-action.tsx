@@ -1,11 +1,15 @@
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  Award,
   BadgeCheck,
   CheckCircle2,
   Crown,
   Edit2Icon,
   RotateCcw,
+  Trash2,
   Trash2Icon,
   UserCheck,
   UserX,
@@ -23,14 +27,42 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
 import { RestoreAlertDialog } from '@/components/common/restore-alert-dialog'
 import {
   TableRowAction,
   TableRowActions,
 } from '@/components/data-table/table-row-actions'
+import { AdminFramePreview } from '../cosplayer-levels/frame-preview'
+import {
+  apiGetCosplayerLevelConfig,
+  apiGetUserGrantedFrames,
+  apiGrantFrameToUser,
+  apiRevokeFrameFromUser,
+} from '../cosplayer-levels/queries'
+import {
+  adjustLevelFormSchema,
+  grantUserFrameFormSchema,
+  type AdjustLevelFormValues,
+  type GrantUserFrameFormValues,
+} from '../cosplayer-levels/schema'
 import {
   apiAdjustCosplayerLevel,
   apiDeleteUser,
@@ -57,13 +89,67 @@ export default function ComponentTableRowActions({
   const [isShowDeleteDialog, setIsShowDeleteDialog] = useState(false)
   const [isShowHardDeleteDialog, setIsShowHardDeleteDialog] = useState(false)
   const [isShowLevelDialog, setIsShowLevelDialog] = useState(false)
-  const [levelMode, setLevelMode] = useState<'addExp' | 'setLevel'>('addExp')
-  const [expInput, setExpInput] = useState('100')
-  const [targetLevelInput, setTargetLevelInput] = useState(
-    String(row.original.cosplayerProfile?.level ?? 1)
-  )
-  const [reasonInput, setReasonInput] = useState('')
+  const [isShowGrantFrameDialog, setIsShowGrantFrameDialog] = useState(false)
   const [isShowRestoreDialog, setIsShowRestoreDialog] = useState(false)
+
+  const adjustLevelForm = useForm<AdjustLevelFormValues>({
+    resolver: zodResolver(adjustLevelFormSchema),
+    defaultValues: {
+      mode: 'addExp',
+      addExp: 100,
+      setLevel: row.original.cosplayerProfile?.level ?? 1,
+      reason: '',
+    },
+  })
+
+  const grantFrameForm = useForm<GrantUserFrameFormValues>({
+    resolver: zodResolver(grantUserFrameFormSchema),
+    defaultValues: {
+      frameCode: '',
+      source: 'event',
+      note: '',
+    },
+  })
+
+  const levelMode = adjustLevelForm.watch('mode')
+  const watchedSetLevel = adjustLevelForm.watch('setLevel')
+
+  const { data: levelConfigData } = useQuery({
+    queryKey: ['admin-cosplayer-level-config'],
+    queryFn: apiGetCosplayerLevelConfig,
+    enabled: isShowGrantFrameDialog,
+  })
+
+  const { data: grantedFrames = [] } = useQuery({
+    queryKey: ['admin-user-granted-frames', row.original.id],
+    queryFn: () => apiGetUserGrantedFrames(row.original.id),
+    enabled: isShowGrantFrameDialog,
+  })
+
+  const grantFrameMutation = useMutation({
+    mutationFn: (payload: Parameters<typeof apiGrantFrameToUser>[1]) =>
+      apiGrantFrameToUser(row.original.id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ['admin-user-granted-frames', row.original.id],
+      })
+      grantFrameForm.reset({ frameCode: '', source: 'event', note: '' })
+      toast.success(t('users.messages.frameGranted'))
+    },
+    onError: restApiErrorHandler,
+  })
+
+  const revokeFrameMutation = useMutation({
+    mutationFn: (frameCode: string) =>
+      apiRevokeFrameFromUser(row.original.id, frameCode),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ['admin-user-granted-frames', row.original.id],
+      })
+      toast.success(t('users.messages.frameRevoked'))
+    },
+    onError: restApiErrorHandler,
+  })
 
   const isDeleted = Boolean(row.original.deletedAt)
 
@@ -97,13 +183,8 @@ export default function ComponentTableRowActions({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] })
       setIsShowLevelDialog(false)
-      setReasonInput('')
-      toast.success(
-        t(
-          'users.messages.cosplayerLevelAdjusted',
-          'Đã cập nhật EXP / Level cho Cosplayer'
-        )
-      )
+      adjustLevelForm.reset()
+      toast.success(t('users.messages.cosplayerLevelAdjusted'))
     },
     onError: restApiErrorHandler,
   })
@@ -298,178 +379,383 @@ export default function ComponentTableRowActions({
         <Dialog open={isShowLevelDialog} onOpenChange={setIsShowLevelDialog}>
           <DialogContent className='sm:max-w-[420px]'>
             <DialogHeader>
-              <DialogTitle>
-                {t('users.levelDialog.title', 'Điều chỉnh Level / EXP')}
-              </DialogTitle>
+              <DialogTitle>{t('users.levelDialog.title')}</DialogTitle>
               <DialogDescription>
                 {row.original.cosplayerProfile.displayName} — Lv.
                 {row.original.cosplayerProfile.level ?? 1} (
                 {row.original.cosplayerProfile.exp ?? 0} EXP)
               </DialogDescription>
             </DialogHeader>
-            <div className='space-y-4 py-2'>
-              <div className='flex gap-2'>
-                <Button
-                  type='button'
-                  size='sm'
-                  variant={levelMode === 'addExp' ? 'default' : 'outline'}
-                  onClick={() => setLevelMode('addExp')}
-                >
-                  {t('users.levelDialog.addExpMode', 'Cộng / Trừ EXP')}
-                </Button>
-                <Button
-                  type='button'
-                  size='sm'
-                  variant={levelMode === 'setLevel' ? 'default' : 'outline'}
-                  onClick={() => setLevelMode('setLevel')}
-                >
-                  {t('users.levelDialog.setLevelMode', 'Đặt Level (1–10)')}
-                </Button>
-              </div>
-
-              {levelMode === 'addExp' ? (
-                <div className='space-y-2'>
-                  <Label htmlFor='admin-add-exp'>
-                    {t('users.levelDialog.expAmount', 'Số EXP cộng thêm')}
-                  </Label>
-                  <Input
-                    id='admin-add-exp'
-                    type='number'
-                    value={expInput}
-                    onChange={(e) => setExpInput(e.target.value)}
-                  />
-                  <div className='flex flex-wrap gap-1.5'>
-                    {[50, 100, 300, 500, 1000].map((preset) => (
-                      <Button
-                        key={preset}
-                        type='button'
-                        size='sm'
-                        variant='secondary'
-                        onClick={() => setExpInput(String(preset))}
-                      >
-                        +{preset}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className='space-y-2'>
-                  <Label htmlFor='admin-set-level'>
-                    {t(
-                      'users.levelDialog.targetLevel',
-                      'Level mục tiêu (1–10)'
-                    )}
-                  </Label>
-                  <Input
-                    id='admin-set-level'
-                    type='number'
-                    min={1}
-                    max={10}
-                    value={targetLevelInput}
-                    onChange={(e) => setTargetLevelInput(e.target.value)}
-                  />
-                </div>
-              )}
-
-              <div className='space-y-1.5'>
-                <Label>
-                  {t(
-                    'users.levelDialog.milestones',
-                    'Bảng mốc EXP theo Level (bấm để chọn nhanh Level)'
-                  )}
-                </Label>
-                <div className='grid grid-cols-5 gap-1.5 text-center text-[11px]'>
-                  {[
-                    { level: 1, minExp: 0 },
-                    { level: 2, minExp: 100 },
-                    { level: 3, minExp: 300 },
-                    { level: 4, minExp: 650 },
-                    { level: 5, minExp: 1200 },
-                    { level: 6, minExp: 2000 },
-                    { level: 7, minExp: 3200 },
-                    { level: 8, minExp: 5000 },
-                    { level: 9, minExp: 7500 },
-                    { level: 10, minExp: 11000 },
-                  ].map((tier) => {
-                    const isCurrent =
-                      (row.original.cosplayerProfile?.level ?? 1) === tier.level
-                    const isSelected =
-                      levelMode === 'setLevel' &&
-                      Number(targetLevelInput) === tier.level
-                    return (
-                      <button
-                        key={tier.level}
-                        type='button'
-                        onClick={() => {
-                          setLevelMode('setLevel')
-                          setTargetLevelInput(String(tier.level))
-                        }}
-                        className={`rounded-md border px-1.5 py-1 transition-colors ${
-                          isSelected
-                            ? 'border-violet-500 bg-violet-500/15 font-bold text-violet-600 dark:text-violet-300'
-                            : isCurrent
-                              ? 'border-primary/50 bg-primary/10 font-semibold'
-                              : 'border-border hover:bg-muted'
-                        }`}
-                      >
-                        <div>Lv.{tier.level}</div>
-                        <div className='text-muted-foreground text-[10px]'>
-                          {tier.minExp.toLocaleString()}
-                        </div>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              <div className='space-y-2'>
-                <Label htmlFor='admin-level-reason'>
-                  {t('users.levelDialog.reason', 'Lý do (tuỳ chọn)')}
-                </Label>
-                <Input
-                  id='admin-level-reason'
-                  placeholder='VD: Thưởng sự kiện cosplay...'
-                  value={reasonInput}
-                  onChange={(e) => setReasonInput(e.target.value)}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => setIsShowLevelDialog(false)}
-              >
-                {t('common.cancel', 'Hủy')}
-              </Button>
-              <Button
-                type='button'
-                disabled={adjustLevelMutation.isPending}
-                onClick={() => {
-                  if (levelMode === 'addExp') {
-                    const addExp = Number(expInput)
-                    if (!Number.isFinite(addExp) || addExp === 0) return
+            <Form {...adjustLevelForm}>
+              <form
+                onSubmit={adjustLevelForm.handleSubmit((values) => {
+                  if (values.mode === 'addExp') {
                     adjustLevelMutation.mutate({
                       id: row.original.id,
-                      addExp: Math.trunc(addExp),
-                      reason: reasonInput.trim() || undefined,
+                      addExp: values.addExp,
+                      reason: values.reason?.trim() || undefined,
                     })
                   } else {
-                    const setLevel = Math.min(
-                      10,
-                      Math.max(1, Math.floor(Number(targetLevelInput) || 1))
-                    )
                     adjustLevelMutation.mutate({
                       id: row.original.id,
-                      setLevel,
-                      reason: reasonInput.trim() || undefined,
+                      setLevel: values.setLevel,
+                      reason: values.reason?.trim() || undefined,
                     })
                   }
-                }}
+                })}
+                className='space-y-4 py-2'
               >
-                {t('common.save', 'Lưu')}
-              </Button>
-            </DialogFooter>
+                <div className='flex gap-2'>
+                  <Button
+                    type='button'
+                    size='sm'
+                    variant={levelMode === 'addExp' ? 'default' : 'outline'}
+                    onClick={() => adjustLevelForm.setValue('mode', 'addExp')}
+                  >
+                    {t('users.levelDialog.addExpMode')}
+                  </Button>
+                  <Button
+                    type='button'
+                    size='sm'
+                    variant={levelMode === 'setLevel' ? 'default' : 'outline'}
+                    onClick={() => adjustLevelForm.setValue('mode', 'setLevel')}
+                  >
+                    {t('users.levelDialog.setLevelMode')}
+                  </Button>
+                </div>
+
+                {levelMode === 'addExp' ? (
+                  <FormField
+                    control={adjustLevelForm.control}
+                    name='addExp'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          {t('users.levelDialog.expAmount')}
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type='number'
+                            value={field.value}
+                            onChange={(e) =>
+                              field.onChange(
+                                Math.trunc(Number(e.target.value) || 0)
+                              )
+                            }
+                          />
+                        </FormControl>
+                        <div className='flex flex-wrap gap-1.5 pt-1'>
+                          {[50, 100, 300, 500, 1000].map((preset) => (
+                            <Button
+                              key={preset}
+                              type='button'
+                              size='sm'
+                              variant='secondary'
+                              onClick={() => field.onChange(preset)}
+                            >
+                              +{preset}
+                            </Button>
+                          ))}
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                ) : (
+                  <FormField
+                    control={adjustLevelForm.control}
+                    name='setLevel'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          {t('users.levelDialog.targetLevel')}
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type='number'
+                            min={1}
+                            max={50}
+                            value={field.value}
+                            onChange={(e) =>
+                              field.onChange(
+                                Math.min(
+                                  50,
+                                  Math.max(
+                                    1,
+                                    Math.floor(Number(e.target.value) || 1)
+                                  )
+                                )
+                              )
+                            }
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+
+                <div className='space-y-1.5'>
+                  <Label>{t('users.levelDialog.milestones')}</Label>
+                  <div className='grid grid-cols-5 gap-1.5 text-center text-[11px]'>
+                    {[
+                      { level: 1, minExp: 0 },
+                      { level: 2, minExp: 100 },
+                      { level: 3, minExp: 300 },
+                      { level: 4, minExp: 650 },
+                      { level: 5, minExp: 1200 },
+                      { level: 6, minExp: 2000 },
+                      { level: 7, minExp: 3200 },
+                      { level: 8, minExp: 5000 },
+                      { level: 9, minExp: 7500 },
+                      { level: 10, minExp: 11000 },
+                    ].map((tier) => {
+                      const isCurrent =
+                        (row.original.cosplayerProfile?.level ?? 1) ===
+                        tier.level
+                      const isSelected =
+                        levelMode === 'setLevel' &&
+                        watchedSetLevel === tier.level
+                      return (
+                        <button
+                          key={tier.level}
+                          type='button'
+                          onClick={() => {
+                            adjustLevelForm.setValue('mode', 'setLevel')
+                            adjustLevelForm.setValue('setLevel', tier.level)
+                          }}
+                          className={`rounded-md border px-1.5 py-1 transition-colors ${
+                            isSelected
+                              ? 'border-violet-500 bg-violet-500/15 font-bold text-violet-600 dark:text-violet-300'
+                              : isCurrent
+                                ? 'border-primary/50 bg-primary/10 font-semibold'
+                                : 'border-border hover:bg-muted'
+                          }`}
+                        >
+                          <div>Lv.{tier.level}</div>
+                          <div className='text-muted-foreground text-[10px]'>
+                            {tier.minExp.toLocaleString()}
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <FormField
+                  control={adjustLevelForm.control}
+                  name='reason'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('users.levelDialog.reason')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          placeholder={t('users.levelDialog.reasonPlaceholder')}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <DialogFooter>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    onClick={() => setIsShowLevelDialog(false)}
+                  >
+                    {t('common.cancel', 'Cancel')}
+                  </Button>
+                  <Button
+                    type='submit'
+                    disabled={adjustLevelMutation.isPending}
+                  >
+                    {t('common.save', 'Save')}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      )}
+      {isShowGrantFrameDialog && row.original.cosplayerProfile && (
+        <Dialog
+          open={isShowGrantFrameDialog}
+          onOpenChange={setIsShowGrantFrameDialog}
+        >
+          <DialogContent className='sm:max-w-[480px]'>
+            <DialogHeader>
+              <DialogTitle>{t('users.grantFrameDialog.title')}</DialogTitle>
+              <DialogDescription>
+                {t('users.grantFrameDialog.description', {
+                  name: row.original.cosplayerProfile.displayName,
+                })}
+              </DialogDescription>
+            </DialogHeader>
+            <Form {...grantFrameForm}>
+              <form
+                onSubmit={grantFrameForm.handleSubmit((values) =>
+                  grantFrameMutation.mutate({
+                    frameCode: values.frameCode,
+                    source: values.source,
+                    note: values.note?.trim() || null,
+                  })
+                )}
+                className='space-y-4 py-2'
+              >
+                <FormField
+                  control={grantFrameForm.control}
+                  name='frameCode'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {t('users.grantFrameDialog.selectFrame')}
+                      </FormLabel>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue
+                              placeholder={t(
+                                'users.grantFrameDialog.selectFrame'
+                              )}
+                            />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {(levelConfigData?.frames ?? []).map((f) => (
+                            <SelectItem key={f.code} value={f.code}>
+                              {f.name} ({f.code})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className='grid grid-cols-2 gap-3'>
+                  <FormField
+                    control={grantFrameForm.control}
+                    name='source'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          {t('users.grantFrameDialog.source')}
+                        </FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value='event'>
+                              {t('users.grantFrameDialog.sourceEvent')}
+                            </SelectItem>
+                            <SelectItem value='admin'>
+                              {t('users.grantFrameDialog.sourceAdmin')}
+                            </SelectItem>
+                            <SelectItem value='achievement'>
+                              {t('users.grantFrameDialog.sourceAchievement')}
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={grantFrameForm.control}
+                    name='note'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          {t('users.grantFrameDialog.note')}
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder={t(
+                              'users.grantFrameDialog.notePlaceholder'
+                            )}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <Button
+                  type='submit'
+                  className='w-full'
+                  disabled={grantFrameMutation.isPending}
+                >
+                  {t('users.grantFrameDialog.grantBtn')}
+                </Button>
+
+                <div className='space-y-2 border-t pt-3'>
+                  <Label>{t('users.grantFrameDialog.grantedList')}</Label>
+                  {grantedFrames.length === 0 ? (
+                    <p className='text-muted-foreground text-xs'>
+                      {t('users.grantFrameDialog.noGranted')}
+                    </p>
+                  ) : (
+                    <div className='max-h-48 space-y-2 overflow-y-auto'>
+                      {grantedFrames.map((item) => {
+                        const frameMeta = (levelConfigData?.frames ?? []).find(
+                          (f) => f.code === item.frameCode
+                        )
+                        return (
+                          <div
+                            key={item.id}
+                            className='flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs'
+                          >
+                            <div className='flex min-w-0 items-center gap-2'>
+                              <AdminFramePreview
+                                svgPreset={frameMeta?.svgPreset}
+                                imageUrl={frameMeta?.imageUrl}
+                                size={32}
+                              />
+                              <div className='min-w-0'>
+                                <div className='truncate font-semibold'>
+                                  {frameMeta?.name || item.frameCode}
+                                </div>
+                                <div className='text-muted-foreground truncate'>
+                                  {item.source}
+                                  {item.note ? ` • ${item.note}` : ''}
+                                </div>
+                              </div>
+                            </div>
+                            <Button
+                              type='button'
+                              size='icon'
+                              variant='ghost'
+                              className='text-destructive h-7 w-7 shrink-0'
+                              disabled={revokeFrameMutation.isPending}
+                              onClick={() =>
+                                revokeFrameMutation.mutate(item.frameCode)
+                              }
+                              aria-label={t('users.grantFrameDialog.revoke')}
+                            >
+                              <Trash2 className='h-3.5 w-3.5' />
+                            </Button>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              </form>
+            </Form>
           </DialogContent>
         </Dialog>
       )}
@@ -538,11 +824,17 @@ export default function ComponentTableRowActions({
               <Crown className='size-4 text-violet-500' aria-hidden='true' />
             }
             onSelect={() => {
-              setTargetLevelInput(
-                String(row.original.cosplayerProfile?.level ?? 1)
+              adjustLevelForm.setValue(
+                'setLevel',
+                row.original.cosplayerProfile?.level ?? 1
               )
               setIsShowLevelDialog(true)
             }}
+          />
+          <TableRowAction
+            label={<>{t('users.actions.grantFrames')}</>}
+            icon={<Award className='size-4 text-pink-500' aria-hidden='true' />}
+            onSelect={() => setIsShowGrantFrameDialog(true)}
           />
         </>
       )}

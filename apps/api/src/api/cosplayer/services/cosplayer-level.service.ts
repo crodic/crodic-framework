@@ -18,6 +18,7 @@ import { AvatarFrameEntity } from '../entities/avatar-frame.entity';
 import { CosplayerExpLogEntity } from '../entities/cosplayer-exp-log.entity';
 import { CosplayerLevelConfigEntity } from '../entities/cosplayer-level-config.entity';
 import { CosplayerProfileEntity } from '../entities/cosplayer-profile.entity';
+import { UserAvatarFrameEntity } from '../entities/user-avatar-frame.entity';
 
 export interface AwardExpInput {
   userId: AutoIncrementID;
@@ -44,6 +45,9 @@ export class CosplayerLevelService {
     @Optional()
     @InjectRepository(AvatarFrameEntity)
     private readonly avatarFrameRepo?: Repository<AvatarFrameEntity>,
+    @Optional()
+    @InjectRepository(UserAvatarFrameEntity)
+    private readonly userFrameRepo?: Repository<UserAvatarFrameEntity>,
     @Optional()
     @InjectRepository(SettingEntity)
     private readonly settingRepo?: Repository<SettingEntity>,
@@ -186,12 +190,13 @@ export class CosplayerLevelService {
     let equippedFrameCode = profile.equippedFrameCode ?? null;
     if (equippedFrameCode) {
       const frame = frames.find((f) => f.code === equippedFrameCode);
-      if (
-        !frame ||
-        !frame.isActive ||
-        frame.minLevel === null ||
-        level < frame.minLevel
-      ) {
+      const grantedMap = await this.getUserGrantedFrameMap(userId, em);
+      const isGranted = grantedMap.has(equippedFrameCode);
+      const isUnlockedByLevel =
+        frame?.minLevel !== null &&
+        frame?.minLevel !== undefined &&
+        level >= frame.minLevel;
+      if (!frame || !frame.isActive || (!isUnlockedByLevel && !isGranted)) {
         equippedFrameCode = null;
       }
     }
@@ -203,6 +208,30 @@ export class CosplayerLevelService {
     );
 
     return { exp, level };
+  }
+
+  private async getUserGrantedFrameMap(
+    userId: AutoIncrementID,
+    manager?: EntityManager,
+  ): Promise<Map<string, { source: string; expiresAt: Date | null }>> {
+    const rows = manager
+      ? await manager
+          .find(UserAvatarFrameEntity, { where: { userId } })
+          .catch(() => [])
+      : this.userFrameRepo
+        ? await this.userFrameRepo.find({ where: { userId } }).catch(() => [])
+        : [];
+    const now = Date.now();
+    const map = new Map<string, { source: string; expiresAt: Date | null }>();
+    for (const row of rows) {
+      if (!row.expiresAt || row.expiresAt.getTime() > now) {
+        map.set(row.frameCode, {
+          source: row.source,
+          expiresAt: row.expiresAt ?? null,
+        });
+      }
+    }
+    return map;
   }
 
   private computeLevelFromTiers(
@@ -324,7 +353,10 @@ export class CosplayerLevelService {
       throw new NotFoundException('Cosplayer profile not found');
     }
 
-    const { maxLevel, tiers, frames } = await this.getDynamicLevelConfig();
+    const [{ maxLevel, tiers, frames }, grantedMap] = await Promise.all([
+      this.getDynamicLevelConfig(),
+      this.getUserGrantedFrameMap(userId),
+    ]);
     const exp = Number(profile.exp ?? 0);
     const level = Math.min(maxLevel, Number(profile.level ?? 1));
     const currentTier = tiers.find((t) => t.level === level);
@@ -358,12 +390,22 @@ export class CosplayerLevelService {
       equippedFrameCode,
       tiers,
       frames: frames
-        .filter((f) => f.isActive && f.minLevel !== null)
-        .map((frame) => ({
-          ...frame,
-          unlocked: frame.minLevel !== null && level >= frame.minLevel,
-          equipped: equippedFrameCode === frame.code,
-        })),
+        .filter(
+          (f) => f.isActive && (f.minLevel !== null || grantedMap.has(f.code)),
+        )
+        .map((frame) => {
+          const grant = grantedMap.get(frame.code);
+          const unlockedByLevel =
+            frame.minLevel !== null && level >= frame.minLevel;
+          return {
+            ...frame,
+            unlocked: unlockedByLevel || Boolean(grant),
+            granted: Boolean(grant),
+            grantSource: grant?.source ?? null,
+            expiresAt: grant?.expiresAt ?? null,
+            equipped: equippedFrameCode === frame.code,
+          };
+        }),
     };
   }
 
@@ -374,14 +416,22 @@ export class CosplayerLevelService {
     }
 
     if (frameCode) {
-      const { frames } = await this.getDynamicLevelConfig();
+      const [{ frames }, grantedMap] = await Promise.all([
+        this.getDynamicLevelConfig(),
+        this.getUserGrantedFrameMap(userId),
+      ]);
       const frame = frames.find((f) => f.code === frameCode && f.isActive);
-      if (!frame || frame.minLevel === null) {
+      if (!frame) {
         throw new NotFoundException(`Avatar frame "${frameCode}" not found`);
       }
-      if (Number(profile.level ?? 1) < frame.minLevel) {
+      const isGranted = grantedMap.has(frame.code);
+      const isUnlockedByLevel =
+        frame.minLevel !== null && Number(profile.level ?? 1) >= frame.minLevel;
+      if (!isUnlockedByLevel && !isGranted) {
         throw new ForbiddenException(
-          `Requires Cosplayer Level ${frame.minLevel} to equip this frame`,
+          frame.minLevel !== null
+            ? `Requires Cosplayer Level ${frame.minLevel} to equip this frame`
+            : `Avatar frame "${frameCode}" is not unlocked for this user`,
         );
       }
     }
@@ -643,5 +693,67 @@ export class CosplayerLevelService {
       await em.delete(AvatarFrameEntity, { id });
     });
     return { deleted: true };
+  }
+
+  async getUserGrantedFrames(userId: AutoIncrementID) {
+    if (!this.userFrameRepo) return [];
+    return this.userFrameRepo.find({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  async grantFrameToUser(
+    userId: AutoIncrementID,
+    dto: {
+      frameCode: string;
+      source?: string;
+      sourceRefId?: string | null;
+      note?: string | null;
+      expiresAt?: string | null;
+    },
+  ) {
+    if (!this.userFrameRepo || !this.avatarFrameRepo) {
+      throw new BadRequestException('Frame repository not available');
+    }
+    const cleanCode = dto.frameCode.trim().toLowerCase();
+    const frame = await this.avatarFrameRepo.findOne({
+      where: { code: cleanCode },
+    });
+    if (!frame) {
+      throw new NotFoundException(`Avatar frame "${cleanCode}" not found`);
+    }
+
+    const existing = await this.userFrameRepo.findOne({
+      where: { userId, frameCode: cleanCode },
+    });
+    const expiresAt = dto.expiresAt ? new Date(dto.expiresAt) : null;
+    if (existing) {
+      existing.source = dto.source || existing.source || 'admin';
+      existing.sourceRefId = dto.sourceRefId ?? existing.sourceRefId;
+      existing.note = dto.note ?? existing.note;
+      existing.expiresAt = expiresAt;
+      return this.userFrameRepo.save(existing);
+    }
+
+    const created = this.userFrameRepo.create({
+      userId,
+      frameCode: cleanCode,
+      source: dto.source || 'admin',
+      sourceRefId: dto.sourceRefId ?? null,
+      note: dto.note ?? null,
+      expiresAt,
+    });
+    return this.userFrameRepo.save(created);
+  }
+
+  async revokeFrameFromUser(userId: AutoIncrementID, frameCode: string) {
+    if (!this.userFrameRepo) {
+      throw new BadRequestException('Frame repository not available');
+    }
+    const cleanCode = frameCode.trim().toLowerCase();
+    await this.userFrameRepo.delete({ userId, frameCode: cleanCode });
+    await this.recomputeProfileLevel(userId);
+    return { revoked: true };
   }
 }

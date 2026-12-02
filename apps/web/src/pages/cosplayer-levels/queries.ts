@@ -85,3 +85,49 @@ export async function apiUpdateAvatarFrame(
 export async function apiDeleteAvatarFrame(id: string): Promise<void> {
   await http.delete(`/admin/cosplayer-levels/frames/${id}`)
 }
+
+export interface UserGrantedAvatarFrame {
+  id: string
+  userId: string
+  frameCode: string
+  source: string
+  sourceRefId?: string | null
+  note?: string | null
+  expiresAt?: string | null
+  createdAt: string
+}
+
+export async function apiGetUserGrantedFrames(
+  userId: string
+): Promise<UserGrantedAvatarFrame[]> {
+  const { data } = await http.get<UserGrantedAvatarFrame[]>(
+    `/admin/cosplayer-levels/users/${userId}/frames`
+  )
+  return data || []
+}
+
+export async function apiGrantFrameToUser(
+  userId: string,
+  payload: {
+    frameCode: string
+    source?: string
+    sourceRefId?: string | null
+    note?: string | null
+    expiresAt?: string | null
+  }
+): Promise<UserGrantedAvatarFrame> {
+  const { data } = await http.post<UserGrantedAvatarFrame>(
+    `/admin/cosplayer-levels/users/${userId}/frames`,
+    payload
+  )
+  return data
+}
+
+export async function apiRevokeFrameFromUser(
+  userId: string,
+  frameCode: string
+): Promise<void> {
+  await http.delete(
+    `/admin/cosplayer-levels/users/${userId}/frames/${frameCode}`
+  )
+}

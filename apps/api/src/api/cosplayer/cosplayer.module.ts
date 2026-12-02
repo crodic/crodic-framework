@@ -12,6 +12,7 @@ import { CosplayerCharacterEntity } from './entities/cosplayer-character.entity'
 import { CosplayerExpLogEntity } from './entities/cosplayer-exp-log.entity';
 import { CosplayerLevelConfigEntity } from './entities/cosplayer-level-config.entity';
 import { CosplayerProfileEntity } from './entities/cosplayer-profile.entity';
+import { UserAvatarFrameEntity } from './entities/user-avatar-frame.entity';
 import { SettingEntity } from '../settings/entities/setting.entity';
 import { CosplayerLevelService } from './services/cosplayer-level.service';
 import { CosplayerService } from './services/cosplayer.service';
@@ -24,6 +25,7 @@ import { CosplayerService } from './services/cosplayer.service';
       CosplayerExpLogEntity,
       CosplayerLevelConfigEntity,
       AvatarFrameEntity,
+      UserAvatarFrameEntity,
       SettingEntity,
       UserEntity,
     ]),

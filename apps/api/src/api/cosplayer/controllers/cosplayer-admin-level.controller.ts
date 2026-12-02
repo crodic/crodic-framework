@@ -198,4 +198,66 @@ export class CosplayerAdminLevelController {
   deleteFrame(@Param('id') id: AutoIncrementID) {
     return this.levelService.deleteAvatarFrame(id);
   }
+
+  @Get('users/:userId/frames')
+  @ApiAuth({ summary: 'Get avatar frames granted directly to a user' })
+  @ApiParam({ name: 'userId', type: 'String' })
+  @CheckPolicies((ability: AppAbility) =>
+    ability.can(AppActions.Read, AppSubjects.User),
+  )
+  getUserGrantedFrames(@Param('userId') userId: AutoIncrementID) {
+    return this.levelService.getUserGrantedFrames(userId);
+  }
+
+  @Post('users/:userId/frames')
+  @ApiAuth({ summary: 'Grant an event/special avatar frame to a user' })
+  @ApiParam({ name: 'userId', type: 'String' })
+  @CheckPolicies((ability: AppAbility) =>
+    ability.can(AppActions.Update, AppSubjects.User),
+  )
+  grantFrameToUser(
+    @Param('userId') userId: AutoIncrementID,
+    @Body() dto: GrantUserFrameDto,
+  ) {
+    return this.levelService.grantFrameToUser(userId, dto);
+  }
+
+  @Delete('users/:userId/frames/:frameCode')
+  @ApiAuth({ summary: 'Revoke a granted avatar frame from a user' })
+  @ApiParam({ name: 'userId', type: 'String' })
+  @ApiParam({ name: 'frameCode', type: 'String' })
+  @CheckPolicies((ability: AppAbility) =>
+    ability.can(AppActions.Update, AppSubjects.User),
+  )
+  revokeFrameFromUser(
+    @Param('userId') userId: AutoIncrementID,
+    @Param('frameCode') frameCode: string,
+  ) {
+    return this.levelService.revokeFrameFromUser(userId, frameCode);
+  }
+}
+
+export class GrantUserFrameDto {
+  @IsString()
+  @MaxLength(64)
+  frameCode!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  source?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  sourceRefId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(240)
+  note?: string | null;
+
+  @IsOptional()
+  @IsString()
+  expiresAt?: string | null;
 }

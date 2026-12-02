@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
+import { useFieldArray, useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Crown, Download, Edit2, Plus, Save, Trash2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import { Badge } from '@/components/ui/badge'
@@ -20,8 +23,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -44,8 +54,13 @@ import {
   apiUpdateAvatarFrame,
   apiUpdateCosplayerLevelConfig,
   type AdminAvatarFrameItem,
-  type AdminLevelConfigItem,
 } from './queries'
+import {
+  avatarFrameFormSchema,
+  levelConfigFormSchema,
+  type AvatarFrameFormValues,
+  type LevelConfigFormValues,
+} from './schema'
 
 const SVG_PRESETS = [
   'lv1_spark',
@@ -61,71 +76,95 @@ const SVG_PRESETS = [
 ]
 
 export function PageCosplayerLevels() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { data, isLoading } = useQuery({
     queryKey: ['admin-cosplayer-level-config'],
     queryFn: apiGetCosplayerLevelConfig,
   })
 
-  const [maxLevel, setMaxLevel] = useState(10)
-  const [levels, setLevels] = useState<AdminLevelConfigItem[]>([])
+  const levelForm = useForm<LevelConfigFormValues>({
+    resolver: zodResolver(levelConfigFormSchema),
+    defaultValues: {
+      maxLevel: 10,
+      levels: [],
+    },
+  })
+
+  const { fields: levelFields } = useFieldArray({
+    control: levelForm.control,
+    name: 'levels',
+  })
 
   const [frameDialogOpen, setFrameDialogOpen] = useState(false)
   const [editingFrame, setEditingFrame] = useState<AdminAvatarFrameItem | null>(
     null
   )
-  const [frameForm, setFrameForm] = useState({
-    code: '',
-    name: '',
-    svgPreset: 'lv10_sovereign',
-    imageUrl: '',
-    isAnimated: false,
-    scaleRatio: '1.3',
-    isActive: true,
-    sortOrder: '100',
+
+  const frameForm = useForm<AvatarFrameFormValues>({
+    resolver: zodResolver(avatarFrameFormSchema),
+    defaultValues: {
+      code: '',
+      name: '',
+      svgPreset: 'lv10_sovereign',
+      imageUrl: '',
+      isAnimated: false,
+      scaleRatio: 1.3,
+      isActive: true,
+      sortOrder: 100,
+    },
   })
+
+  const watchedSvgPreset = frameForm.watch('svgPreset')
+  const watchedImageUrl = frameForm.watch('imageUrl')
 
   useEffect(() => {
     if (data) {
-      setMaxLevel(data.maxLevel)
-      setLevels(data.levels)
+      levelForm.reset({
+        maxLevel: data.maxLevel,
+        levels: data.levels.map((l) => ({
+          level: l.level,
+          minExp: l.minExp,
+          title: l.title,
+          titleKey: l.titleKey ?? null,
+          frameCode: l.frameCode ?? null,
+        })),
+      })
     }
-  }, [data])
+  }, [data, levelForm])
 
   const handleMaxLevelChange = (nextMax: number) => {
     const clamped = Math.min(50, Math.max(1, Math.floor(nextMax || 1)))
-    setMaxLevel(clamped)
-    setLevels((prev) => {
-      const map = new Map(prev.map((l) => [l.level, l]))
-      const next: AdminLevelConfigItem[] = []
-      let prevExp = -1
-      for (let lvl = 1; lvl <= clamped; lvl++) {
-        const existing = map.get(lvl)
-        if (existing) {
-          next.push(existing)
-          prevExp = existing.minExp
-        } else {
-          const suggestedExp =
-            prevExp < 0 ? 0 : Math.round(prevExp * 1.45 + 500)
-          next.push({
-            level: lvl,
-            minExp: suggestedExp,
-            title: `Level ${lvl}`,
-            titleKey: null,
-            frameCode: null,
-          })
-          prevExp = suggestedExp
-        }
+    const currentLevels = levelForm.getValues('levels')
+    const map = new Map(currentLevels.map((l) => [l.level, l]))
+    const next: LevelConfigFormValues['levels'] = []
+    let prevExp = -1
+    for (let lvl = 1; lvl <= clamped; lvl++) {
+      const existing = map.get(lvl)
+      if (existing) {
+        next.push(existing)
+        prevExp = existing.minExp
+      } else {
+        const suggestedExp = prevExp < 0 ? 0 : Math.round(prevExp * 1.45 + 500)
+        next.push({
+          level: lvl,
+          minExp: suggestedExp,
+          title: `Level ${lvl}`,
+          titleKey: null,
+          frameCode: null,
+        })
+        prevExp = suggestedExp
       }
-      return next
-    })
+    }
+    levelForm.setValue('maxLevel', clamped)
+    levelForm.setValue('levels', next)
   }
 
   const saveConfigMutation = useMutation({
     mutationFn: apiUpdateCosplayerLevelConfig,
     onSuccess: (updated) => {
       queryClient.setQueryData(['admin-cosplayer-level-config'], updated)
-      toast.success('Đã lưu cấu hình Level & gắn khung Avatar!')
+      toast.success(t('cosplayerLevels.saveConfigSuccess'))
     },
     onError: restApiErrorHandler,
   })
@@ -137,7 +176,7 @@ export function PageCosplayerLevels() {
         queryKey: ['admin-cosplayer-level-config'],
       })
       setFrameDialogOpen(false)
-      toast.success('Đã thêm khung Avatar mới!')
+      toast.success(t('cosplayerLevels.frameCreated'))
     },
     onError: restApiErrorHandler,
   })
@@ -155,7 +194,7 @@ export function PageCosplayerLevels() {
         queryKey: ['admin-cosplayer-level-config'],
       })
       setFrameDialogOpen(false)
-      toast.success('Đã cập nhật khung Avatar!')
+      toast.success(t('cosplayerLevels.frameUpdated'))
     },
     onError: restApiErrorHandler,
   })
@@ -166,80 +205,69 @@ export function PageCosplayerLevels() {
       queryClient.invalidateQueries({
         queryKey: ['admin-cosplayer-level-config'],
       })
-      toast.success('Đã xóa khung Avatar!')
+      toast.success(t('cosplayerLevels.frameDeleted'))
     },
     onError: restApiErrorHandler,
   })
 
   const openCreateFrame = () => {
     setEditingFrame(null)
-    setFrameForm({
+    frameForm.reset({
       code: '',
       name: '',
       svgPreset: 'lv10_sovereign',
       imageUrl: '',
       isAnimated: false,
-      scaleRatio: '1.3',
+      scaleRatio: 1.3,
       isActive: true,
-      sortOrder: String((data?.frames.length ?? 0) + 1),
+      sortOrder: (data?.frames.length ?? 0) + 1,
     })
     setFrameDialogOpen(true)
   }
 
   const openEditFrame = (frame: AdminAvatarFrameItem) => {
     setEditingFrame(frame)
-    setFrameForm({
+    frameForm.reset({
       code: frame.code,
       name: frame.name,
       svgPreset: frame.svgPreset || 'none',
       imageUrl: frame.imageUrl || '',
       isAnimated: frame.isAnimated,
-      scaleRatio: String(frame.scaleRatio ?? 1.3),
+      scaleRatio: Number(frame.scaleRatio ?? 1.3),
       isActive: frame.isActive,
-      sortOrder: String(frame.sortOrder ?? 0),
+      sortOrder: Number(frame.sortOrder ?? 0),
     })
     setFrameDialogOpen(true)
   }
 
-  const handleSaveFrame = () => {
+  const onSubmitFrame = (values: AvatarFrameFormValues) => {
     const svgPreset =
-      frameForm.svgPreset && frameForm.svgPreset !== 'none'
-        ? frameForm.svgPreset
-        : null
-    const imageUrl = frameForm.imageUrl.trim() || null
-    const scaleRatio = Math.min(
-      2,
-      Math.max(1, Number(frameForm.scaleRatio) || 1.3)
-    )
-    const sortOrder = Math.trunc(Number(frameForm.sortOrder) || 0)
+      values.svgPreset && values.svgPreset !== 'none' ? values.svgPreset : null
+    const imageUrl = values.imageUrl.trim() || null
 
     if (editingFrame) {
       updateFrameMutation.mutate({
         id: editingFrame.id,
         payload: {
-          name: frameForm.name.trim(),
+          name: values.name.trim(),
           svgPreset,
           imageUrl,
-          isAnimated: frameForm.isAnimated,
-          scaleRatio,
-          isActive: frameForm.isActive,
-          sortOrder,
+          isAnimated: values.isAnimated,
+          scaleRatio: values.scaleRatio,
+          isActive: values.isActive,
+          sortOrder: values.sortOrder,
         },
       })
     } else {
-      if (!frameForm.code.trim() || !frameForm.name.trim()) {
-        toast.error('Vui lòng nhập Code và Tên khung')
-        return
-      }
       createFrameMutation.mutate({
-        code: frameForm.code.trim().toLowerCase(),
-        name: frameForm.name.trim(),
+        code: values.code.trim().toLowerCase(),
+        name: values.name.trim(),
         svgPreset,
         imageUrl,
-        isAnimated: frameForm.isAnimated,
-        scaleRatio,
-        isActive: frameForm.isActive,
-        sortOrder,
+        isAnimated: values.isAnimated,
+        scaleRatio: values.scaleRatio,
+        isActive: values.isActive,
+        sortOrder: values.sortOrder,
       })
     }
   }
@@ -249,168 +277,209 @@ export function PageCosplayerLevels() {
       <Header fixed>
         <div className='flex items-center gap-2 font-semibold'>
           <Crown className='h-5 w-5 text-violet-500' />
-          <span>Quản lý Level &amp; Khung Avatar Cosplayer</span>
+          <span>{t('cosplayerLevels.headerTitle')}</span>
         </div>
       </Header>
 
       <Main className='space-y-6'>
-        {/* 1. Max Level & Level Table */}
-        <Card>
-          <CardHeader className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-            <div>
-              <CardTitle>Cấu hình Max Level, Mốc EXP &amp; Gắn Khung</CardTitle>
-              <CardDescription>
-                Điều chỉnh cấp độ tối đa (1–50), mốc EXP cần thiết và chọn khung
-                Avatar mở khóa ở từng Level.
-              </CardDescription>
-            </div>
+        {/* 1. Max Level & Level Table Form */}
+        <Form {...levelForm}>
+          <form
+            onSubmit={levelForm.handleSubmit((values) =>
+              saveConfigMutation.mutate(values)
+            )}
+          >
+            <Card>
+              <CardHeader className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+                <div>
+                  <CardTitle>{t('cosplayerLevels.configCardTitle')}</CardTitle>
+                  <CardDescription>
+                    {t('cosplayerLevels.configCardDesc')}
+                  </CardDescription>
+                </div>
 
-            <div className='flex items-center gap-3'>
-              <div className='flex items-center gap-2'>
-                <Label htmlFor='max-level-input' className='whitespace-nowrap'>
-                  Max Level:
-                </Label>
-                <Input
-                  id='max-level-input'
-                  type='number'
-                  min={1}
-                  max={50}
-                  value={maxLevel}
-                  onChange={(e) => handleMaxLevelChange(Number(e.target.value))}
-                  className='w-20'
-                />
-              </div>
-              <Button
-                disabled={isLoading || saveConfigMutation.isPending}
-                onClick={() =>
-                  saveConfigMutation.mutate({
-                    maxLevel,
-                    levels,
-                  })
-                }
-              >
-                <Save className='mr-1.5 h-4 w-4' />
-                Lưu cấu hình Level
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className='overflow-x-auto'>
-              <table className='w-full text-sm'>
-                <thead>
-                  <tr className='text-muted-foreground border-b text-left'>
-                    <th className='py-2 pr-3 font-medium'>Level</th>
-                    <th className='py-2 pr-3 font-medium'>Mốc EXP tối thiểu</th>
-                    <th className='py-2 pr-3 font-medium'>Danh hiệu</th>
-                    <th className='py-2 font-medium'>
-                      Khung Avatar gắn vào Level
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className='divide-y'>
-                  {levels.map((lvl, idx) => (
-                    <tr key={lvl.level}>
-                      <td className='py-2.5 pr-3 font-bold'>Lv.{lvl.level}</td>
-                      <td className='py-2.5 pr-3'>
-                        <Input
-                          type='number'
-                          min={0}
-                          disabled={lvl.level === 1}
-                          value={lvl.minExp}
-                          onChange={(e) => {
-                            const val = Math.max(
-                              0,
-                              Math.floor(Number(e.target.value) || 0)
-                            )
-                            setLevels((prev) =>
-                              prev.map((item, i) =>
-                                i === idx ? { ...item, minExp: val } : item
-                              )
-                            )
-                          }}
-                          className='w-32'
-                        />
-                      </td>
-                      <td className='py-2.5 pr-3'>
-                        <Input
-                          value={lvl.title}
-                          onChange={(e) => {
-                            const val = e.target.value
-                            setLevels((prev) =>
-                              prev.map((item, i) =>
-                                i === idx ? { ...item, title: val } : item
-                              )
-                            )
-                          }}
-                          className='min-w-[180px]'
-                        />
-                      </td>
-                      <td className='py-2.5'>
-                        <div className='flex items-center gap-2.5'>
-                          {(() => {
-                            const selectedFrame = (data?.frames ?? []).find(
-                              (f) => f.code === lvl.frameCode
-                            )
-                            return (
-                              <AdminFramePreview
-                                svgPreset={selectedFrame?.svgPreset}
-                                imageUrl={selectedFrame?.imageUrl}
-                                size={36}
-                              />
-                            )
-                          })()}
-                          <Select
-                            value={lvl.frameCode || 'none'}
-                            onValueChange={(val) => {
-                              setLevels((prev) =>
-                                prev.map((item, i) =>
-                                  i === idx
-                                    ? {
-                                        ...item,
-                                        frameCode: val === 'none' ? null : val,
+                <div className='flex items-center gap-3'>
+                  <FormField
+                    control={levelForm.control}
+                    name='maxLevel'
+                    render={({ field }) => (
+                      <FormItem className='flex items-center gap-2 space-y-0'>
+                        <FormLabel className='whitespace-nowrap'>
+                          {t('cosplayerLevels.maxLevelLabel')}
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type='number'
+                            min={1}
+                            max={50}
+                            value={field.value}
+                            onChange={(e) =>
+                              handleMaxLevelChange(Number(e.target.value))
+                            }
+                            className='w-20'
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <Button
+                    type='submit'
+                    disabled={isLoading || saveConfigMutation.isPending}
+                  >
+                    <Save className='mr-1.5 h-4 w-4' />
+                    {t('cosplayerLevels.saveConfigBtn')}
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className='overflow-x-auto'>
+                  <table className='w-full text-sm'>
+                    <thead>
+                      <tr className='text-muted-foreground border-b text-left'>
+                        <th className='py-2 pr-3 font-medium'>
+                          {t('cosplayerLevels.colLevel')}
+                        </th>
+                        <th className='py-2 pr-3 font-medium'>
+                          {t('cosplayerLevels.colMinExp')}
+                        </th>
+                        <th className='py-2 pr-3 font-medium'>
+                          {t('cosplayerLevels.colTitle')}
+                        </th>
+                        <th className='py-2 font-medium'>
+                          {t('cosplayerLevels.colFrame')}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className='divide-y'>
+                      {levelFields.map((lvlField, idx) => (
+                        <tr key={lvlField.id}>
+                          <td className='py-2.5 pr-3 font-bold'>
+                            Lv.{lvlField.level}
+                          </td>
+                          <td className='py-2.5 pr-3'>
+                            <FormField
+                              control={levelForm.control}
+                              name={`levels.${idx}.minExp`}
+                              render={({ field }) => (
+                                <FormItem className='space-y-0'>
+                                  <FormControl>
+                                    <Input
+                                      type='number'
+                                      min={0}
+                                      disabled={lvlField.level === 1}
+                                      value={field.value}
+                                      onChange={(e) =>
+                                        field.onChange(
+                                          Math.max(
+                                            0,
+                                            Math.floor(
+                                              Number(e.target.value) || 0
+                                            )
+                                          )
+                                        )
                                       }
-                                    : item
+                                      className='w-32'
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </td>
+                          <td className='py-2.5 pr-3'>
+                            <FormField
+                              control={levelForm.control}
+                              name={`levels.${idx}.title`}
+                              render={({ field }) => (
+                                <FormItem className='space-y-0'>
+                                  <FormControl>
+                                    <Input
+                                      {...field}
+                                      className='min-w-[180px]'
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </td>
+                          <td className='py-2.5'>
+                            <FormField
+                              control={levelForm.control}
+                              name={`levels.${idx}.frameCode`}
+                              render={({ field }) => {
+                                const selectedFrame = (data?.frames ?? []).find(
+                                  (f) => f.code === field.value
                                 )
-                              )
-                            }}
-                          >
-                            <SelectTrigger className='min-w-[220px]'>
-                              <SelectValue placeholder='Chưa gắn khung' />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value='none'>
-                                — Không gắn khung —
-                              </SelectItem>
-                              {(data?.frames ?? []).map((f) => (
-                                <SelectItem key={f.code} value={f.code}>
-                                  {f.name} ({f.code})
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+                                return (
+                                  <FormItem className='space-y-0'>
+                                    <div className='flex items-center gap-2.5'>
+                                      <AdminFramePreview
+                                        svgPreset={selectedFrame?.svgPreset}
+                                        imageUrl={selectedFrame?.imageUrl}
+                                        size={36}
+                                      />
+                                      <Select
+                                        value={field.value || 'none'}
+                                        onValueChange={(val) =>
+                                          field.onChange(
+                                            val === 'none' ? null : val
+                                          )
+                                        }
+                                      >
+                                        <FormControl>
+                                          <SelectTrigger className='min-w-[220px]'>
+                                            <SelectValue
+                                              placeholder={t(
+                                                'cosplayerLevels.unassignedPlaceholder'
+                                              )}
+                                            />
+                                          </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                          <SelectItem value='none'>
+                                            {t(
+                                              'cosplayerLevels.unassignedOption'
+                                            )}
+                                          </SelectItem>
+                                          {(data?.frames ?? []).map((f) => (
+                                            <SelectItem
+                                              key={f.code}
+                                              value={f.code}
+                                            >
+                                              {f.name} ({f.code})
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                  </FormItem>
+                                )
+                              }}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          </form>
+        </Form>
 
         {/* 2. Avatar Frames Repository */}
         <Card>
           <CardHeader className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
             <div>
-              <CardTitle>Kho Khung Avatar</CardTitle>
+              <CardTitle>{t('cosplayerLevels.framesCardTitle')}</CardTitle>
               <CardDescription>
-                Quản lý danh sách khung Avatar (sử dụng SVG Preset có sẵn hoặc
-                dán URL ảnh PNG/WebP/SVG tùy chỉnh).
+                {t('cosplayerLevels.framesCardDesc')}
               </CardDescription>
             </div>
             <Button onClick={openCreateFrame}>
               <Plus className='mr-1.5 h-4 w-4' />
-              Thêm khung mới
+              {t('cosplayerLevels.addFrameBtn')}
             </Button>
           </CardHeader>
           <CardContent>
@@ -432,7 +501,9 @@ export function PageCosplayerLevels() {
                           {frame.name}
                         </span>
                         {!frame.isActive && (
-                          <Badge variant='secondary'>Ẩn</Badge>
+                          <Badge variant='secondary'>
+                            {t('cosplayerLevels.hiddenBadge')}
+                          </Badge>
                         )}
                         {frame.minLevel !== null && (
                           <Badge variant='outline'>Lv.{frame.minLevel}</Badge>
@@ -441,7 +512,7 @@ export function PageCosplayerLevels() {
                       <div className='text-muted-foreground truncate font-mono text-xs'>
                         {frame.code}
                         {frame.imageUrl
-                          ? ' • Custom URL'
+                          ? ` • ${t('cosplayerLevels.customUrlLabel')}`
                           : ` • ${frame.svgPreset || 'none'}`}
                       </div>
                     </div>
@@ -452,8 +523,8 @@ export function PageCosplayerLevels() {
                         size='icon'
                         variant='ghost'
                         onClick={() => downloadFrameSvg(frame.svgPreset!)}
-                        title='Tải file .svg'
-                        aria-label='Tải file .svg'
+                        title={t('cosplayerLevels.downloadSvgTitle')}
+                        aria-label={t('cosplayerLevels.downloadSvgTitle')}
                       >
                         <Download className='h-4 w-4' />
                       </Button>
@@ -462,7 +533,7 @@ export function PageCosplayerLevels() {
                       size='icon'
                       variant='ghost'
                       onClick={() => openEditFrame(frame)}
-                      aria-label='Sửa khung'
+                      aria-label={t('cosplayerLevels.editFrameAria')}
                     >
                       <Edit2 className='h-4 w-4' />
                     </Button>
@@ -472,7 +543,7 @@ export function PageCosplayerLevels() {
                       className='text-destructive'
                       disabled={deleteFrameMutation.isPending}
                       onClick={() => deleteFrameMutation.mutate(frame.id)}
-                      aria-label='Xóa khung'
+                      aria-label={t('cosplayerLevels.deleteFrameAria')}
                     >
                       <Trash2 className='h-4 w-4' />
                     </Button>
@@ -484,141 +555,202 @@ export function PageCosplayerLevels() {
         </Card>
       </Main>
 
-      {/* Create / Edit Frame Dialog */}
+      {/* Create / Edit Frame Dialog with React Hook Form + Zod */}
       <Dialog open={frameDialogOpen} onOpenChange={setFrameDialogOpen}>
         <DialogContent className='sm:max-w-[460px]'>
           <DialogHeader>
             <DialogTitle>
-              {editingFrame ? 'Sửa Khung Avatar' : 'Thêm Khung Avatar mới'}
+              {editingFrame
+                ? t('cosplayerLevels.dialogEditTitle')
+                : t('cosplayerLevels.dialogCreateTitle')}
             </DialogTitle>
             <DialogDescription>
-              Sau khi tạo khung, bạn có thể gắn khung vào bất kỳ Level nào ở
-              bảng phía trên.
+              {t('cosplayerLevels.dialogDesc')}
             </DialogDescription>
           </DialogHeader>
-          <div className='space-y-4 py-2'>
-            <div className='flex justify-center py-1'>
-              <AdminFramePreview
-                svgPreset={
-                  frameForm.svgPreset !== 'none' ? frameForm.svgPreset : null
-                }
-                imageUrl={frameForm.imageUrl.trim() || null}
-                size={76}
-              />
-            </div>
-            <div className='space-y-1.5'>
-              <Label htmlFor='frame-code'>Mã khung (Code)</Label>
-              <Input
-                id='frame-code'
-                disabled={Boolean(editingFrame)}
-                placeholder='vd: lv11_galaxy'
-                value={frameForm.code}
-                onChange={(e) =>
-                  setFrameForm((p) => ({ ...p, code: e.target.value }))
-                }
-              />
-            </div>
-            <div className='space-y-1.5'>
-              <Label htmlFor='frame-name'>Tên hiển thị</Label>
-              <Input
-                id='frame-name'
-                placeholder='vd: Hào Quang Thiên Hà'
-                value={frameForm.name}
-                onChange={(e) =>
-                  setFrameForm((p) => ({ ...p, name: e.target.value }))
-                }
-              />
-            </div>
-            <div className='space-y-1.5'>
-              <Label>SVG Preset có sẵn</Label>
-              <Select
-                value={frameForm.svgPreset}
-                onValueChange={(val) =>
-                  setFrameForm((p) => ({ ...p, svgPreset: val }))
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='none'>Không dùng Preset</SelectItem>
-                  {SVG_PRESETS.map((preset) => (
-                    <SelectItem key={preset} value={preset}>
-                      {preset}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className='space-y-1.5'>
-              <Label htmlFor='frame-image-url'>
-                Hoặc Image URL (PNG/WebP/SVG trong suốt)
-              </Label>
-              <Input
-                id='frame-image-url'
-                placeholder='https://...'
-                value={frameForm.imageUrl}
-                onChange={(e) =>
-                  setFrameForm((p) => ({ ...p, imageUrl: e.target.value }))
-                }
-              />
-            </div>
-            <div className='grid grid-cols-2 gap-3'>
-              <div className='space-y-1.5'>
-                <Label htmlFor='frame-scale'>Scale Ratio</Label>
-                <Input
-                  id='frame-scale'
-                  type='number'
-                  step='0.02'
-                  min='1'
-                  max='2'
-                  value={frameForm.scaleRatio}
-                  onChange={(e) =>
-                    setFrameForm((p) => ({ ...p, scaleRatio: e.target.value }))
+          <Form {...frameForm}>
+            <form
+              onSubmit={frameForm.handleSubmit(onSubmitFrame)}
+              className='space-y-4 py-2'
+            >
+              <div className='flex justify-center py-1'>
+                <AdminFramePreview
+                  svgPreset={
+                    watchedSvgPreset !== 'none' ? watchedSvgPreset : null
                   }
+                  imageUrl={watchedImageUrl.trim() || null}
+                  size={76}
                 />
               </div>
-              <div className='space-y-1.5'>
-                <Label htmlFor='frame-sort'>Thứ tự</Label>
-                <Input
-                  id='frame-sort'
-                  type='number'
-                  value={frameForm.sortOrder}
-                  onChange={(e) =>
-                    setFrameForm((p) => ({ ...p, sortOrder: e.target.value }))
-                  }
+
+              <FormField
+                control={frameForm.control}
+                name='code'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('cosplayerLevels.fieldCode')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        disabled={Boolean(editingFrame)}
+                        placeholder={t('cosplayerLevels.fieldCodePlaceholder')}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={frameForm.control}
+                name='name'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('cosplayerLevels.fieldName')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder={t('cosplayerLevels.fieldNamePlaceholder')}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={frameForm.control}
+                name='svgPreset'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('cosplayerLevels.fieldSvgPreset')}</FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value='none'>
+                          {t('cosplayerLevels.noPresetOption')}
+                        </SelectItem>
+                        {SVG_PRESETS.map((preset) => (
+                          <SelectItem key={preset} value={preset}>
+                            {preset}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={frameForm.control}
+                name='imageUrl'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('cosplayerLevels.fieldImageUrl')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder={t(
+                          'cosplayerLevels.fieldImageUrlPlaceholder'
+                        )}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className='grid grid-cols-2 gap-3'>
+                <FormField
+                  control={frameForm.control}
+                  name='scaleRatio'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {t('cosplayerLevels.fieldScaleRatio')}
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type='number'
+                          step='0.02'
+                          min='1'
+                          max='2'
+                          value={field.value}
+                          onChange={(e) =>
+                            field.onChange(Number(e.target.value) || 1.3)
+                          }
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={frameForm.control}
+                  name='sortOrder'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {t('cosplayerLevels.fieldSortOrder')}
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type='number'
+                          value={field.value}
+                          onChange={(e) =>
+                            field.onChange(
+                              Math.trunc(Number(e.target.value) || 0)
+                            )
+                          }
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
               </div>
-            </div>
-            <div className='flex items-center justify-between pt-1'>
-              <Label htmlFor='frame-active'>Đang kích hoạt</Label>
-              <Switch
-                id='frame-active'
-                checked={frameForm.isActive}
-                onCheckedChange={(checked) =>
-                  setFrameForm((p) => ({ ...p, isActive: checked }))
-                }
+
+              <FormField
+                control={frameForm.control}
+                name='isActive'
+                render={({ field }) => (
+                  <FormItem className='flex items-center justify-between space-y-0 pt-1'>
+                    <FormLabel>{t('cosplayerLevels.fieldIsActive')}</FormLabel>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
               />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              type='button'
-              variant='outline'
-              onClick={() => setFrameDialogOpen(false)}
-            >
-              Hủy
-            </Button>
-            <Button
-              type='button'
-              disabled={
-                createFrameMutation.isPending || updateFrameMutation.isPending
-              }
-              onClick={handleSaveFrame}
-            >
-              Lưu khung
-            </Button>
-          </DialogFooter>
+
+              <DialogFooter>
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={() => setFrameDialogOpen(false)}
+                >
+                  {t('common.cancel', 'Cancel')}
+                </Button>
+                <Button
+                  type='submit'
+                  disabled={
+                    createFrameMutation.isPending ||
+                    updateFrameMutation.isPending
+                  }
+                >
+                  {t('cosplayerLevels.saveFrameBtn')}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
         </DialogContent>
       </Dialog>
     </>

@@ -242,6 +242,9 @@ export interface AvatarFrameInfoDto {
   svgPreset?: string | null;
   imageUrl?: string | null;
   unlocked: boolean;
+  granted?: boolean;
+  grantSource?: string | null;
+  expiresAt?: string | null;
   equipped: boolean;
 }
 

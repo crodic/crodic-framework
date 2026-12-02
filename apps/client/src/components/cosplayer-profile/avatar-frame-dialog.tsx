@@ -197,9 +197,11 @@ export function AvatarFrameDialog({
                             : frame.name || frame.code}
                         </div>
                         <div className="text-muted-foreground text-[11px]">
-                          {t("unlockAtLevel", {
-                            level: String(frame.minLevel ?? 1),
-                          })}
+                          {frame.granted && frame.minLevel === null
+                            ? t("specialUnlock")
+                            : t("unlockAtLevel", {
+                                level: String(frame.minLevel ?? 1),
+                              })}
                         </div>
                       </div>
 

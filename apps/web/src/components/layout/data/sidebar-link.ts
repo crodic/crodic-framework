@@ -188,7 +188,7 @@ export const sidebarLink: SidebarData = {
           permission: 'RANKING',
         },
         {
-          title: 'Level & Khung Avatar',
+          title: 'navigation.kosume.cosplayerLevels',
           url: '/cosplayer-levels',
           icon: Crown,
           permission: 'USER',
