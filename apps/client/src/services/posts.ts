@@ -31,10 +31,9 @@ export interface PostAuthorSummaryDto {
   avatarUrl?: string | null;
   isVerified: boolean;
   level?: number;
-  equippedFrameCode?: string | null;
+  equippedFrameId?: string | null;
   equippedFrameImageUrl?: string | null;
-  equippedFrameSvgPreset?: string | null;
-  equippedFrameSvgCode?: string | null;
+  equippedFrameScaleRatio?: number | null;
   role?: string;
 }
 

@@ -38,10 +38,9 @@ export interface CosplayerSummaryResDto {
   rankingScore: number;
   level?: number;
   exp?: number;
-  equippedFrameCode?: string | null;
+  equippedFrameId?: string | null;
   equippedFrameImageUrl?: string | null;
-  equippedFrameSvgPreset?: string | null;
-  equippedFrameSvgCode?: string | null;
+  equippedFrameScaleRatio?: number | null;
   specialties: string[];
   createdAt: string;
 }
@@ -238,14 +237,13 @@ export const deleteMyCharacter = async (id: string): Promise<void> => {
 };
 
 export interface AvatarFrameInfoDto {
-  id?: string;
-  code: string;
+  id: string;
+  name: string;
+  imageUrl: string;
+  scaleRatio: number;
+  isActive: boolean;
+  sortOrder: number;
   minLevel: number | null;
-  name?: string;
-  nameKey?: string | null;
-  svgPreset?: string | null;
-  svgCode?: string | null;
-  imageUrl?: string | null;
   unlocked: boolean;
   granted?: boolean;
   grantSource?: string | null;
@@ -259,7 +257,6 @@ export interface CosplayerLevelTierDto {
   title?: string;
   titleKey?: string | null;
   frameId?: string | null;
-  frameCode?: string | null;
 }
 
 export interface CosplayerLevelSummaryResDto {
@@ -271,7 +268,7 @@ export interface CosplayerLevelSummaryResDto {
   currentLevelExp: number;
   nextLevelExp: number | null;
   progressPercent: number;
-  equippedFrameCode: string | null;
+  equippedFrameId: string | null;
   tiers?: CosplayerLevelTierDto[];
   frames: AvatarFrameInfoDto[];
 }
@@ -295,11 +292,11 @@ export const getMyCosplayerLevel =
   };
 
 export const equipMyAvatarFrame = async (
-  frameCode: string | null
+  frameId: string | null
 ): Promise<CosplayerLevelSummaryResDto> => {
   const { data } = await http.put<CosplayerLevelSummaryResDto>(
     "/api/v1/cosplayer/me/frame",
-    { frameCode }
+    { frameId }
   );
   return data;
 };

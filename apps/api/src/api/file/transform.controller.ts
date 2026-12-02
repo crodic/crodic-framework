@@ -25,6 +25,7 @@ export class TransformController {
     'image/webp',
     'image/gif',
     'image/avif',
+    'image/svg+xml',
     'application/pdf',
   ]);
 

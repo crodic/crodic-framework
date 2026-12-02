@@ -6,18 +6,12 @@ export interface AdminLevelConfigItem {
   title: string
   titleKey?: string | null
   frameId?: string | null
-  frameCode?: string | null
 }
 
 export interface AdminAvatarFrameItem {
   id: string
-  code: string
   name: string
-  nameKey?: string | null
-  svgPreset?: string | null
-  svgCode?: string | null
-  imageUrl?: string | null
-  isAnimated: boolean
+  imageUrl: string
   scaleRatio: number
   isActive: boolean
   sortOrder: number
@@ -49,12 +43,8 @@ export async function apiUpdateCosplayerLevelConfig(payload: {
 }
 
 export async function apiCreateAvatarFrame(payload: {
-  code: string
   name: string
-  svgPreset?: string | null
-  svgCode?: string | null
-  imageUrl?: string | null
-  isAnimated?: boolean
+  imageUrl: string
   scaleRatio?: number
   isActive?: boolean
   sortOrder?: number
@@ -70,10 +60,7 @@ export async function apiUpdateAvatarFrame(
   id: string,
   payload: Partial<{
     name: string
-    svgPreset: string | null
-    svgCode: string | null
-    imageUrl: string | null
-    isAnimated: boolean
+    imageUrl: string
     scaleRatio: number
     isActive: boolean
     sortOrder: number
@@ -93,8 +80,7 @@ export async function apiDeleteAvatarFrame(id: string): Promise<void> {
 export interface UserGrantedAvatarFrame {
   id: string
   userId: string
-  frameId?: string | null
-  frameCode: string
+  frameId: string
   source: string
   sourceRefId?: string | null
   note?: string | null
@@ -114,8 +100,7 @@ export async function apiGetUserGrantedFrames(
 export async function apiGrantFrameToUser(
   userId: string,
   payload: {
-    frameId?: string
-    frameCode?: string
+    frameId: string
     source?: string
     sourceRefId?: string | null
     note?: string | null
@@ -131,9 +116,7 @@ export async function apiGrantFrameToUser(
 
 export async function apiRevokeFrameFromUser(
   userId: string,
-  frameCode: string
+  frameId: string
 ): Promise<void> {
-  await http.delete(
-    `/admin/cosplayer-levels/users/${userId}/frames/${frameCode}`
-  )
+  await http.delete(`/admin/cosplayer-levels/users/${userId}/frames/${frameId}`)
 }

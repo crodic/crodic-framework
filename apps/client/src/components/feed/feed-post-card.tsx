@@ -266,12 +266,8 @@ export function FeedPostCard({ post }: FeedPostCardProps) {
               <CosplayerAvatar
                 src={post.author.avatarUrl}
                 alt={post.author.displayName}
-                frameCode={
-                  post.author.equippedFrameSvgPreset ||
-                  post.author.equippedFrameCode
-                }
                 frameImageUrl={post.author.equippedFrameImageUrl}
-                frameSvgCode={post.author.equippedFrameSvgCode}
+                frameScaleRatio={post.author.equippedFrameScaleRatio}
                 level={post.author.level}
                 size="md"
               />

@@ -107,17 +107,17 @@ export class CosplayerAdminLevelController {
     return this.levelService.grantFrameToUser(userId, dto);
   }
 
-  @Delete('users/:userId/frames/:frameCode')
+  @Delete('users/:userId/frames/:frameId')
   @ApiAuth({ summary: 'Revoke a granted avatar frame from a user' })
   @ApiParam({ name: 'userId', type: 'String' })
-  @ApiParam({ name: 'frameCode', type: 'String' })
+  @ApiParam({ name: 'frameId', type: 'String' })
   @CheckPolicies((ability: AppAbility) =>
     ability.can(AppActions.Update, AppSubjects.User),
   )
   revokeFrameFromUser(
     @Param('userId') userId: AutoIncrementID,
-    @Param('frameCode') frameCode: string,
+    @Param('frameId') frameId: AutoIncrementID,
   ) {
-    return this.levelService.revokeFrameFromUser(userId, frameCode);
+    return this.levelService.revokeFrameFromUser(userId, frameId);
   }
 }

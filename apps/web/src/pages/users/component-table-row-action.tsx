@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Crown,
   Edit2Icon,
+  Loader2,
   RotateCcw,
   Trash2,
   Trash2Icon,
@@ -91,6 +92,7 @@ export default function ComponentTableRowActions({
   const [isShowLevelDialog, setIsShowLevelDialog] = useState(false)
   const [isShowGrantFrameDialog, setIsShowGrantFrameDialog] = useState(false)
   const [isShowRestoreDialog, setIsShowRestoreDialog] = useState(false)
+  const [revokingFrameId, setRevokingFrameId] = useState<string | null>(null)
 
   const adjustLevelForm = useForm<AdjustLevelFormValues>({
     resolver: zodResolver(adjustLevelFormSchema),
@@ -105,7 +107,7 @@ export default function ComponentTableRowActions({
   const grantFrameForm = useForm<GrantUserFrameFormValues>({
     resolver: zodResolver(grantUserFrameFormSchema),
     defaultValues: {
-      frameCode: '',
+      frameId: '',
       source: 'event',
       note: '',
     },
@@ -114,17 +116,18 @@ export default function ComponentTableRowActions({
   const levelMode = adjustLevelForm.watch('mode')
   const watchedSetLevel = adjustLevelForm.watch('setLevel')
 
-  const { data: levelConfigData } = useQuery({
+  const { data: levelConfigData, isLoading: isLoadingLevelConfig } = useQuery({
     queryKey: ['admin-cosplayer-level-config'],
     queryFn: apiGetCosplayerLevelConfig,
-    enabled: isShowGrantFrameDialog,
+    enabled: isShowLevelDialog || isShowGrantFrameDialog,
   })
 
-  const { data: grantedFrames = [] } = useQuery({
-    queryKey: ['admin-user-granted-frames', row.original.id],
-    queryFn: () => apiGetUserGrantedFrames(row.original.id),
-    enabled: isShowGrantFrameDialog,
-  })
+  const { data: grantedFrames = [], isLoading: isLoadingGrantedFrames } =
+    useQuery({
+      queryKey: ['admin-user-granted-frames', row.original.id],
+      queryFn: () => apiGetUserGrantedFrames(row.original.id),
+      enabled: isShowGrantFrameDialog,
+    })
 
   const grantFrameMutation = useMutation({
     mutationFn: (payload: Parameters<typeof apiGrantFrameToUser>[1]) =>
@@ -133,19 +136,21 @@ export default function ComponentTableRowActions({
       queryClient.invalidateQueries({
         queryKey: ['admin-user-granted-frames', row.original.id],
       })
-      grantFrameForm.reset({ frameCode: '', source: 'event', note: '' })
+      grantFrameForm.reset({ frameId: '', source: 'event', note: '' })
       toast.success(t('users.messages.frameGranted'))
     },
     onError: restApiErrorHandler,
   })
 
   const revokeFrameMutation = useMutation({
-    mutationFn: (frameCode: string) =>
-      apiRevokeFrameFromUser(row.original.id, frameCode),
+    mutationFn: (frameId: string) =>
+      apiRevokeFrameFromUser(row.original.id, frameId),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ['admin-user-granted-frames', row.original.id],
       })
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      setRevokingFrameId(null)
       toast.success(t('users.messages.frameRevoked'))
     },
     onError: restApiErrorHandler,
@@ -465,81 +470,86 @@ export default function ComponentTableRowActions({
                   <FormField
                     control={adjustLevelForm.control}
                     name='setLevel'
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>
-                          {t('users.levelDialog.targetLevel')}
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            type='number'
-                            min={1}
-                            max={50}
-                            value={field.value}
-                            onChange={(e) =>
-                              field.onChange(
-                                Math.min(
-                                  50,
-                                  Math.max(
-                                    1,
-                                    Math.floor(Number(e.target.value) || 1)
+                    render={({ field }) => {
+                      const maxLvl = levelConfigData?.maxLevel ?? 50
+                      return (
+                        <FormItem>
+                          <FormLabel>
+                            {t('users.levelDialog.targetLevel')}
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              type='number'
+                              min={1}
+                              max={maxLvl}
+                              className='tabular-nums'
+                              value={field.value}
+                              onChange={(e) =>
+                                field.onChange(
+                                  Math.min(
+                                    maxLvl,
+                                    Math.max(
+                                      1,
+                                      Math.floor(Number(e.target.value) || 1)
+                                    )
                                   )
                                 )
-                              )
-                            }
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                              }
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )
+                    }}
                   />
                 )}
 
                 <div className='space-y-1.5'>
                   <Label>{t('users.levelDialog.milestones')}</Label>
-                  <div className='grid grid-cols-5 gap-1.5 text-center text-[11px]'>
-                    {[
-                      { level: 1, minExp: 0 },
-                      { level: 2, minExp: 100 },
-                      { level: 3, minExp: 300 },
-                      { level: 4, minExp: 650 },
-                      { level: 5, minExp: 1200 },
-                      { level: 6, minExp: 2000 },
-                      { level: 7, minExp: 3200 },
-                      { level: 8, minExp: 5000 },
-                      { level: 9, minExp: 7500 },
-                      { level: 10, minExp: 11000 },
-                    ].map((tier) => {
-                      const isCurrent =
-                        (row.original.cosplayerProfile?.level ?? 1) ===
-                        tier.level
-                      const isSelected =
-                        levelMode === 'setLevel' &&
-                        watchedSetLevel === tier.level
-                      return (
-                        <button
-                          key={tier.level}
-                          type='button'
-                          onClick={() => {
-                            adjustLevelForm.setValue('mode', 'setLevel')
-                            adjustLevelForm.setValue('setLevel', tier.level)
-                          }}
-                          className={`rounded-md border px-1.5 py-1 transition-colors ${
-                            isSelected
-                              ? 'border-violet-500 bg-violet-500/15 font-bold text-violet-600 dark:text-violet-300'
-                              : isCurrent
-                                ? 'border-primary/50 bg-primary/10 font-semibold'
-                                : 'border-border hover:bg-muted'
-                          }`}
-                        >
-                          <div>Lv.{tier.level}</div>
-                          <div className='text-muted-foreground text-[10px]'>
-                            {tier.minExp.toLocaleString()}
-                          </div>
-                        </button>
-                      )
-                    })}
-                  </div>
+                  {isLoadingLevelConfig ? (
+                    <div className='text-muted-foreground flex items-center gap-2 py-3 text-xs'>
+                      <Loader2
+                        className='size-3.5 animate-spin'
+                        aria-hidden='true'
+                      />
+                      <span>{t('common.loading', 'Loading...')}</span>
+                    </div>
+                  ) : (
+                    <div className='max-h-44 overflow-y-auto pr-0.5'>
+                      <div className='grid grid-cols-5 gap-1.5 text-center text-[11px] tabular-nums'>
+                        {(levelConfigData?.levels ?? []).map((tier) => {
+                          const isCurrent =
+                            (row.original.cosplayerProfile?.level ?? 1) ===
+                            tier.level
+                          const isSelected =
+                            levelMode === 'setLevel' &&
+                            watchedSetLevel === tier.level
+                          return (
+                            <button
+                              key={tier.level}
+                              type='button'
+                              onClick={() => {
+                                adjustLevelForm.setValue('mode', 'setLevel')
+                                adjustLevelForm.setValue('setLevel', tier.level)
+                              }}
+                              className={`rounded-md border px-1.5 py-1 transition-colors ${
+                                isSelected
+                                  ? 'border-primary bg-primary/15 text-primary font-bold'
+                                  : isCurrent
+                                    ? 'border-primary/50 bg-primary/10 font-semibold'
+                                    : 'border-border hover:bg-muted'
+                              }`}
+                            >
+                              <div>Lv.{tier.level}</div>
+                              <div className='text-muted-foreground text-[10px]'>
+                                {tier.minExp.toLocaleString()}
+                              </div>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <FormField
@@ -571,6 +581,12 @@ export default function ComponentTableRowActions({
                     type='submit'
                     disabled={adjustLevelMutation.isPending}
                   >
+                    {adjustLevelMutation.isPending && (
+                      <Loader2
+                        className='mr-1.5 size-4 animate-spin'
+                        aria-hidden='true'
+                      />
+                    )}
                     {t('common.save', 'Save')}
                   </Button>
                 </DialogFooter>
@@ -578,6 +594,19 @@ export default function ComponentTableRowActions({
             </Form>
           </DialogContent>
         </Dialog>
+      )}
+      {revokingFrameId && (
+        <DeleteAlertDialog
+          open={Boolean(revokingFrameId)}
+          onOpenChange={(open) => {
+            if (!open) setRevokingFrameId(null)
+          }}
+          handleDelete={() => revokeFrameMutation.mutate(revokingFrameId)}
+          isLoading={revokeFrameMutation.isPending}
+          title='users.grantFrameDialog.revokeConfirmTitle'
+          description='users.grantFrameDialog.revokeConfirmDesc'
+          confirmText='users.grantFrameDialog.revoke'
+        />
       )}
       {isShowGrantFrameDialog && row.original.cosplayerProfile && (
         <Dialog
@@ -596,12 +625,8 @@ export default function ComponentTableRowActions({
             <Form {...grantFrameForm}>
               <form
                 onSubmit={grantFrameForm.handleSubmit((values) => {
-                  const selected = (levelConfigData?.frames ?? []).find(
-                    (f) => f.code === values.frameCode
-                  )
                   grantFrameMutation.mutate({
-                    frameId: selected?.id,
-                    frameCode: values.frameCode,
+                    frameId: values.frameId,
                     source: values.source,
                     note: values.note?.trim() || null,
                   })
@@ -610,7 +635,7 @@ export default function ComponentTableRowActions({
               >
                 <FormField
                   control={grantFrameForm.control}
-                  name='frameCode'
+                  name='frameId'
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
@@ -630,11 +655,16 @@ export default function ComponentTableRowActions({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {(levelConfigData?.frames ?? []).map((f) => (
-                            <SelectItem key={f.code} value={f.code}>
-                              {f.name} ({f.code})
-                            </SelectItem>
-                          ))}
+                          {(levelConfigData?.frames ?? [])
+                            .filter((f) => f.isActive)
+                            .map((f) => (
+                              <SelectItem key={f.id} value={f.id}>
+                                {f.name}
+                                {f.minLevel !== null
+                                  ? ` (Lv.${f.minLevel})`
+                                  : ''}
+                              </SelectItem>
+                            ))}
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -703,12 +733,26 @@ export default function ComponentTableRowActions({
                   className='w-full'
                   disabled={grantFrameMutation.isPending}
                 >
+                  {grantFrameMutation.isPending && (
+                    <Loader2
+                      className='mr-1.5 size-4 animate-spin'
+                      aria-hidden='true'
+                    />
+                  )}
                   {t('users.grantFrameDialog.grantBtn')}
                 </Button>
 
                 <div className='space-y-2 border-t pt-3'>
                   <Label>{t('users.grantFrameDialog.grantedList')}</Label>
-                  {grantedFrames.length === 0 ? (
+                  {isLoadingGrantedFrames ? (
+                    <div className='text-muted-foreground flex items-center gap-2 py-2 text-xs'>
+                      <Loader2
+                        className='size-3.5 animate-spin'
+                        aria-hidden='true'
+                      />
+                      <span>{t('common.loading', 'Loading...')}</span>
+                    </div>
+                  ) : grantedFrames.length === 0 ? (
                     <p className='text-muted-foreground text-xs'>
                       {t('users.grantFrameDialog.noGranted')}
                     </p>
@@ -716,22 +760,22 @@ export default function ComponentTableRowActions({
                     <div className='max-h-48 space-y-2 overflow-y-auto'>
                       {grantedFrames.map((item) => {
                         const frameMeta = (levelConfigData?.frames ?? []).find(
-                          (f) => f.code === item.frameCode
+                          (f) => f.id === String(item.frameId)
                         )
                         return (
                           <div
                             key={item.id}
                             className='flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs'
                           >
-                            <div className='flex min-w-0 items-center gap-2'>
+                            <div className='flex min-w-0 items-center gap-2.5'>
                               <AdminFramePreview
-                                svgPreset={frameMeta?.svgPreset}
                                 imageUrl={frameMeta?.imageUrl}
-                                size={32}
+                                scaleRatio={frameMeta?.scaleRatio}
+                                size={36}
                               />
                               <div className='min-w-0'>
                                 <div className='truncate font-semibold'>
-                                  {frameMeta?.name || item.frameCode}
+                                  {frameMeta?.name || `#${item.frameId}`}
                                 </div>
                                 <div className='text-muted-foreground truncate'>
                                   {item.source}
@@ -743,14 +787,14 @@ export default function ComponentTableRowActions({
                               type='button'
                               size='icon'
                               variant='ghost'
-                              className='text-destructive h-7 w-7 shrink-0'
+                              className='text-destructive hover:text-destructive size-7 shrink-0'
                               disabled={revokeFrameMutation.isPending}
                               onClick={() =>
-                                revokeFrameMutation.mutate(item.frameCode)
+                                setRevokingFrameId(String(item.frameId))
                               }
                               aria-label={t('users.grantFrameDialog.revoke')}
                             >
-                              <Trash2 className='h-3.5 w-3.5' />
+                              <Trash2 className='size-3.5' aria-hidden='true' />
                             </Button>
                           </div>
                         )
@@ -824,9 +868,7 @@ export default function ComponentTableRowActions({
             label={
               <>{t('users.actions.adjustLevel', 'Điều chỉnh Level / EXP')}</>
             }
-            icon={
-              <Crown className='size-4 text-violet-500' aria-hidden='true' />
-            }
+            icon={<Crown className='text-primary size-4' aria-hidden='true' />}
             onSelect={() => {
               adjustLevelForm.setValue(
                 'setLevel',
@@ -837,7 +879,7 @@ export default function ComponentTableRowActions({
           />
           <TableRowAction
             label={<>{t('users.actions.grantFrames')}</>}
-            icon={<Award className='size-4 text-pink-500' aria-hidden='true' />}
+            icon={<Award className='text-primary size-4' aria-hidden='true' />}
             onSelect={() => setIsShowGrantFrameDialog(true)}
           />
         </>

@@ -339,11 +339,8 @@ export function ProfileHero({
               <CosplayerAvatar
                 src={profile.avatarUrl}
                 alt={profile.displayName}
-                frameCode={
-                  profile.equippedFrameSvgPreset || profile.equippedFrameCode
-                }
                 frameImageUrl={profile.equippedFrameImageUrl}
-                frameSvgCode={profile.equippedFrameSvgCode}
+                frameScaleRatio={profile.equippedFrameScaleRatio}
                 level={profile.level ?? 1}
                 size="2xl"
                 showLevelPill
@@ -355,7 +352,7 @@ export function ProfileHero({
                   type="button"
                   disabled={isUploadingAvatar}
                   onClick={() => avatarFileRef.current?.click()}
-                  className={`absolute inset-0 z-10 flex cursor-pointer items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs transition-opacity hover:bg-black/85 ${
+                  className={`absolute inset-0 z-20 flex cursor-pointer items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs transition-opacity hover:bg-black/85 ${
                     isUploadingAvatar
                       ? "opacity-100"
                       : "opacity-0 group-hover/avatar:opacity-100"
@@ -563,7 +560,7 @@ export function ProfileHero({
                   type="button"
                   variant="outline"
                   onClick={() => setIsFrameDialogOpen(true)}
-                  className="h-10 min-w-0 gap-1.5 rounded-xl border-violet-500/40 px-2.5 text-xs font-semibold text-violet-600 hover:bg-violet-500/10 sm:px-3.5 sm:text-sm dark:text-violet-300"
+                  className="border-primary/40 text-primary hover:bg-primary/10 h-10 min-w-0 gap-1.5 rounded-xl px-2.5 text-xs font-semibold sm:px-3.5 sm:text-sm"
                 >
                   <Crown className="size-4 shrink-0" />
                   <span className="truncate">{tLevel("openFramesButton")}</span>
@@ -755,12 +752,12 @@ export function ProfileHero({
           displayName={profile.displayName}
           onFrameUpdated={(summary) => {
             const activeFrame = summary.frames.find(
-              (f) => f.code === summary.equippedFrameCode
+              (f) => f.id === summary.equippedFrameId
             );
             onProfileUpdate?.({
-              equippedFrameCode: summary.equippedFrameCode,
+              equippedFrameId: summary.equippedFrameId,
               equippedFrameImageUrl: activeFrame?.imageUrl ?? null,
-              equippedFrameSvgPreset: activeFrame?.svgPreset ?? null,
+              equippedFrameScaleRatio: activeFrame?.scaleRatio ?? null,
               level: summary.level,
               exp: summary.exp,
             });

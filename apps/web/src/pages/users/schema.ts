@@ -41,7 +41,10 @@ export const userCosplayerSummarySchema = z.object({
   rankingScore: z.number(),
   level: z.coerce.number().default(1),
   exp: z.coerce.number().default(0),
-  equippedFrameCode: z.string().nullish(),
+  equippedFrameId: z
+    .union([z.string(), z.number()])
+    .transform(String)
+    .nullish(),
   totalLikesCount: z.coerce.number().default(0),
   albumsCount: z.coerce.number().default(0),
   charactersCount: z.coerce.number().default(0),

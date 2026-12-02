@@ -28,6 +28,7 @@ import {
   FileInterceptor,
 } from '@nestjs/platform-express';
 import { ApiConsumes, ApiParam, ApiTags } from '@nestjs/swagger';
+import { EquipAvatarFrameDto } from '../dto/cosplayer-level-admin.req.dto';
 import {
   CreateCosplayerCharacterReqDto,
   UpdateCosplayerCharacterReqDto,
@@ -74,9 +75,9 @@ export class CosplayerUserController {
   })
   equipMyFrame(
     @CurrentUser('id') userId: AutoIncrementID,
-    @Body('frameCode') frameCode?: string | null,
+    @Body() dto: EquipAvatarFrameDto,
   ) {
-    return this.cosplayerLevelService?.equipFrame(userId, frameCode ?? null);
+    return this.cosplayerLevelService?.equipFrame(userId, dto.frameId ?? null);
   }
 
   @Get('me/exp-logs')

@@ -31,7 +31,7 @@ export class AdjustCosplayerLevelReqDto {
   @NumberFieldOptional({ int: true })
   addExp?: number;
 
-  @NumberFieldOptional({ int: true, min: 1, max: 10 })
+  @NumberFieldOptional({ int: true, min: 1, max: 50 })
   setLevel?: number;
 
   @StringFieldOptional({ maxLength: 240 })

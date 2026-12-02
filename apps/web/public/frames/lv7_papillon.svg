@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
+  <style>
+    .wl { transform-box: view-box; transform-origin: 24px 88px; animation: flapL 2.5s cubic-bezier(0.4,0,0.2,1) infinite; }
+    .wr { transform-box: view-box; transform-origin: 156px 88px; animation: flapR 2.5s cubic-bezier(0.4,0,0.2,1) infinite; }
+    @keyframes flapL { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-7deg); } }
+    @keyframes flapR { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(7deg); } }
+  </style>
+  <circle cx="90" cy="90" r="67" fill="none" stroke="#2D0754" stroke-width="7.6"/>
+  <circle cx="90" cy="90" r="67" fill="none" stroke="#6D28D9" stroke-width="4.4"/>
+  <circle cx="90" cy="90" r="63.5" fill="none" stroke="#FACC15" stroke-width="1.7"/>
+  <g class="wl">
+    <path d="M21 82 C6 64, 10 42, 28 50 C37 54, 32 70, 24 80 Z" fill="#6D28D9" stroke="#2D0754" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M18 64 C16 55, 21 51, 27 55" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M23 94 C11 103, 15 121, 28 115 C34 112, 31 101, 25 95 Z" fill="#F7259B" stroke="#2D0754" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+  <g class="wr">
+    <path d="M159 82 C174 64, 170 42, 152 50 C143 54, 148 70, 156 80 Z" fill="#6D28D9" stroke="#2D0754" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M162 64 C164 55, 159 51, 153 55" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M157 94 C169 103, 165 121, 152 115 C146 112, 149 101, 155 95 Z" fill="#43EEF0" stroke="#2D0754" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+  <polygon points="90,150 96,158.5 90,167 84,158.5" fill="#43EEF0" stroke="#2D0754" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>

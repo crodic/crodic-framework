@@ -768,17 +768,16 @@ export class CosplayerService {
   ): Promise<T[]> {
     if (!this.cosplayerLevelService || items.length === 0) return items;
     const map = await this.cosplayerLevelService.resolveFrameVisualsMap(
-      items.map((i) => i.equippedFrameCode),
+      items.map((i) => i.equippedFrameId),
     );
     return items.map((item) => {
-      if (!item.equippedFrameCode) return item;
-      const vis = map.get(item.equippedFrameCode);
+      if (!item.equippedFrameId) return item;
+      const vis = map.get(item.equippedFrameId);
       if (!vis) return item;
       return {
         ...item,
         equippedFrameImageUrl: vis.imageUrl,
-        equippedFrameSvgPreset: vis.svgPreset,
-        equippedFrameSvgCode: vis.svgCode,
+        equippedFrameScaleRatio: vis.scaleRatio,
       };
     });
   }
@@ -805,7 +804,7 @@ export class CosplayerService {
       rankingScore: Number(p.rankingScore || 0),
       level: Number(p.level || 1),
       exp: Number(p.exp || 0),
-      equippedFrameCode: p.equippedFrameCode ?? null,
+      equippedFrameId: p.equippedFrameId ?? null,
       specialties: p.specialties || [],
       createdAt: p.createdAt,
     };

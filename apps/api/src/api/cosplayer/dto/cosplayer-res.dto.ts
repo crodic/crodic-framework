@@ -112,17 +112,14 @@ export class CosplayerSummaryResDto {
   @ApiProperty({ example: 0 })
   exp!: number;
 
-  @ApiPropertyOptional({ example: 'lv10_sovereign', nullable: true })
-  equippedFrameCode?: string | null;
+  @ApiPropertyOptional({ example: '10', nullable: true })
+  equippedFrameId?: string | null;
 
   @ApiPropertyOptional({ nullable: true })
   equippedFrameImageUrl?: string | null;
 
-  @ApiPropertyOptional({ example: 'lv10_sovereign', nullable: true })
-  equippedFrameSvgPreset?: string | null;
-
-  @ApiPropertyOptional({ nullable: true })
-  equippedFrameSvgCode?: string | null;
+  @ApiPropertyOptional({ example: 1.45, nullable: true })
+  equippedFrameScaleRatio?: number | null;
 
   @ApiProperty({
     type: [String],

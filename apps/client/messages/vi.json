@@ -2000,6 +2000,7 @@
     "dialogDescription": "Tích lũy EXP bằng cách đăng album chất lượng, nhận lượt thích xác thực, tăng người theo dõi và lên nổi bật.",
     "loading": "Đang tải tiến độ cấp độ...",
     "loadError": "Không thể tải thông tin cấp độ.",
+    "retry": "Thử lại",
     "levelLabel": "Cấp {level}",
     "maxLevel": "Cấp tối đa",
     "framesTitle": "Bộ sưu tập Khung Avatar",
@@ -2013,7 +2014,7 @@
     "equipSuccess": "Đã cập nhật khung avatar!",
     "unequipSuccess": "Đã gỡ khung avatar.",
     "equipError": "Không thể cập nhật khung avatar.",
-    "milestonesTitle": "Mốc Level & EXP (Lv.1 – Lv.10)",
+    "milestonesTitle": "Mốc Level & EXP",
     "howToEarnTitle": "Cách tích lũy EXP",
     "earnRules": {
       "postPublish": "Đăng album (≥3 ảnh hoặc video): +40 EXP (tối đa 2 bài/ngày)",
@@ -2021,30 +2022,6 @@
       "followerGain": "Người theo dõi xác thực: +10 EXP",
       "verified": "Xác minh Cosplayer: +200 EXP (1 lần)",
       "featured": "Tác phẩm nổi bật: +150 EXP"
-    },
-    "titles": {
-      "novice": "Tân Binh",
-      "apprentice": "Học Việc",
-      "risingStar": "Ngôi Sao Mới",
-      "artisan": "Nghệ Nhân",
-      "prismWeaver": "Dệt Ánh Sáng",
-      "luminary": "Tỏa Sáng",
-      "papillonAce": "Cánh Bướm Tinh Anh",
-      "grandmaster": "Đại Sư",
-      "mythicIcon": "Biểu Tượng Huyền Thoại",
-      "celestialSovereign": "Nữ Hoàng Kosume"
-    },
-    "frames": {
-      "lv1Spark": "Vòng Sao Khởi Đầu",
-      "lv2Rose": "Nơ Hồng Kosume",
-      "lv3Violet": "Huy Hiệu Tím Hoàng Gia",
-      "lv4Crystal": "Mầm Pha Lê",
-      "lv5Prism": "Lăng Kính Cyan",
-      "lv6Chrysalis": "Kén Bướm Ánh Kim",
-      "lv7Papillon": "Đôi Cánh Papillon",
-      "lv8Celestial": "Bướm Thiên Hà",
-      "lv9Seraph": "Nữ Bá Tước Bướm",
-      "lv10Sovereign": "Vương Miện Kosume"
     }
   }
 }

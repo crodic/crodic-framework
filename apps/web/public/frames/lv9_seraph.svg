@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
+  <style>
+    .orb { transform-box: view-box; transform-origin: 90px 90px; animation: spin 18s linear infinite; }
+    .wl { transform-box: view-box; transform-origin: 24px 88px; animation: flapL 2.3s cubic-bezier(0.4,0,0.2,1) infinite; }
+    .wr { transform-box: view-box; transform-origin: 156px 88px; animation: flapR 2.3s cubic-bezier(0.4,0,0.2,1) infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes flapL { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-7deg); } }
+    @keyframes flapR { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(7deg); } }
+  </style>
+  <circle class="orb" cx="90" cy="90" r="74" fill="none" stroke="#A855F7" stroke-width="1.2" stroke-dasharray="7 5"/>
+  <circle cx="90" cy="90" r="67" fill="none" stroke="#2D0754" stroke-width="8"/>
+  <circle cx="90" cy="90" r="67" fill="none" stroke="#5B21B6" stroke-width="4.6"/>
+  <circle cx="90" cy="90" r="63.5" fill="none" stroke="#FACC15" stroke-width="1.9"/>
+  <g class="wl">
+    <path d="M21 80 C4 58, 9 33, 30 43 C41 48, 35 67, 24 78 Z" fill="#6D28D9" stroke="#2D0754" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M17 60 C16 49, 23 44, 30 49" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M23 94 C9 105, 13 127, 30 120 C38 117, 34 103, 25 95 Z" fill="#F7259B" stroke="#2D0754" stroke-width="1.9" stroke-linejoin="round"/>
+  </g>
+  <g class="wr">
+    <path d="M159 80 C176 58, 171 33, 150 43 C139 48, 145 67, 156 78 Z" fill="#6D28D9" stroke="#2D0754" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M163 60 C164 49, 157 44, 150 49" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M157 94 C171 105, 167 127, 150 120 C142 117, 146 103, 155 95 Z" fill="#43EEF0" stroke="#2D0754" stroke-width="1.9" stroke-linejoin="round"/>
+  </g>
+  <path d="M76 23 L82 11 L90 18 L98 11 L104 23 Z" fill="#FACC15" stroke="#2D0754" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M88 156 L72 149 C67 147, 66 156, 72 160 L85 162 Z" fill="#6D28D9" stroke="#2D0754" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M92 156 L108 149 C113 147, 114 156, 108 160 L95 162 Z" fill="#6D28D9" stroke="#2D0754" stroke-width="1.7" stroke-linejoin="round"/>
+  <polygon points="90,151 95.5,158 90,165 84.5,158" fill="#7C3AED" stroke="#FACC15" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>

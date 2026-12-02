@@ -2268,20 +2268,19 @@ export class PostService {
   ): Promise<T[]> {
     if (!this.cosplayerLevelService || items.length === 0) return items;
     const map = await this.cosplayerLevelService.resolveFrameVisualsMap(
-      items.map((i) => i.author.equippedFrameCode),
+      items.map((i) => i.author.equippedFrameId),
     );
     return items.map((item) => {
-      const code = item.author.equippedFrameCode;
-      if (!code) return item;
-      const vis = map.get(code);
+      const frameId = item.author.equippedFrameId;
+      if (!frameId) return item;
+      const vis = map.get(frameId);
       if (!vis) return item;
       return {
         ...item,
         author: {
           ...item.author,
           equippedFrameImageUrl: vis.imageUrl,
-          equippedFrameSvgPreset: vis.svgPreset,
-          equippedFrameSvgCode: vis.svgCode,
+          equippedFrameScaleRatio: vis.scaleRatio,
         },
       };
     });
@@ -2356,7 +2355,7 @@ export class PostService {
         avatarUrl: profile?.avatarUrl ?? post.author?.avatar ?? null,
         isVerified: profile?.isVerified ?? false,
         level: profile ? Number(profile.level || 1) : 1,
-        equippedFrameCode: profile?.equippedFrameCode ?? null,
+        equippedFrameId: profile?.equippedFrameId ?? null,
       },
       isLikedByCurrentUser: isLiked,
       isSavedByCurrentUser: isSaved,

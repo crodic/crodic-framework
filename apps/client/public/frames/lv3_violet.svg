@@ -1,13 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <defs>
-    <linearGradient id="g3" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#C084FC"/>
-      <stop offset="50%" stop-color="#7C3AED"/>
-      <stop offset="100%" stop-color="#5B21B6"/>
-    </linearGradient>
-  </defs>
-  <circle cx="60" cy="60" r="53.5" fill="none" stroke="url(#g3)" stroke-width="3.5"/>
-  <circle cx="60" cy="60" r="49" fill="none" stroke="#DDD6FE" stroke-width="1" stroke-dasharray="6 3"/>
-  <polygon points="60,3 64,9 60,15 56,9" fill="#C084FC" stroke="#F5F3FF" stroke-width="1"/>
-  <polygon points="60,105 64,111 60,117 56,111" fill="#EC4899" stroke="#FDF2F8" stroke-width="1"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
+  <circle cx="90" cy="90" r="67" fill="none" stroke="#2D0754" stroke-width="6.6"/>
+  <circle cx="90" cy="90" r="67" fill="none" stroke="#7C3AED" stroke-width="3.6"/>
+  <circle cx="90" cy="90" r="63.5" fill="none" stroke="#DDD6FE" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <polygon points="90,14 95,22 90,30 85,22" fill="#A78BFA" stroke="#2D0754" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="90,150 95,158 90,166 85,158" fill="#EC4899" stroke="#2D0754" stroke-width="1.5" stroke-linejoin="round"/>
 </svg>

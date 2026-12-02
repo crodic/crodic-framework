@@ -2000,6 +2000,7 @@
     "dialogDescription": "Earn EXP by publishing quality albums, receiving verified likes, gaining followers, and getting featured.",
     "loading": "Loading level progress...",
     "loadError": "Could not load level information.",
+    "retry": "Retry",
     "levelLabel": "Level {level}",
     "maxLevel": "Max Level",
     "framesTitle": "Avatar Frames",
@@ -2013,7 +2014,7 @@
     "equipSuccess": "Avatar frame updated!",
     "unequipSuccess": "Avatar frame removed.",
     "equipError": "Failed to update avatar frame.",
-    "milestonesTitle": "Level & EXP Milestones (Lv.1 – Lv.10)",
+    "milestonesTitle": "Level & EXP Milestones",
     "howToEarnTitle": "How to earn EXP",
     "earnRules": {
       "postPublish": "Publish album (≥3 photos or video): +40 EXP (max 2/day)",
@@ -2021,30 +2022,6 @@
       "followerGain": "Verified follower: +10 EXP",
       "verified": "Cosplayer verified badge: +200 EXP (one-time)",
       "featured": "Featured work by Admin: +150 EXP"
-    },
-    "titles": {
-      "novice": "Novice",
-      "apprentice": "Apprentice",
-      "risingStar": "Rising Star",
-      "artisan": "Artisan",
-      "prismWeaver": "Prism Weaver",
-      "luminary": "Luminary",
-      "papillonAce": "Papillon Ace",
-      "grandmaster": "Grandmaster",
-      "mythicIcon": "Mythic Icon",
-      "celestialSovereign": "Celestial Sovereign"
-    },
-    "frames": {
-      "lv1Spark": "Starlight Ring",
-      "lv2Rose": "Rose Ribbon",
-      "lv3Violet": "Violet Crest",
-      "lv4Crystal": "Crystal Sprout",
-      "lv5Prism": "Cyan Prism",
-      "lv6Chrysalis": "Golden Chrysalis",
-      "lv7Papillon": "Papillon Wings",
-      "lv8Celestial": "Celestial Butterfly",
-      "lv9Seraph": "Seraph Papillon",
-      "lv10Sovereign": "Kosume Sovereign"
     }
   }
 }

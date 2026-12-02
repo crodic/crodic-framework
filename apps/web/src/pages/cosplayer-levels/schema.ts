@@ -6,7 +6,6 @@ export const levelConfigItemSchema = z.object({
   title: z.string().trim().min(1).max(120),
   titleKey: z.string().nullable().optional(),
   frameId: z.string().nullable().optional(),
-  frameCode: z.string().nullable().optional(),
 })
 
 export const levelConfigFormSchema = z.object({
@@ -17,17 +16,9 @@ export const levelConfigFormSchema = z.object({
 export type LevelConfigFormValues = z.infer<typeof levelConfigFormSchema>
 
 export const avatarFrameFormSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .min(1)
-    .max(64)
-    .regex(/^[a-z0-9_]+$/i),
   name: z.string().trim().min(1).max(120),
-  svgPreset: z.string(),
-  imageUrl: z.string().trim(),
-  isAnimated: z.boolean(),
-  scaleRatio: z.number().min(1).max(2),
+  imageUrl: z.string().trim().min(1),
+  scaleRatio: z.number().min(1).max(2.5),
   isActive: z.boolean(),
   sortOrder: z.number().int(),
 })
@@ -48,7 +39,7 @@ export const adjustLevelFormSchema = z
 export type AdjustLevelFormValues = z.infer<typeof adjustLevelFormSchema>
 
 export const grantUserFrameFormSchema = z.object({
-  frameCode: z.string().trim().min(1),
+  frameId: z.string().trim().min(1),
   source: z.enum(['event', 'admin', 'achievement']),
   note: z.string().max(240).optional(),
 })

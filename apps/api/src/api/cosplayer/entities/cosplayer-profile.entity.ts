@@ -217,14 +217,6 @@ export class CosplayerProfileEntity extends AbstractEntity {
   @Column({ name: 'equipped_frame_id', type: 'bigint', nullable: true })
   equippedFrameId?: AutoIncrementID | null;
 
-  @Column({
-    name: 'equipped_frame_code',
-    type: 'varchar',
-    length: 64,
-    nullable: true,
-  })
-  equippedFrameCode?: string | null;
-
   @ManyToOne(() => AvatarFrameEntity, { onDelete: 'SET NULL' })
   @JoinColumn({
     name: 'equipped_frame_id',

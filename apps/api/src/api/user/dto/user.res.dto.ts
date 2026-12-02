@@ -137,7 +137,7 @@ export class UserCosplayerSummaryResDto {
 
   @StringFieldOptional()
   @Expose()
-  equippedFrameCode?: string | null;
+  equippedFrameId?: string | null;
 }
 
 @Exclude()

@@ -40,9 +40,6 @@ export class CosplayerLevelConfigEntity extends AbstractEntity {
   @Column({ name: 'frame_id', type: 'bigint', nullable: true })
   frameId!: AutoIncrementID | null;
 
-  @Column({ name: 'frame_code', type: 'varchar', length: 64, nullable: true })
-  frameCode!: string | null;
-
   @ManyToOne(() => AvatarFrameEntity, { onDelete: 'SET NULL' })
   @JoinColumn({
     name: 'frame_id',
