@@ -113,7 +113,10 @@ export function AvatarFrameDialog({
                         {t("levelLabel", { level: String(summary.level) })}
                       </span>
                       <span className="rounded-full bg-violet-500/15 px-2.5 py-0.5 text-xs font-medium text-violet-700 dark:text-violet-300">
-                        {t(`titles.${summary.titleKey}` as any)}
+                        {summary.title ||
+                          (summary.titleKey
+                            ? t(`titles.${summary.titleKey}` as any)
+                            : `Lv.${summary.level}`)}
                       </span>
                     </div>
                     <span className="text-muted-foreground text-xs font-medium">
@@ -181,18 +184,21 @@ export function AvatarFrameDialog({
                         <CosplayerAvatar
                           src={avatarUrl}
                           alt={displayName}
-                          frameCode={frame.code}
+                          frameCode={frame.svgPreset || frame.code}
+                          frameImageUrl={frame.imageUrl}
                           size="lg"
                         />
                       </div>
 
                       <div className="space-y-0.5">
                         <div className="text-xs leading-tight font-semibold">
-                          {t(`frames.${frame.nameKey}` as any)}
+                          {frame.nameKey
+                            ? t(`frames.${frame.nameKey}` as any)
+                            : frame.name || frame.code}
                         </div>
                         <div className="text-muted-foreground text-[11px]">
                           {t("unlockAtLevel", {
-                            level: String(frame.minLevel),
+                            level: String(frame.minLevel ?? 1),
                           })}
                         </div>
                       </div>
@@ -249,7 +255,9 @@ export function AvatarFrameDialog({
                           )}
                         </div>
                         <div className="text-muted-foreground truncate text-[10px]">
-                          {t(`titles.${tier.titleKey}` as any)}
+                          {tier.titleKey
+                            ? t(`titles.${tier.titleKey}` as any)
+                            : tier.title || `Level ${tier.level}`}
                         </div>
                         <div className="mt-0.5 text-[11px] font-semibold text-violet-600 dark:text-violet-300">
                           {tier.minExp.toLocaleString()} EXP

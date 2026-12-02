@@ -25,6 +25,7 @@ import {
   Trophy,
   Clock,
   Users,
+  Crown,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -185,6 +186,12 @@ export const sidebarLink: SidebarData = {
           url: '/ranking-settings',
           icon: Trophy,
           permission: 'RANKING',
+        },
+        {
+          title: 'Level & Khung Avatar',
+          url: '/cosplayer-levels',
+          icon: Crown,
+          permission: 'USER',
         },
         {
           title: 'navigation.kosume.settings',

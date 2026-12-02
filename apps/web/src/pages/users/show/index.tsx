@@ -368,7 +368,9 @@ export function PageUserShow() {
 
           <TabsContent value='overview' className='space-y-6'>
             <div className='grid gap-6 md:grid-cols-[260px_1fr]'>
-              <Card className='h-max overflow-hidden'>
+              <Card
+                className={`h-max overflow-hidden ${data?.cosplayerProfile?.coverUrl ? 'pt-0' : ''}`}
+              >
                 {data?.cosplayerProfile?.coverUrl && (
                   <img
                     src={data.cosplayerProfile.coverUrl}
@@ -376,9 +378,17 @@ export function PageUserShow() {
                     className='h-28 w-full object-cover'
                   />
                 )}
-                <CardContent className='pt-6'>
+                <CardContent
+                  className={data?.cosplayerProfile?.coverUrl ? 'pt-0' : 'pt-6'}
+                >
                   <div className='flex flex-col items-center gap-3 text-center'>
-                    <Avatar className='inline-block size-24 border'>
+                    <Avatar
+                      className={`inline-block size-24 border ${
+                        data?.cosplayerProfile?.coverUrl
+                          ? 'ring-background -mt-12 shadow-md ring-4'
+                          : ''
+                      }`}
+                    >
                       <AvatarFallback>
                         {data?.fullName?.slice(0, 2)?.toUpperCase() || 'US'}
                       </AvatarFallback>

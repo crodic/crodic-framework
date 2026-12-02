@@ -236,8 +236,11 @@ export const deleteMyCharacter = async (id: string): Promise<void> => {
 
 export interface AvatarFrameInfoDto {
   code: string;
-  minLevel: number;
-  nameKey: string;
+  minLevel: number | null;
+  name?: string;
+  nameKey?: string | null;
+  svgPreset?: string | null;
+  imageUrl?: string | null;
   unlocked: boolean;
   equipped: boolean;
 }
@@ -245,13 +248,17 @@ export interface AvatarFrameInfoDto {
 export interface CosplayerLevelTierDto {
   level: number;
   minExp: number;
-  titleKey: string;
+  title?: string;
+  titleKey?: string | null;
+  frameCode?: string | null;
 }
 
 export interface CosplayerLevelSummaryResDto {
   level: number;
+  maxLevel?: number;
   exp: number;
-  titleKey: string;
+  title?: string;
+  titleKey?: string | null;
   currentLevelExp: number;
   nextLevelExp: number | null;
   progressPercent: number;

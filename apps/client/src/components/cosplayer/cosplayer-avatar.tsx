@@ -22,6 +22,7 @@ export interface CosplayerAvatarProps {
   alt: string;
   fallbackText?: string;
   frameCode?: AvatarFrameCode | null;
+  frameImageUrl?: string | null;
   level?: number;
   size?: "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
   className?: string;
@@ -786,6 +787,7 @@ export function CosplayerAvatar({
   alt,
   fallbackText,
   frameCode,
+  frameImageUrl,
   level,
   size = "md",
   className,
@@ -809,7 +811,7 @@ export function CosplayerAvatar({
       <div
         className={cn(
           "bg-muted relative flex h-full w-full items-center justify-center overflow-hidden rounded-full",
-          !frameCode && "ring-border ring-1",
+          !frameCode && !frameImageUrl && "ring-border ring-1",
           imageClassName
         )}
       >
@@ -827,11 +829,21 @@ export function CosplayerAvatar({
       </div>
 
       {/* Layer 2: Frame overlay */}
-      {frameCode && (
+      {frameImageUrl ? (
+        <img
+          src={frameImageUrl}
+          alt=""
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute object-contain",
+            cfg.ringInset
+          )}
+        />
+      ) : frameCode ? (
         <div className={cn("pointer-events-none absolute", cfg.ringInset)}>
           <FrameOverlay frameCode={frameCode} uid={uid} />
         </div>
-      )}
+      ) : null}
 
       {/* Optional Level Pill */}
       {showLevelPill && typeof level === "number" && level > 0 && (

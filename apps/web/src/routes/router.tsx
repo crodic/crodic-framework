@@ -306,6 +306,11 @@ const PageRankingSettings = lazy(() =>
     default: m.PageRankingSettings,
   }))
 )
+const PageCosplayerLevels = lazy(() =>
+  import('@/pages/cosplayer-levels').then((m) => ({
+    default: m.PageCosplayerLevels,
+  }))
+)
 
 const TagCategoryPage = lazy(() =>
   import('@/pages/resource-pages').then((m) => ({ default: m.TagCategoryPage }))
@@ -1068,6 +1073,14 @@ const appRoutes: RouteObject[] = [
         element: (
           <RouteAuthorize action='read' subject='RANKING'>
             <PageRankingSettings />
+          </RouteAuthorize>
+        ),
+      },
+      {
+        path: '/cosplayer-levels',
+        element: (
+          <RouteAuthorize action='read' subject='USER'>
+            <PageCosplayerLevels />
           </RouteAuthorize>
         ),
       },
