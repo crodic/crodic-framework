@@ -318,36 +318,23 @@ export function FilePickerDialog(props: FilePickerDialogProps) {
     )
   }, [props.open, props.mode, props.value, files])
 
-  // Infinite scroll observer scoped to ScrollArea viewport
+  const checkAndFetchMore = useCallback(() => {
+    const el = scrollContainerRef.current
+    if (!el || !hasNextPage || isFetchingNextPage) return
+    const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight
+    if (distanceToBottom < 260) {
+      void fetchNextPage()
+    }
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage])
+
+  // Auto-load next page when list doesn't fill the scroll container yet (e.g. client-side filter)
   useEffect(() => {
     if (!props.open) return
-    const target = loadMoreRef.current
-    if (!target) return
-
-    const viewport =
-      scrollContainerRef.current?.querySelector<HTMLElement>(
-        '[data-slot="scroll-area-viewport"]'
-      ) ?? null
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting && hasNextPage && !isFetchingNextPage) {
-          void fetchNextPage()
-        }
-      },
-      { root: viewport, rootMargin: '200px' }
-    )
-
-    observer.observe(target)
-    return () => observer.disconnect()
-  }, [
-    props.open,
-    viewMode,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    files.length,
-  ])
+    const frame = requestAnimationFrame(() => {
+      checkAndFetchMore()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [props.open, viewMode, files.length, checkAndFetchMore])
 
   const handleFolderSelect = (folder: string | null) => {
     setActiveFolder(folder)
@@ -744,166 +731,163 @@ export function FilePickerDialog(props: FilePickerDialogProps) {
 
           <div
             ref={scrollContainerRef}
-            className='relative min-h-0 overflow-hidden'
+            onScroll={checkAndFetchMore}
+            className='relative min-h-0 overflow-y-auto overscroll-contain'
           >
-            <ScrollArea className='h-full'>
-              {viewMode === 'grid' ? (
-                <div className='grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4'>
-                  {files.map((file) => {
-                    const selected = selectedFiles.some(
-                      (item) => item.public_id === file.public_id
-                    )
-                    return (
-                      <button
-                        key={file.public_id}
-                        type='button'
-                        className={cn(
-                          'group bg-card text-card-foreground hover:border-primary/60 relative flex flex-col overflow-hidden rounded-xl border text-left transition-all duration-150',
-                          selected
-                            ? 'border-primary ring-primary/30 shadow-md ring-2'
-                            : 'border-border/80 hover:shadow-xs'
-                        )}
-                        onClick={() => toggleFile(file)}
-                      >
-                        {/* Thumbnail Stage */}
-                        <div className='bg-muted/50 relative flex aspect-4/3 w-full items-center justify-center overflow-hidden'>
-                          <FilePreviewThumbnail file={file} />
-
-                          {/* Selection Checkmark */}
-                          {selected && (
-                            <span className='bg-primary text-primary-foreground ring-background absolute top-2 right-2 flex size-5 items-center justify-center rounded-full shadow-xs ring-2'>
-                              <Check className='size-3 stroke-[2.5]' />
-                            </span>
-                          )}
-
-                          {/* Disk Badge */}
-                          {file.disk && (
-                            <span className='bg-background/80 text-muted-foreground py-0.2 absolute bottom-1.5 left-1.5 rounded px-1 font-mono text-[9px] uppercase backdrop-blur-xs'>
-                              {file.disk}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Card Info */}
-                        <div className='space-y-0.5 p-2.5'>
-                          <p
-                            className='truncate text-xs font-semibold'
-                            title={file.original_name}
-                          >
-                            {file.original_name}
-                          </p>
-                          <div className='text-muted-foreground flex items-center justify-between text-[11px]'>
-                            <span className='truncate'>
-                              {file.folder ?? t('files.folders.root')}
-                            </span>
-                            <span className='shrink-0 font-mono font-medium'>
-                              {formatBytes(file.size)}
-                            </span>
-                          </div>
-                        </div>
-                      </button>
-                    )
-                  })}
-
-                  {!isFetching && files.length === 0 && (
-                    <div className='text-muted-foreground col-span-full py-16 text-center text-xs'>
-                      <div className='border-border/60 bg-muted/30 mx-auto mb-2 flex size-12 items-center justify-center rounded-xl border'>
-                        <UploadCloud className='text-muted-foreground/60 size-6' />
-                      </div>
-                      <p className='text-foreground text-sm font-medium'>
-                        {t('files.picker.empty')}
-                      </p>
-                      <p className='text-muted-foreground mt-1'>
-                        {t('files.picker.dropzoneSubtitle', {
-                          folder: currentUploadFolderLabel,
-                        })}
-                      </p>
-                    </div>
-                  )}
-
-                  {(files.length > 0 || hasNextPage) && (
-                    <div
-                      ref={loadMoreRef}
-                      className='text-muted-foreground col-span-full flex min-h-12 items-center justify-center gap-2 text-xs'
+            {viewMode === 'grid' ? (
+              <div className='grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4'>
+                {files.map((file) => {
+                  const selected = selectedFiles.some(
+                    (item) => item.public_id === file.public_id
+                  )
+                  return (
+                    <button
+                      key={file.public_id}
+                      type='button'
+                      className={cn(
+                        'group bg-card text-card-foreground hover:border-primary/60 relative flex flex-col overflow-hidden rounded-xl border text-left transition-all duration-150',
+                        selected
+                          ? 'border-primary ring-primary/30 shadow-md ring-2'
+                          : 'border-border/80 hover:shadow-xs'
+                      )}
+                      onClick={() => toggleFile(file)}
                     >
-                      {renderLoadMoreStatus()}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                /* List View */
-                <div className='divide-border/60 flex flex-col divide-y p-3'>
-                  {files.map((file) => {
-                    const selected = selectedFiles.some(
-                      (item) => item.public_id === file.public_id
-                    )
-                    return (
-                      <button
-                        key={file.public_id}
-                        type='button'
-                        className={cn(
-                          'hover:bg-muted/60 flex items-center gap-3 rounded-lg p-2 text-left transition-colors',
-                          selected && 'bg-primary/5'
+                      {/* Thumbnail Stage */}
+                      <div className='bg-muted/50 relative flex aspect-4/3 w-full items-center justify-center overflow-hidden'>
+                        <FilePreviewThumbnail file={file} />
+
+                        {/* Selection Checkmark */}
+                        {selected && (
+                          <span className='bg-primary text-primary-foreground ring-background absolute top-2 right-2 flex size-5 items-center justify-center rounded-full shadow-xs ring-2'>
+                            <Check className='size-3 stroke-[2.5]' />
+                          </span>
                         )}
-                        onClick={() => toggleFile(file)}
-                      >
-                        <div className='bg-muted/50 border-border/80 relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border'>
-                          <FilePreviewThumbnail file={file} />
-                          {selected && (
-                            <span className='bg-primary text-primary-foreground ring-background absolute top-1 right-1 flex size-4 items-center justify-center rounded-full ring-1'>
-                              <Check className='size-2.5' />
-                            </span>
-                          )}
-                        </div>
-                        <div className='min-w-0 flex-1'>
-                          <p className='truncate text-xs font-semibold'>
-                            {file.original_name}
-                          </p>
-                          <div className='text-muted-foreground flex items-center gap-2 text-[11px]'>
-                            <span>
-                              {file.folder ?? t('files.folders.root')}
-                            </span>
-                            <span>•</span>
-                            <span className='font-mono'>
-                              {formatBytes(file.size)}
-                            </span>
-                            {file.mime && (
-                              <>
-                                <span>•</span>
-                                <span className='font-mono'>{file.mime}</span>
-                              </>
-                            )}
-                          </div>
-                        </div>
+
+                        {/* Disk Badge */}
                         {file.disk && (
-                          <Badge
-                            variant='outline'
-                            className='shrink-0 font-mono text-[10px] uppercase'
-                          >
+                          <span className='bg-background/80 text-muted-foreground py-0.2 absolute bottom-1.5 left-1.5 rounded px-1 font-mono text-[9px] uppercase backdrop-blur-xs'>
                             {file.disk}
-                          </Badge>
+                          </span>
                         )}
-                      </button>
-                    )
-                  })}
+                      </div>
 
-                  {!isFetching && files.length === 0 && (
-                    <div className='text-muted-foreground py-16 text-center text-xs'>
+                      {/* Card Info */}
+                      <div className='space-y-0.5 p-2.5'>
+                        <p
+                          className='truncate text-xs font-semibold'
+                          title={file.original_name}
+                        >
+                          {file.original_name}
+                        </p>
+                        <div className='text-muted-foreground flex items-center justify-between text-[11px]'>
+                          <span className='truncate'>
+                            {file.folder ?? t('files.folders.root')}
+                          </span>
+                          <span className='shrink-0 font-mono font-medium'>
+                            {formatBytes(file.size)}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  )
+                })}
+
+                {!isFetching && files.length === 0 && (
+                  <div className='text-muted-foreground col-span-full py-16 text-center text-xs'>
+                    <div className='border-border/60 bg-muted/30 mx-auto mb-2 flex size-12 items-center justify-center rounded-xl border'>
+                      <UploadCloud className='text-muted-foreground/60 size-6' />
+                    </div>
+                    <p className='text-foreground text-sm font-medium'>
                       {t('files.picker.empty')}
-                    </div>
-                  )}
+                    </p>
+                    <p className='text-muted-foreground mt-1'>
+                      {t('files.picker.dropzoneSubtitle', {
+                        folder: currentUploadFolderLabel,
+                      })}
+                    </p>
+                  </div>
+                )}
 
-                  {(files.length > 0 || hasNextPage) && (
-                    <div
-                      ref={loadMoreRef}
-                      className='text-muted-foreground flex min-h-10 items-center justify-center gap-2 py-3 text-xs'
+                {(files.length > 0 || hasNextPage) && (
+                  <div
+                    ref={loadMoreRef}
+                    className='text-muted-foreground col-span-full flex min-h-12 items-center justify-center gap-2 text-xs'
+                  >
+                    {renderLoadMoreStatus()}
+                  </div>
+                )}
+              </div>
+            ) : (
+              /* List View */
+              <div className='divide-border/60 flex flex-col divide-y p-3'>
+                {files.map((file) => {
+                  const selected = selectedFiles.some(
+                    (item) => item.public_id === file.public_id
+                  )
+                  return (
+                    <button
+                      key={file.public_id}
+                      type='button'
+                      className={cn(
+                        'hover:bg-muted/60 flex items-center gap-3 rounded-lg p-2 text-left transition-colors',
+                        selected && 'bg-primary/5'
+                      )}
+                      onClick={() => toggleFile(file)}
                     >
-                      {renderLoadMoreStatus()}
-                    </div>
-                  )}
-                </div>
-              )}
-            </ScrollArea>
+                      <div className='bg-muted/50 border-border/80 relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border'>
+                        <FilePreviewThumbnail file={file} />
+                        {selected && (
+                          <span className='bg-primary text-primary-foreground ring-background absolute top-1 right-1 flex size-4 items-center justify-center rounded-full ring-1'>
+                            <Check className='size-2.5' />
+                          </span>
+                        )}
+                      </div>
+                      <div className='min-w-0 flex-1'>
+                        <p className='truncate text-xs font-semibold'>
+                          {file.original_name}
+                        </p>
+                        <div className='text-muted-foreground flex items-center gap-2 text-[11px]'>
+                          <span>{file.folder ?? t('files.folders.root')}</span>
+                          <span>•</span>
+                          <span className='font-mono'>
+                            {formatBytes(file.size)}
+                          </span>
+                          {file.mime && (
+                            <>
+                              <span>•</span>
+                              <span className='font-mono'>{file.mime}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      {file.disk && (
+                        <Badge
+                          variant='outline'
+                          className='shrink-0 font-mono text-[10px] uppercase'
+                        >
+                          {file.disk}
+                        </Badge>
+                      )}
+                    </button>
+                  )
+                })}
+
+                {!isFetching && files.length === 0 && (
+                  <div className='text-muted-foreground py-16 text-center text-xs'>
+                    {t('files.picker.empty')}
+                  </div>
+                )}
+
+                {(files.length > 0 || hasNextPage) && (
+                  <div
+                    ref={loadMoreRef}
+                    className='text-muted-foreground flex min-h-10 items-center justify-center gap-2 py-3 text-xs'
+                  >
+                    {renderLoadMoreStatus()}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
