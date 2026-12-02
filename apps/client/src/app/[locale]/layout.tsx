@@ -15,6 +15,7 @@ import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
+import { CookieConsent } from "@/components/cookie-consent";
 
 export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
@@ -140,6 +141,7 @@ export default async function LocaleLayout({
           <Provider>
             <WhiteLabelProvider initialData={whiteLabel}>
               {children}
+              <CookieConsent variant="default" />
             </WhiteLabelProvider>
           </Provider>
         </ThemeTransitionProvider>
