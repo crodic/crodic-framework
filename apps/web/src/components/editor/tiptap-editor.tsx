@@ -109,7 +109,7 @@ function TiptapEditor({
   }, [editor, content, output])
 
   return (
-    <div className={cn('relative', className)}>
+    <div className={cn('relative w-full min-w-0', className)}>
       <RichTextEditor editor={editor} editable={!disabled}>
         <RichTextEditor.Toolbar sticky>
           <RichTextEditor.ControlsGroup>

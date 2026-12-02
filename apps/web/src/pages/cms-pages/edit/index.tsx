@@ -49,14 +49,12 @@ export function PageCmsPageEdit() {
   }
 
   return (
-    <>
-      <Main fixed fluid className='h-[calc(100svh-4rem)] min-h-0 p-0'>
-        <CmsPageForm
-          initialData={data}
-          isSubmitting={mutation.isPending}
-          onSubmit={handleSubmit}
-        />
-      </Main>
-    </>
+    <Main className='flex-1'>
+      <CmsPageForm
+        initialData={data}
+        isSubmitting={mutation.isPending}
+        onSubmit={handleSubmit}
+      />
+    </Main>
   )
 }

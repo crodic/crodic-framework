@@ -27,7 +27,6 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { Switch } from '@/components/ui/switch'
 import { formatBytes } from '../columns'
 import { apiUploadFile, MANAGED_FILE_UPLOAD_MAX_SIZE } from '../queries'
@@ -167,12 +166,12 @@ export function UploadDialog({
         onOpenChange(nextOpen)
       }}
     >
-      <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-lg'>
-        <DialogHeader>
+      <DialogContent className='flex max-h-[90vh] flex-col sm:max-w-lg'>
+        <DialogHeader className='shrink-0'>
           <DialogTitle>{t('files.upload.title')}</DialogTitle>
           <DialogDescription>{t('files.upload.description')}</DialogDescription>
         </DialogHeader>
-        <div className='space-y-4'>
+        <div className='min-h-0 flex-1 space-y-4 overflow-y-auto pr-1'>
           <div className='grid gap-2'>
             <Label className='text-foreground text-xs font-medium'>
               {t('files.upload.visibility', 'Visibility')}
@@ -344,7 +343,7 @@ export function UploadDialog({
                   {t('dataTable.filter.clear', 'Clear')}
                 </button>
               </div>
-              <ScrollArea className='max-h-52 rounded-md border'>
+              <div className='max-h-52 overflow-y-auto rounded-md border'>
                 <div className='grid gap-2 p-2'>
                   {files.map((file, index) => (
                     <UploadFilePreview
@@ -362,7 +361,7 @@ export function UploadDialog({
                     />
                   ))}
                 </div>
-              </ScrollArea>
+              </div>
             </div>
           )}
           {uploadMutation.error instanceof AxiosError && (
@@ -372,7 +371,7 @@ export function UploadDialog({
             </p>
           )}
         </div>
-        <DialogFooter>
+        <DialogFooter className='shrink-0'>
           <Button variant='outline' onClick={handleCancelUpload}>
             {t('buttons.cancel')}
           </Button>

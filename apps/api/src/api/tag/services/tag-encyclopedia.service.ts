@@ -41,7 +41,8 @@ export class TagEncyclopediaService {
     const baseQb = this.encyclopediaRepository
       .createQueryBuilder('enc')
       .leftJoinAndSelect('enc.tag', 'tag')
-      .leftJoinAndSelect('tag.translations', 'translations');
+      .leftJoinAndSelect('tag.translations', 'translations')
+      .leftJoinAndSelect('enc.featuredFile', 'featuredFile');
 
     const paginated = await QueryBuilder.for(baseQb, query)
       .allowedFilters([
@@ -67,6 +68,8 @@ export class TagEncyclopediaService {
         tagId: enc.tagId,
         locale: enc.locale,
         summary: enc.summary,
+        featuredFileId: enc.featuredFileId ?? null,
+        featuredImageUrl: enc.featuredImageUrl || enc.featuredFile?.url || null,
         isEditLocked: enc.isEditLocked,
         currentRevision: enc.currentRevision,
         viewCount: Number(enc.viewCount || 0),
