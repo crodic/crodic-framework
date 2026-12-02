@@ -140,6 +140,31 @@ export class UpdateAvatarFrameDto {
   sortOrder?: number;
 }
 
+export class GrantUserFrameDto {
+  @IsString()
+  @MaxLength(64)
+  frameCode!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  source?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  sourceRefId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(240)
+  note?: string | null;
+
+  @IsOptional()
+  @IsString()
+  expiresAt?: string | null;
+}
+
 @ApiTags('Admin Cosplayer Levels & Avatar Frames')
 @Controller({ path: 'admin/cosplayer-levels', version: '1' })
 @UseGuards(AdminAuthGuard, PoliciesGuard)
@@ -235,29 +260,4 @@ export class CosplayerAdminLevelController {
   ) {
     return this.levelService.revokeFrameFromUser(userId, frameCode);
   }
-}
-
-export class GrantUserFrameDto {
-  @IsString()
-  @MaxLength(64)
-  frameCode!: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(32)
-  source?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(64)
-  sourceRefId?: string | null;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(240)
-  note?: string | null;
-
-  @IsOptional()
-  @IsString()
-  expiresAt?: string | null;
 }
