@@ -371,6 +371,57 @@ export default function ComponentTableRowActions({
                 </div>
               )}
 
+              <div className='space-y-1.5'>
+                <Label>
+                  {t(
+                    'users.levelDialog.milestones',
+                    'Bảng mốc EXP theo Level (bấm để chọn nhanh Level)'
+                  )}
+                </Label>
+                <div className='grid grid-cols-5 gap-1.5 text-center text-[11px]'>
+                  {[
+                    { level: 1, minExp: 0 },
+                    { level: 2, minExp: 100 },
+                    { level: 3, minExp: 300 },
+                    { level: 4, minExp: 650 },
+                    { level: 5, minExp: 1200 },
+                    { level: 6, minExp: 2000 },
+                    { level: 7, minExp: 3200 },
+                    { level: 8, minExp: 5000 },
+                    { level: 9, minExp: 7500 },
+                    { level: 10, minExp: 11000 },
+                  ].map((tier) => {
+                    const isCurrent =
+                      (row.original.cosplayerProfile?.level ?? 1) === tier.level
+                    const isSelected =
+                      levelMode === 'setLevel' &&
+                      Number(targetLevelInput) === tier.level
+                    return (
+                      <button
+                        key={tier.level}
+                        type='button'
+                        onClick={() => {
+                          setLevelMode('setLevel')
+                          setTargetLevelInput(String(tier.level))
+                        }}
+                        className={`rounded-md border px-1.5 py-1 transition-colors ${
+                          isSelected
+                            ? 'border-violet-500 bg-violet-500/15 font-bold text-violet-600 dark:text-violet-300'
+                            : isCurrent
+                              ? 'border-primary/50 bg-primary/10 font-semibold'
+                              : 'border-border hover:bg-muted'
+                        }`}
+                      >
+                        <div>Lv.{tier.level}</div>
+                        <div className='text-muted-foreground text-[10px]'>
+                          {tier.minExp.toLocaleString()}
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
               <div className='space-y-2'>
                 <Label htmlFor='admin-level-reason'>
                   {t('users.levelDialog.reason', 'Lý do (tuỳ chọn)')}

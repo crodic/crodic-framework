@@ -2012,6 +2012,15 @@
     "equipSuccess": "Đã cập nhật khung avatar!",
     "unequipSuccess": "Đã gỡ khung avatar.",
     "equipError": "Không thể cập nhật khung avatar.",
+    "milestonesTitle": "Mốc Level & EXP (Lv.1 – Lv.10)",
+    "howToEarnTitle": "Cách tích lũy EXP",
+    "earnRules": {
+      "postPublish": "Đăng album (≥3 ảnh hoặc video): +40 EXP (tối đa 2 bài/ngày)",
+      "postLike": "Lượt thích xác thực: +3 EXP (tối đa 100 EXP/ngày)",
+      "followerGain": "Người theo dõi xác thực: +10 EXP",
+      "verified": "Xác minh Cosplayer: +200 EXP (1 lần)",
+      "featured": "Tác phẩm nổi bật: +150 EXP"
+    },
     "titles": {
       "novice": "Tân Binh",
       "apprentice": "Học Việc",
@@ -2026,10 +2035,14 @@
     },
     "frames": {
       "lv1Spark": "Vòng Sao Khởi Đầu",
-      "lv2Rose": "Nơ Hồng Ngọt Ngào",
+      "lv2Rose": "Nơ Hồng Kosume",
       "lv3Violet": "Huy Hiệu Tím Hoàng Gia",
+      "lv4Crystal": "Mầm Pha Lê",
       "lv5Prism": "Lăng Kính Cyan",
+      "lv6Chrysalis": "Kén Bướm Ánh Kim",
       "lv7Papillon": "Đôi Cánh Papillon",
+      "lv8Celestial": "Bướm Thiên Hà",
+      "lv9Seraph": "Nữ Bá Tước Bướm",
       "lv10Sovereign": "Vương Miện Kosume"
     }
   }

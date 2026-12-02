@@ -2012,6 +2012,15 @@
     "equipSuccess": "Avatar frame updated!",
     "unequipSuccess": "Avatar frame removed.",
     "equipError": "Failed to update avatar frame.",
+    "milestonesTitle": "Level & EXP Milestones (Lv.1 – Lv.10)",
+    "howToEarnTitle": "How to earn EXP",
+    "earnRules": {
+      "postPublish": "Publish album (≥3 photos or video): +40 EXP (max 2/day)",
+      "postLike": "Verified user like: +3 EXP (max 100 EXP/day)",
+      "followerGain": "Verified follower: +10 EXP",
+      "verified": "Cosplayer verified badge: +200 EXP (one-time)",
+      "featured": "Featured work by Admin: +150 EXP"
+    },
     "titles": {
       "novice": "Novice",
       "apprentice": "Apprentice",
@@ -2028,8 +2037,12 @@
       "lv1Spark": "Starlight Ring",
       "lv2Rose": "Rose Ribbon",
       "lv3Violet": "Violet Crest",
+      "lv4Crystal": "Crystal Sprout",
       "lv5Prism": "Cyan Prism",
+      "lv6Chrysalis": "Golden Chrysalis",
       "lv7Papillon": "Papillon Wings",
+      "lv8Celestial": "Celestial Butterfly",
+      "lv9Seraph": "Seraph Papillon",
       "lv10Sovereign": "Kosume Sovereign"
     }
   }

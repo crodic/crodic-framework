@@ -219,6 +219,59 @@ export function AvatarFrameDialog({
                 })}
               </div>
             </div>
+
+            {/* Level EXP Milestones */}
+            {summary.tiers && summary.tiers.length > 0 && (
+              <div className="space-y-2.5 border-t pt-4">
+                <h4 className="text-sm font-semibold">
+                  {t("milestonesTitle")}
+                </h4>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {summary.tiers.map((tier) => {
+                    const isCurrent = summary.level === tier.level;
+                    const isReached = summary.level >= tier.level;
+                    return (
+                      <div
+                        key={tier.level}
+                        className={cn(
+                          "rounded-lg border px-2.5 py-2 text-center transition-colors",
+                          isCurrent
+                            ? "border-violet-500 bg-violet-500/15 ring-1 ring-violet-500/40"
+                            : isReached
+                              ? "border-border bg-muted/40"
+                              : "border-border/50 bg-background opacity-65"
+                        )}
+                      >
+                        <div className="flex items-center justify-center gap-1 text-xs font-bold">
+                          <span>Lv.{tier.level}</span>
+                          {isReached && (
+                            <Check className="h-3 w-3 text-violet-500" />
+                          )}
+                        </div>
+                        <div className="text-muted-foreground truncate text-[10px]">
+                          {t(`titles.${tier.titleKey}` as any)}
+                        </div>
+                        <div className="mt-0.5 text-[11px] font-semibold text-violet-600 dark:text-violet-300">
+                          {tier.minExp.toLocaleString()} EXP
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* How to Earn EXP */}
+            <div className="bg-muted/40 space-y-1.5 rounded-xl border p-3 text-xs">
+              <div className="font-semibold">{t("howToEarnTitle")}</div>
+              <ul className="text-muted-foreground grid grid-cols-1 gap-1 sm:grid-cols-2">
+                <li>• {t("earnRules.postPublish")}</li>
+                <li>• {t("earnRules.postLike")}</li>
+                <li>• {t("earnRules.followerGain")}</li>
+                <li>• {t("earnRules.verified")}</li>
+                <li>• {t("earnRules.featured")}</li>
+              </ul>
+            </div>
           </div>
         ) : null}
       </DialogContent>

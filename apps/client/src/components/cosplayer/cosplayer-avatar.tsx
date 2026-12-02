@@ -8,8 +8,12 @@ export type AvatarFrameCode =
   | "lv1_spark"
   | "lv2_rose"
   | "lv3_violet"
+  | "lv4_crystal"
   | "lv5_prism"
+  | "lv6_chrysalis"
   | "lv7_papillon"
+  | "lv8_celestial"
+  | "lv9_seraph"
   | "lv10_sovereign"
   | (string & {});
 
@@ -224,6 +228,66 @@ function FrameOverlay({ frameCode, uid }: { frameCode: string; uid: string }) {
     );
   }
 
+  if (frameCode === "lv4_crystal") {
+    return (
+      <svg
+        viewBox="0 0 124 124"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={`${uid}-g4`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#22D3EE" />
+            <stop offset="50%" stopColor="#8B5CF6" />
+            <stop offset="100%" stopColor="#EC4899" />
+          </linearGradient>
+        </defs>
+        <circle
+          cx="62"
+          cy="62"
+          r="54"
+          fill="none"
+          stroke={`url(#${uid}-g4)`}
+          strokeWidth="3.5"
+        />
+        <circle
+          cx="62"
+          cy="62"
+          r="49.5"
+          fill="none"
+          stroke="#A5F3FC"
+          strokeWidth="1"
+          strokeDasharray="5 3"
+          opacity="0.8"
+        />
+        <polygon
+          points="22,18 28,22 24,28 18,24"
+          fill="#22D3EE"
+          stroke="#ECFEFF"
+          strokeWidth="0.9"
+        />
+        <polygon
+          points="102,18 106,24 100,28 96,22"
+          fill="#EC4899"
+          stroke="#FDF2F8"
+          strokeWidth="0.9"
+        />
+        <polygon
+          points="22,106 18,100 24,96 28,102"
+          fill="#A78BFA"
+          stroke="#F5F3FF"
+          strokeWidth="0.9"
+        />
+        <polygon
+          points="102,106 96,102 100,96 106,100"
+          fill="#22D3EE"
+          stroke="#ECFEFF"
+          strokeWidth="0.9"
+        />
+      </svg>
+    );
+  }
+
   if (frameCode === "lv5_prism") {
     return (
       <svg
@@ -279,6 +343,66 @@ function FrameOverlay({ frameCode, uid }: { frameCode: string; uid: string }) {
           fill="#22D3EE"
           stroke="#ECFEFF"
           strokeWidth="1"
+        />
+      </svg>
+    );
+  }
+
+  if (frameCode === "lv6_chrysalis") {
+    return (
+      <svg
+        viewBox="0 0 132 132"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={`${uid}-g6`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FDE047" />
+            <stop offset="50%" stopColor="#EC4899" />
+            <stop offset="100%" stopColor="#7C3AED" />
+          </linearGradient>
+        </defs>
+        <circle
+          cx="66"
+          cy="66"
+          r="57"
+          fill="none"
+          stroke={`url(#${uid}-g6)`}
+          strokeWidth="4"
+        />
+        <circle
+          cx="66"
+          cy="66"
+          r="52"
+          fill="none"
+          stroke="#FDE047"
+          strokeWidth="1.2"
+          strokeDasharray="7 4"
+          opacity="0.85"
+        />
+        <path
+          d="M15 62 C5 50, 9 36, 20 42 C25 45, 22 55, 17 61 Z"
+          fill="#7C3AED"
+          stroke="#FDE047"
+          strokeWidth="1.1"
+        />
+        <path
+          d="M117 62 C127 50, 123 36, 112 42 C107 45, 110 55, 115 61 Z"
+          fill="#7C3AED"
+          stroke="#FDE047"
+          strokeWidth="1.1"
+        />
+        <polygon
+          points="66,4 70,10 66,16 62,10"
+          fill="#FDE047"
+          stroke="#FEF9C3"
+          strokeWidth="0.9"
+        />
+        <polygon
+          points="66,116 70,122 66,128 62,122"
+          fill="#EC4899"
+          stroke="#FDE047"
+          strokeWidth="0.9"
         />
       </svg>
     );
@@ -346,6 +470,181 @@ function FrameOverlay({ frameCode, uid }: { frameCode: string; uid: string }) {
           fill="#22D3EE"
           stroke="#FDE047"
           strokeWidth="1.2"
+        />
+      </svg>
+    );
+  }
+
+  if (frameCode === "lv8_celestial") {
+    return (
+      <svg
+        viewBox="0 0 148 148"
+        className="pointer-events-none absolute inset-0 h-full w-full drop-shadow-[0_0_6px_rgba(34,211,238,0.35)]"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={`${uid}-g8`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#22D3EE" />
+            <stop offset="50%" stopColor="#7C3AED" />
+            <stop offset="100%" stopColor="#EC4899" />
+          </linearGradient>
+          <linearGradient
+            id={`${uid}-wing8`}
+            x1="0%"
+            y1="0%"
+            x2="100%"
+            y2="100%"
+          >
+            <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.9" />
+            <stop offset="100%" stopColor="#5B21B6" stopOpacity="0.95" />
+          </linearGradient>
+        </defs>
+        <circle
+          cx="74"
+          cy="74"
+          r="62"
+          fill="none"
+          stroke={`url(#${uid}-g8)`}
+          strokeWidth="4.5"
+        />
+        <circle
+          cx="74"
+          cy="74"
+          r="57"
+          fill="none"
+          stroke="#A5F3FC"
+          strokeWidth="1.2"
+          strokeDasharray="6 4"
+        />
+        <path
+          d="M17 62 C3 44, 8 20, 27 28 C37 32, 31 49, 22 59 Z"
+          fill={`url(#${uid}-wing8)`}
+          stroke="#A5F3FC"
+          strokeWidth="1.3"
+        />
+        <path
+          d="M19 76 C7 86, 11 106, 26 100 C33 97, 29 84, 22 77 Z"
+          fill={`url(#${uid}-wing8)`}
+          stroke="#F472B6"
+          strokeWidth="1.1"
+        />
+        <path
+          d="M131 62 C145 44, 140 20, 121 28 C111 32, 117 49, 126 59 Z"
+          fill={`url(#${uid}-wing8)`}
+          stroke="#A5F3FC"
+          strokeWidth="1.3"
+        />
+        <path
+          d="M129 76 C141 86, 137 106, 122 100 C115 97, 119 84, 126 77 Z"
+          fill={`url(#${uid}-wing8)`}
+          stroke="#F472B6"
+          strokeWidth="1.1"
+        />
+        <polygon
+          points="74,5 77,11 83,12 77,14 74,20 71,14 65,12 71,11"
+          fill="#A5F3FC"
+          stroke="#22D3EE"
+          strokeWidth="0.9"
+        />
+        <polygon
+          points="74,129 80,137 74,145 68,137"
+          fill="#EC4899"
+          stroke="#A5F3FC"
+          strokeWidth="1.2"
+        />
+      </svg>
+    );
+  }
+
+  if (frameCode === "lv9_seraph") {
+    return (
+      <svg
+        viewBox="0 0 154 154"
+        className="pointer-events-none absolute inset-0 h-full w-full drop-shadow-[0_0_7px_rgba(236,72,153,0.4)]"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={`${uid}-g9`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FDE047" />
+            <stop offset="50%" stopColor="#EC4899" />
+            <stop offset="100%" stopColor="#7C3AED" />
+          </linearGradient>
+          <linearGradient
+            id={`${uid}-wing9`}
+            x1="0%"
+            y1="0%"
+            x2="100%"
+            y2="100%"
+          >
+            <stop offset="0%" stopColor="#EC4899" />
+            <stop offset="100%" stopColor="#5B21B6" />
+          </linearGradient>
+        </defs>
+        <circle
+          cx="77"
+          cy="77"
+          r="64"
+          fill="none"
+          stroke={`url(#${uid}-g9)`}
+          strokeWidth="5"
+        />
+        <circle
+          cx="77"
+          cy="77"
+          r="59"
+          fill="none"
+          stroke="#FDE047"
+          strokeWidth="1.6"
+        />
+        <path
+          d="M18 65 C4 45, 8 19, 28 28 C39 33, 33 51, 23 62 Z"
+          fill={`url(#${uid}-wing9)`}
+          stroke="#FDE047"
+          strokeWidth="1.4"
+        />
+        <path
+          d="M20 79 C7 89, 11 110, 27 104 C35 101, 31 87, 23 80 Z"
+          fill={`url(#${uid}-wing9)`}
+          stroke="#FBCFE8"
+          strokeWidth="1.2"
+        />
+        <path
+          d="M136 65 C150 45, 146 19, 126 28 C115 33, 121 51, 131 62 Z"
+          fill={`url(#${uid}-wing9)`}
+          stroke="#FDE047"
+          strokeWidth="1.4"
+        />
+        <path
+          d="M134 79 C147 89, 143 110, 127 104 C119 101, 123 87, 131 80 Z"
+          fill={`url(#${uid}-wing9)`}
+          stroke="#FBCFE8"
+          strokeWidth="1.2"
+        />
+        <path
+          d="M66 14 L71 6 L77 11 L83 6 L88 14 Z"
+          fill="#FDE047"
+          stroke="#FEF9C3"
+          strokeWidth="1"
+        />
+        <path
+          d="M75 139 L60 133 C56 131, 55 139, 60 143 L72 145 Z"
+          fill="#EC4899"
+          stroke="#FDE047"
+          strokeWidth="1"
+        />
+        <path
+          d="M79 139 L94 133 C98 131, 99 139, 94 143 L82 145 Z"
+          fill="#EC4899"
+          stroke="#FDE047"
+          strokeWidth="1"
+        />
+        <circle
+          cx="77"
+          cy="141"
+          r="3.5"
+          fill="#FDE047"
+          stroke="#EC4899"
+          strokeWidth="1"
         />
       </svg>
     );

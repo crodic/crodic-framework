@@ -242,6 +242,12 @@ export interface AvatarFrameInfoDto {
   equipped: boolean;
 }
 
+export interface CosplayerLevelTierDto {
+  level: number;
+  minExp: number;
+  titleKey: string;
+}
+
 export interface CosplayerLevelSummaryResDto {
   level: number;
   exp: number;
@@ -250,6 +256,7 @@ export interface CosplayerLevelSummaryResDto {
   nextLevelExp: number | null;
   progressPercent: number;
   equippedFrameCode: string | null;
+  tiers?: CosplayerLevelTierDto[];
   frames: AvatarFrameInfoDto[];
 }
 

@@ -221,6 +221,7 @@ export class CosplayerLevelService {
       nextLevelExp,
       progressPercent,
       equippedFrameCode,
+      tiers: COSPLAYER_LEVEL_TIERS,
       frames: AVATAR_FRAMES.map((frame) => ({
         ...frame,
         unlocked: level >= frame.minLevel,
