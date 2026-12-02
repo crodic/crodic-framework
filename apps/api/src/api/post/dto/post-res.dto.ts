@@ -78,6 +78,12 @@ export class PostAuthorSummaryDto {
 
   @ApiProperty({ example: true })
   isVerified!: boolean;
+
+  @ApiPropertyOptional({ example: 1 })
+  level?: number;
+
+  @ApiPropertyOptional({ example: 'lv10_sovereign', nullable: true })
+  equippedFrameCode?: string | null;
 }
 
 export class PostSummaryResDto {

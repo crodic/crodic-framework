@@ -106,6 +106,15 @@ export class CosplayerSummaryResDto {
   @ApiProperty({ example: 98.5 })
   rankingScore!: number;
 
+  @ApiProperty({ example: 1 })
+  level!: number;
+
+  @ApiProperty({ example: 0 })
+  exp!: number;
+
+  @ApiPropertyOptional({ example: 'lv10_sovereign', nullable: true })
+  equippedFrameCode?: string | null;
+
   @ApiProperty({
     type: [String],
     example: ['Genshin Impact', 'Honkai: Star Rail'],

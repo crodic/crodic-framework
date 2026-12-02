@@ -30,6 +30,8 @@ export interface PostAuthorSummaryDto {
   handle: string;
   avatarUrl?: string | null;
   isVerified: boolean;
+  level?: number;
+  equippedFrameCode?: string | null;
   role?: string;
 }
 

@@ -38,6 +38,11 @@ import { UserResDto } from './dto/user.res.dto';
 import { UserAccountEntity } from './entities/user-account.entity';
 import { UserEntity } from './entities/user.entity';
 import { CosplayerProfileEntity } from '../cosplayer/entities/cosplayer-profile.entity';
+import {
+  COSPLAYER_EXP_ACTION,
+  COSPLAYER_EXP_POINTS,
+} from '../cosplayer/constants/cosplayer-level.constant';
+import { CosplayerLevelService } from '../cosplayer/services/cosplayer-level.service';
 import { PostEntity } from '../post/entities/post.entity';
 import { CollectionEntity } from '../collection/entities/collection.entity';
 import { PostCommentEntity } from '../post/entities/post-comment.entity';
@@ -62,6 +67,8 @@ export class UserService {
     private cls: ClsService,
     private readonly userAccountRecoveryService: UserAccountRecoveryService,
     private readonly dataSource: DataSource,
+    @Optional()
+    private readonly cosplayerLevelService?: CosplayerLevelService,
   ) {}
 
   async findAllUser(query: QueryParams): Promise<Paginated<UserResDto>> {
@@ -362,7 +369,41 @@ export class UserService {
       .getRepository(CosplayerProfileEntity)
       .save(user.cosplayerProfile);
 
+    if (user.cosplayerProfile.isVerified && this.cosplayerLevelService) {
+      await this.cosplayerLevelService.awardExp({
+        userId: user.id,
+        action: COSPLAYER_EXP_ACTION.COSPLAYER_VERIFIED,
+        points: COSPLAYER_EXP_POINTS.COSPLAYER_VERIFIED,
+        idempotencyKey: `cosplayer_verified:${user.id}`,
+        referenceId: String(user.id),
+      });
+    }
+
     return user.toDto(UserResDto);
+  }
+
+  async adjustCosplayerLevel(
+    id: AutoIncrementID,
+    dto: { addExp?: number; setLevel?: number; reason?: string },
+  ): Promise<UserResDto> {
+    const user = await this.userRepository.findOneOrFail({
+      where: { id },
+      relations: ['cosplayerProfile'],
+    });
+
+    if (!user.cosplayerProfile) {
+      throw new NotFoundException('User does not have a cosplayer profile');
+    }
+
+    if (this.cosplayerLevelService) {
+      await this.cosplayerLevelService.adminAdjustExpOrLevel(user.id, dto);
+    }
+
+    const updated = await this.userRepository.findOneOrFail({
+      where: { id },
+      relations: ['cosplayerProfile'],
+    });
+    return updated.toDto(UserResDto);
   }
 
   async handleCosplayerRequest(

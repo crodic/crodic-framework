@@ -207,6 +207,20 @@ export class CosplayerProfileEntity extends AbstractEntity {
   @Column({ name: 'ranking_score', type: 'double precision', default: 0 })
   rankingScore!: number;
 
+  @Column({ type: 'integer', default: 0 })
+  exp!: number;
+
+  @Column({ type: 'smallint', default: 1 })
+  level!: number;
+
+  @Column({
+    name: 'equipped_frame_code',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+  })
+  equippedFrameCode?: string | null;
+
   @OneToMany(() => CosplayerCharacterEntity, (char) => char.cosplayerProfile)
   characters?: Relation<CosplayerCharacterEntity>[];
 

@@ -126,6 +126,18 @@ export class UserCosplayerSummaryResDto {
   @NumberFieldOptional()
   @Expose()
   charactersCount?: number;
+
+  @NumberFieldOptional()
+  @Expose()
+  level?: number;
+
+  @NumberFieldOptional()
+  @Expose()
+  exp?: number;
+
+  @StringFieldOptional()
+  @Expose()
+  equippedFrameCode?: string | null;
 }
 
 @Exclude()

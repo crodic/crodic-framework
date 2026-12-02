@@ -11,10 +11,13 @@ import {
   Get,
   HttpStatus,
   MaxFileSizeValidator,
+  Optional,
   Param,
   ParseFilePipe,
   Patch,
   Post,
+  Put,
+  Query,
   UploadedFile,
   UploadedFiles,
   UseGuards,
@@ -34,13 +37,18 @@ import {
   CosplayerCharacterResDto,
   CosplayerDetailResDto,
 } from '../dto/cosplayer-res.dto';
+import { CosplayerLevelService } from '../services/cosplayer-level.service';
 import { CosplayerService } from '../services/cosplayer.service';
 
 @ApiTags('User Cosplayer Profile')
 @Controller({ path: 'cosplayer', version: '1' })
 @UseGuards(UserAuthGuard)
 export class CosplayerUserController {
-  constructor(private readonly cosplayerService: CosplayerService) {}
+  constructor(
+    private readonly cosplayerService: CosplayerService,
+    @Optional()
+    private readonly cosplayerLevelService?: CosplayerLevelService,
+  ) {}
 
   @Get('me')
   @ApiAuth({
@@ -49,6 +57,40 @@ export class CosplayerUserController {
   })
   getMyProfile(@CurrentUser('id') userId: AutoIncrementID) {
     return this.cosplayerService.getMyProfile(userId);
+  }
+
+  @Get('me/level')
+  @ApiAuth({
+    summary:
+      'Get current user cosplayer level, EXP progress, and unlocked frames',
+  })
+  getMyLevel(@CurrentUser('id') userId: AutoIncrementID) {
+    return this.cosplayerLevelService?.getMyLevelSummary(userId);
+  }
+
+  @Put('me/frame')
+  @ApiAuth({
+    summary: 'Equip or unequip an unlocked avatar frame',
+  })
+  equipMyFrame(
+    @CurrentUser('id') userId: AutoIncrementID,
+    @Body('frameCode') frameCode?: string | null,
+  ) {
+    return this.cosplayerLevelService?.equipFrame(userId, frameCode ?? null);
+  }
+
+  @Get('me/exp-logs')
+  @ApiAuth({
+    summary: 'Get recent EXP history for current cosplayer',
+  })
+  getMyExpLogs(
+    @CurrentUser('id') userId: AutoIncrementID,
+    @Query('limit') limit?: string,
+  ) {
+    return this.cosplayerLevelService?.getMyExpLogs(
+      userId,
+      limit ? Number(limit) : 30,
+    );
   }
 
   @Patch('me')

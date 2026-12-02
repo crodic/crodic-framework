@@ -20,6 +20,7 @@ import { PostEntity } from './entities/post.entity';
 import { PostService } from './services/post.service';
 import { SeriesModule } from '../series/series.module';
 import { CharacterModule } from '../character/character.module';
+import { CosplayerModule } from '../cosplayer/cosplayer.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { CharacterModule } from '../character/character.module';
     TagModule,
     SeriesModule,
     CharacterModule,
+    CosplayerModule,
     EmailQueueModule,
   ],
   controllers: [PostPublicController, PostUserController, PostAdminController],

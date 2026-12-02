@@ -36,6 +36,9 @@ export interface CosplayerSummaryResDto {
   albumsCount: number;
   charactersCount: number;
   rankingScore: number;
+  level?: number;
+  exp?: number;
+  equippedFrameCode?: string | null;
   specialties: string[];
   createdAt: string;
 }
@@ -229,4 +232,60 @@ export const updateMyCharacter = async (
 
 export const deleteMyCharacter = async (id: string): Promise<void> => {
   await http.delete(`/api/v1/cosplayer/me/characters/${id}`);
+};
+
+export interface AvatarFrameInfoDto {
+  code: string;
+  minLevel: number;
+  nameKey: string;
+  unlocked: boolean;
+  equipped: boolean;
+}
+
+export interface CosplayerLevelSummaryResDto {
+  level: number;
+  exp: number;
+  titleKey: string;
+  currentLevelExp: number;
+  nextLevelExp: number | null;
+  progressPercent: number;
+  equippedFrameCode: string | null;
+  frames: AvatarFrameInfoDto[];
+}
+
+export interface CosplayerExpLogResDto {
+  id: string;
+  userId: string;
+  action: string;
+  points: number;
+  referenceId?: string | null;
+  revoked: boolean;
+  createdAt: string;
+}
+
+export const getMyCosplayerLevel =
+  async (): Promise<CosplayerLevelSummaryResDto> => {
+    const { data } = await http.get<CosplayerLevelSummaryResDto>(
+      "/api/v1/cosplayer/me/level"
+    );
+    return data;
+  };
+
+export const equipMyAvatarFrame = async (
+  frameCode: string | null
+): Promise<CosplayerLevelSummaryResDto> => {
+  const { data } = await http.put<CosplayerLevelSummaryResDto>(
+    "/api/v1/cosplayer/me/frame",
+    { frameCode }
+  );
+  return data;
+};
+
+export const getMyExpLogs = async (
+  limit = 30
+): Promise<CosplayerExpLogResDto[]> => {
+  const { data } = await http.get<CosplayerExpLogResDto[]>(
+    `/api/v1/cosplayer/me/exp-logs?limit=${limit}`
+  );
+  return data || [];
 };

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   BadgeCheck,
   CheckCircle2,
+  Crown,
   Edit2Icon,
   RotateCcw,
   Trash2Icon,
@@ -13,6 +14,17 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
 import { RestoreAlertDialog } from '@/components/common/restore-alert-dialog'
 import {
@@ -20,6 +32,7 @@ import {
   TableRowActions,
 } from '@/components/data-table/table-row-actions'
 import {
+  apiAdjustCosplayerLevel,
   apiDeleteUser,
   apiHandleCosplayerRequest,
   apiHardDeleteUser,
@@ -43,6 +56,13 @@ export default function ComponentTableRowActions({
   const queryClient = useQueryClient()
   const [isShowDeleteDialog, setIsShowDeleteDialog] = useState(false)
   const [isShowHardDeleteDialog, setIsShowHardDeleteDialog] = useState(false)
+  const [isShowLevelDialog, setIsShowLevelDialog] = useState(false)
+  const [levelMode, setLevelMode] = useState<'addExp' | 'setLevel'>('addExp')
+  const [expInput, setExpInput] = useState('100')
+  const [targetLevelInput, setTargetLevelInput] = useState(
+    String(row.original.cosplayerProfile?.level ?? 1)
+  )
+  const [reasonInput, setReasonInput] = useState('')
   const [isShowRestoreDialog, setIsShowRestoreDialog] = useState(false)
 
   const isDeleted = Boolean(row.original.deletedAt)
@@ -66,6 +86,22 @@ export default function ComponentTableRowActions({
         t(
           'users.messages.cosplayerVerifyToggleSuccess',
           'Cosplayer verification status updated'
+        )
+      )
+    },
+    onError: restApiErrorHandler,
+  })
+
+  const adjustLevelMutation = useMutation({
+    mutationFn: apiAdjustCosplayerLevel,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      setIsShowLevelDialog(false)
+      setReasonInput('')
+      toast.success(
+        t(
+          'users.messages.cosplayerLevelAdjusted',
+          'Đã cập nhật EXP / Level cho Cosplayer'
         )
       )
     },
@@ -258,6 +294,134 @@ export default function ComponentTableRowActions({
           confirmText={t('users.deleteDialog.softConfirm', 'Đưa vào thùng rác')}
         />
       )}
+      {isShowLevelDialog && row.original.cosplayerProfile && (
+        <Dialog open={isShowLevelDialog} onOpenChange={setIsShowLevelDialog}>
+          <DialogContent className='sm:max-w-[420px]'>
+            <DialogHeader>
+              <DialogTitle>
+                {t('users.levelDialog.title', 'Điều chỉnh Level / EXP')}
+              </DialogTitle>
+              <DialogDescription>
+                {row.original.cosplayerProfile.displayName} — Lv.
+                {row.original.cosplayerProfile.level ?? 1} (
+                {row.original.cosplayerProfile.exp ?? 0} EXP)
+              </DialogDescription>
+            </DialogHeader>
+            <div className='space-y-4 py-2'>
+              <div className='flex gap-2'>
+                <Button
+                  type='button'
+                  size='sm'
+                  variant={levelMode === 'addExp' ? 'default' : 'outline'}
+                  onClick={() => setLevelMode('addExp')}
+                >
+                  {t('users.levelDialog.addExpMode', 'Cộng / Trừ EXP')}
+                </Button>
+                <Button
+                  type='button'
+                  size='sm'
+                  variant={levelMode === 'setLevel' ? 'default' : 'outline'}
+                  onClick={() => setLevelMode('setLevel')}
+                >
+                  {t('users.levelDialog.setLevelMode', 'Đặt Level (1–10)')}
+                </Button>
+              </div>
+
+              {levelMode === 'addExp' ? (
+                <div className='space-y-2'>
+                  <Label htmlFor='admin-add-exp'>
+                    {t('users.levelDialog.expAmount', 'Số EXP cộng thêm')}
+                  </Label>
+                  <Input
+                    id='admin-add-exp'
+                    type='number'
+                    value={expInput}
+                    onChange={(e) => setExpInput(e.target.value)}
+                  />
+                  <div className='flex flex-wrap gap-1.5'>
+                    {[50, 100, 300, 500, 1000].map((preset) => (
+                      <Button
+                        key={preset}
+                        type='button'
+                        size='sm'
+                        variant='secondary'
+                        onClick={() => setExpInput(String(preset))}
+                      >
+                        +{preset}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className='space-y-2'>
+                  <Label htmlFor='admin-set-level'>
+                    {t(
+                      'users.levelDialog.targetLevel',
+                      'Level mục tiêu (1–10)'
+                    )}
+                  </Label>
+                  <Input
+                    id='admin-set-level'
+                    type='number'
+                    min={1}
+                    max={10}
+                    value={targetLevelInput}
+                    onChange={(e) => setTargetLevelInput(e.target.value)}
+                  />
+                </div>
+              )}
+
+              <div className='space-y-2'>
+                <Label htmlFor='admin-level-reason'>
+                  {t('users.levelDialog.reason', 'Lý do (tuỳ chọn)')}
+                </Label>
+                <Input
+                  id='admin-level-reason'
+                  placeholder='VD: Thưởng sự kiện cosplay...'
+                  value={reasonInput}
+                  onChange={(e) => setReasonInput(e.target.value)}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => setIsShowLevelDialog(false)}
+              >
+                {t('common.cancel', 'Hủy')}
+              </Button>
+              <Button
+                type='button'
+                disabled={adjustLevelMutation.isPending}
+                onClick={() => {
+                  if (levelMode === 'addExp') {
+                    const addExp = Number(expInput)
+                    if (!Number.isFinite(addExp) || addExp === 0) return
+                    adjustLevelMutation.mutate({
+                      id: row.original.id,
+                      addExp: Math.trunc(addExp),
+                      reason: reasonInput.trim() || undefined,
+                    })
+                  } else {
+                    const setLevel = Math.min(
+                      10,
+                      Math.max(1, Math.floor(Number(targetLevelInput) || 1))
+                    )
+                    adjustLevelMutation.mutate({
+                      id: row.original.id,
+                      setLevel,
+                      reason: reasonInput.trim() || undefined,
+                    })
+                  }
+                }}
+              >
+                {t('common.save', 'Lưu')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
       <TableRowAction
         label={t('users.actions.edit', 'Edit user')}
         icon={<Edit2Icon className='text-primary size-4' aria-hidden='true' />}
@@ -285,33 +449,51 @@ export default function ComponentTableRowActions({
         disabled={toggleVerifyMutation.isPending}
       />
       {row.original.cosplayerProfile && (
-        <TableRowAction
-          label={
-            <>
-              {row.original.cosplayerProfile.isVerified
-                ? t(
-                    'users.actions.unverifyCosplayer',
-                    'Thu hồi tích xanh Cosplayer'
-                  )
-                : t(
-                    'users.actions.verifyCosplayer',
-                    'Duyệt tích xanh Cosplayer'
-                  )}
-            </>
-          }
-          icon={
-            <CheckCircle2
-              className={`size-4 ${
-                row.original.cosplayerProfile.isVerified
-                  ? 'fill-primary text-primary dark:fill-primary'
-                  : 'text-muted-foreground'
-              }`}
-              aria-hidden='true'
-            />
-          }
-          onSelect={() => toggleCosplayerVerifyMutation.mutate(row.original.id)}
-          disabled={toggleCosplayerVerifyMutation.isPending}
-        />
+        <>
+          <TableRowAction
+            label={
+              <>
+                {row.original.cosplayerProfile.isVerified
+                  ? t(
+                      'users.actions.unverifyCosplayer',
+                      'Thu hồi tích xanh Cosplayer'
+                    )
+                  : t(
+                      'users.actions.verifyCosplayer',
+                      'Duyệt tích xanh Cosplayer'
+                    )}
+              </>
+            }
+            icon={
+              <CheckCircle2
+                className={`size-4 ${
+                  row.original.cosplayerProfile.isVerified
+                    ? 'fill-primary text-primary dark:fill-primary'
+                    : 'text-muted-foreground'
+                }`}
+                aria-hidden='true'
+              />
+            }
+            onSelect={() =>
+              toggleCosplayerVerifyMutation.mutate(row.original.id)
+            }
+            disabled={toggleCosplayerVerifyMutation.isPending}
+          />
+          <TableRowAction
+            label={
+              <>{t('users.actions.adjustLevel', 'Điều chỉnh Level / EXP')}</>
+            }
+            icon={
+              <Crown className='size-4 text-violet-500' aria-hidden='true' />
+            }
+            onSelect={() => {
+              setTargetLevelInput(
+                String(row.original.cosplayerProfile?.level ?? 1)
+              )
+              setIsShowLevelDialog(true)
+            }}
+          />
+        </>
       )}
       {Boolean(
         row.original.cosplayerRequestPending ||

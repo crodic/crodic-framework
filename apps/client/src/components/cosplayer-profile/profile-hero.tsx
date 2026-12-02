@@ -25,6 +25,7 @@ import {
   Facebook,
   Instagram,
   Twitter,
+  Crown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +46,11 @@ import { toggleFollow, checkIsFollowing } from "@/services/social";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ProfileEditDialog } from "./profile-edit-dialog";
+import { AvatarFrameDialog } from "./avatar-frame-dialog";
+import {
+  CosplayerAvatar,
+  CosplayerLevelBadge,
+} from "@/components/cosplayer/cosplayer-avatar";
 import { useTranslations } from "next-intl";
 import { useProfile } from "@/hooks/use-profile";
 import { useAuthStore } from "@/store/use-auth-store";
@@ -66,6 +72,7 @@ export function ProfileHero({
 }: ProfileHeroProps) {
   const t = useTranslations("Profile");
   const tCos = useTranslations("CosplayerProfile");
+  const tLevel = useTranslations("CosplayerLevel");
   const queryClient = useQueryClient();
   const router = useRouter();
   const { data: currentUser } = useProfile();
@@ -104,6 +111,7 @@ export function ProfileHero({
   const [likesCount, setLikesCount] = useState(profile.totalLikesCount || 0);
   const [copiedLink, setCopiedLink] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isFrameDialogOpen, setIsFrameDialogOpen] = useState(false);
   const [isApplicationDialogOpen, setIsApplicationDialogOpen] = useState(false);
   const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
 
@@ -326,30 +334,24 @@ export function ProfileHero({
         <div className="-mt-14 mb-4 flex flex-col gap-4 sm:-mt-16 md:-mt-20 lg:flex-row lg:items-end lg:justify-between">
           {/* Left Column: Avatar + Details */}
           <div className="flex min-w-0 flex-1 flex-col items-center gap-3.5 text-center sm:flex-row sm:items-end sm:gap-5 sm:text-left">
-            {/* Avatar with Glow and Camera badge for owner */}
-            <div className="group/avatar bg-background ring-background ring-offset-primary/20 relative size-24 shrink-0 rounded-full p-1 shadow-2xl ring-4 ring-offset-2 transition-all duration-300 sm:size-28 md:size-32">
-              <div className="bg-muted relative size-full overflow-hidden rounded-full">
-                {profile.avatarUrl ? (
-                  <Image
-                    src={profile.avatarUrl}
-                    alt={profile.displayName}
-                    fill
-                    sizes="144px"
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="bg-primary/20 text-primary flex size-full items-center justify-center text-3xl font-bold">
-                    {profile.displayName.slice(0, 1)}
-                  </div>
-                )}
-              </div>
+            {/* Avatar with Frame Overlay and Camera badge for owner */}
+            <div className="group/avatar relative shrink-0">
+              <CosplayerAvatar
+                src={profile.avatarUrl}
+                alt={profile.displayName}
+                frameCode={profile.equippedFrameCode}
+                level={profile.level ?? 1}
+                size="2xl"
+                showLevelPill
+                imageClassName="ring-4 ring-background shadow-2xl"
+              />
 
               {isOwnerView && (
                 <button
                   type="button"
                   disabled={isUploadingAvatar}
                   onClick={() => avatarFileRef.current?.click()}
-                  className={`absolute inset-1 flex cursor-pointer items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs transition-opacity hover:bg-black/85 ${
+                  className={`absolute inset-0 z-10 flex cursor-pointer items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs transition-opacity hover:bg-black/85 ${
                     isUploadingAvatar
                       ? "opacity-100"
                       : "opacity-0 group-hover/avatar:opacity-100"
@@ -379,6 +381,7 @@ export function ProfileHero({
                 <h1 className="text-foreground text-xl font-extrabold tracking-tight wrap-anywhere sm:text-2xl md:text-3xl">
                   {profile.displayName}
                 </h1>
+                <CosplayerLevelBadge level={profile.level ?? 1} />
                 {profile.isVerified && (
                   <div title={tCos("verifiedBadge")} className="inline-flex">
                     <BadgeCheck
@@ -550,6 +553,16 @@ export function ProfileHero({
                 >
                   <Pencil className="size-4 shrink-0" />
                   <span className="truncate">{t("editProfile")}</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsFrameDialogOpen(true)}
+                  className="h-10 min-w-0 gap-1.5 rounded-xl border-violet-500/40 px-2.5 text-xs font-semibold text-violet-600 hover:bg-violet-500/10 sm:px-3.5 sm:text-sm dark:text-violet-300"
+                >
+                  <Crown className="size-4 shrink-0" />
+                  <span className="truncate">{tLevel("openFramesButton")}</span>
                 </Button>
 
                 {onToggleViewMode && (
@@ -728,6 +741,23 @@ export function ProfileHero({
           }
         }}
       />
+
+      {/* Avatar Frame & Level Dialog Modal */}
+      {isOwnerView && (
+        <AvatarFrameDialog
+          open={isFrameDialogOpen}
+          onOpenChange={setIsFrameDialogOpen}
+          avatarUrl={profile.avatarUrl}
+          displayName={profile.displayName}
+          onFrameUpdated={(summary) => {
+            onProfileUpdate?.({
+              equippedFrameCode: summary.equippedFrameCode,
+              level: summary.level,
+              exp: summary.exp,
+            });
+          }}
+        />
+      )}
 
       {/* Cosplayer Application Dialog */}
       <CosplayerApplicationDialog

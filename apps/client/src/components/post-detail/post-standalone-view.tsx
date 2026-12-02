@@ -23,6 +23,10 @@ import {
   Trash2,
 } from "lucide-react";
 import { ReportDialog } from "@/components/common/report-dialog";
+import {
+  CosplayerAvatar,
+  CosplayerLevelBadge,
+} from "@/components/cosplayer/cosplayer-avatar";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -465,21 +469,15 @@ export function PostStandaloneView({
               <div className="flex items-center gap-3">
                 <Link
                   href={`/cosplayer/${authorHandle}`}
-                  className="border-border/60 relative size-10 shrink-0 overflow-hidden rounded-full border sm:size-11"
+                  className="relative shrink-0"
                 >
-                  {post.author?.avatarUrl ? (
-                    <Image
-                      src={post.author.avatarUrl}
-                      alt={post.author.displayName}
-                      fill
-                      sizes="44px"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="bg-primary/20 text-primary flex size-full items-center justify-center text-sm font-bold">
-                      {post.author?.displayName?.slice(0, 1) || "C"}
-                    </div>
-                  )}
+                  <CosplayerAvatar
+                    src={post.author?.avatarUrl}
+                    alt={post.author?.displayName || "Cosplayer"}
+                    frameCode={post.author?.equippedFrameCode}
+                    level={post.author?.level}
+                    size="md"
+                  />
                 </Link>
 
                 <div>
@@ -490,6 +488,7 @@ export function PostStandaloneView({
                     >
                       {post.author?.displayName}
                     </Link>
+                    <CosplayerLevelBadge level={post.author?.level} />
                     {post.author?.isVerified && (
                       <BadgeCheck className="size-3.5 fill-sky-400/20 text-sky-400" />
                     )}
@@ -760,21 +759,15 @@ export function PostStandaloneView({
             <div className="flex items-center gap-3.5">
               <Link
                 href={`/cosplayer/${authorHandle}`}
-                className="border-border/60 relative size-14 shrink-0 overflow-hidden rounded-full border"
+                className="relative shrink-0"
               >
-                {post.author?.avatarUrl ? (
-                  <Image
-                    src={post.author.avatarUrl}
-                    alt={post.author.displayName}
-                    fill
-                    sizes="56px"
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="bg-primary/20 text-primary flex size-full items-center justify-center text-lg font-bold">
-                    {post.author?.displayName?.slice(0, 1) || "C"}
-                  </div>
-                )}
+                <CosplayerAvatar
+                  src={post.author?.avatarUrl}
+                  alt={post.author?.displayName || "Cosplayer"}
+                  frameCode={post.author?.equippedFrameCode}
+                  level={post.author?.level}
+                  size="lg"
+                />
               </Link>
 
               <div className="min-w-0 flex-1">
@@ -785,6 +778,7 @@ export function PostStandaloneView({
                   >
                     {post.author?.displayName}
                   </Link>
+                  <CosplayerLevelBadge level={post.author?.level} />
                   {post.author?.isVerified && (
                     <BadgeCheck className="size-3.5 shrink-0 fill-sky-400/20 text-sky-400" />
                   )}

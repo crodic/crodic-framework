@@ -1,11 +1,16 @@
 import { QueryBuilder, QueryParams } from '../../../common/query-builder';
 import { Paginated } from '../../../common/dto/offset-pagination/paginated.dto';
 import { AutoIncrementID } from '../../../common/types/common.type';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { UserEntity } from '../../user/entities/user.entity';
 import { CosplayerProfileEntity } from '../../cosplayer/entities/cosplayer-profile.entity';
+import {
+  COSPLAYER_EXP_ACTION,
+  COSPLAYER_EXP_POINTS,
+} from '../../cosplayer/constants/cosplayer-level.constant';
+import { CosplayerLevelService } from '../../cosplayer/services/cosplayer-level.service';
 import {
   ENotificationCategory,
   ENotificationType,
@@ -22,6 +27,8 @@ export class SocialService {
     private readonly followRepo: Repository<UserFollowEntity>,
     @InjectRepository(UserEntity)
     private readonly userRepo: Repository<UserEntity>,
+    @Optional()
+    private readonly cosplayerLevelService?: CosplayerLevelService,
   ) {}
 
   /**
@@ -82,6 +89,25 @@ export class SocialService {
           subjectId: followerId,
         });
         await em.save(NotificationEntity, notification);
+
+        if (this.cosplayerLevelService) {
+          const followerUser = await em.findOne(UserEntity, {
+            where: { id: followerId },
+            select: ['id', 'verifiedAt'],
+          });
+          if (followerUser?.verifiedAt) {
+            await this.cosplayerLevelService.awardExp(
+              {
+                userId: followingId,
+                action: COSPLAYER_EXP_ACTION.FOLLOWER_GAIN,
+                points: COSPLAYER_EXP_POINTS.FOLLOWER_GAIN,
+                idempotencyKey: `follower_gain:${followingId}:${followerId}`,
+                referenceId: String(followerId),
+              },
+              em,
+            );
+          }
+        }
       }
 
       const targetUser = await em.findOne(UserEntity, {

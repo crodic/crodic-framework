@@ -18,6 +18,10 @@ import {
   Trash2,
 } from "lucide-react";
 import { ReportDialog } from "@/components/common/report-dialog";
+import {
+  CosplayerAvatar,
+  CosplayerLevelBadge,
+} from "@/components/cosplayer/cosplayer-avatar";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -257,21 +261,15 @@ export function FeedPostCard({ post }: FeedPostCardProps) {
           <div className="flex items-center gap-3">
             <Link
               href={`/cosplayer/${post.author.handle.replace("@", "") || post.author.id}`}
-              className="group ring-primary/20 hover:ring-primary/60 relative size-10 shrink-0 overflow-hidden rounded-full ring-2 transition-all sm:size-11"
+              className="group relative shrink-0"
             >
-              {post.author.avatarUrl ? (
-                <Image
-                  src={post.author.avatarUrl}
-                  alt={post.author.displayName}
-                  fill
-                  sizes="44px"
-                  className="object-cover"
-                />
-              ) : (
-                <div className="bg-primary/10 text-primary flex size-full items-center justify-center font-bold">
-                  {post.author.displayName.slice(0, 1)}
-                </div>
-              )}
+              <CosplayerAvatar
+                src={post.author.avatarUrl}
+                alt={post.author.displayName}
+                frameCode={post.author.equippedFrameCode}
+                level={post.author.level}
+                size="md"
+              />
             </Link>
 
             <div>
@@ -282,6 +280,7 @@ export function FeedPostCard({ post }: FeedPostCardProps) {
                 >
                   {post.author.displayName}
                 </Link>
+                <CosplayerLevelBadge level={post.author.level} />
                 {post.author.isVerified && (
                   <span className="bg-primary/20 text-primary flex size-4 items-center justify-center rounded-full">
                     <Check className="size-2.5 stroke-[3]" />

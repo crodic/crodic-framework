@@ -43,6 +43,24 @@ export async function apiToggleCosplayerVerify(id: string) {
   return await http.patch(`/users/${id}/cosplayer-verify`)
 }
 
+export async function apiAdjustCosplayerLevel({
+  id,
+  addExp,
+  setLevel,
+  reason,
+}: {
+  id: string
+  addExp?: number
+  setLevel?: number
+  reason?: string
+}) {
+  return await http.patch(`/users/${id}/cosplayer-level`, {
+    addExp,
+    setLevel,
+    reason,
+  })
+}
+
 export async function apiHandleCosplayerRequest({
   id,
   approved,

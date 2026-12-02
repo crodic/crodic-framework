@@ -7,7 +7,9 @@ import { UserEntity } from '../user/entities/user.entity';
 import { CosplayerPublicController } from './controllers/cosplayer-public.controller';
 import { CosplayerUserController } from './controllers/cosplayer-user.controller';
 import { CosplayerCharacterEntity } from './entities/cosplayer-character.entity';
+import { CosplayerExpLogEntity } from './entities/cosplayer-exp-log.entity';
 import { CosplayerProfileEntity } from './entities/cosplayer-profile.entity';
+import { CosplayerLevelService } from './services/cosplayer-level.service';
 import { CosplayerService } from './services/cosplayer.service';
 
 @Module({
@@ -15,6 +17,7 @@ import { CosplayerService } from './services/cosplayer.service';
     TypeOrmModule.forFeature([
       CosplayerProfileEntity,
       CosplayerCharacterEntity,
+      CosplayerExpLogEntity,
       UserEntity,
     ]),
     TagModule,
@@ -22,7 +25,7 @@ import { CosplayerService } from './services/cosplayer.service';
     CharacterModule,
   ],
   controllers: [CosplayerPublicController, CosplayerUserController],
-  providers: [CosplayerService],
-  exports: [TypeOrmModule, CosplayerService],
+  providers: [CosplayerService, CosplayerLevelService],
+  exports: [TypeOrmModule, CosplayerService, CosplayerLevelService],
 })
 export class CosplayerModule {}

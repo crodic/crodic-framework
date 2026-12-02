@@ -1993,5 +1993,44 @@
     "email": "alice01422@gmail.com",
     "suffix": "để nhận nhiều đặc quyền khi dự án mở chính thức.",
     "close": "Đóng thông báo"
+  },
+  "CosplayerLevel": {
+    "openFramesButton": "Khung Avatar",
+    "dialogTitle": "Cấp độ Cosplayer & Khung Avatar",
+    "dialogDescription": "Tích lũy EXP bằng cách đăng album chất lượng, nhận lượt thích xác thực, tăng người theo dõi và lên nổi bật.",
+    "loading": "Đang tải tiến độ cấp độ...",
+    "loadError": "Không thể tải thông tin cấp độ.",
+    "levelLabel": "Cấp {level}",
+    "maxLevel": "Cấp tối đa",
+    "framesTitle": "Bộ sưu tập Khung Avatar",
+    "removeFrame": "Gỡ khung",
+    "unlockAtLevel": "Mở khóa ở Lv.{level}",
+    "equip": "Trang bị",
+    "equipped": "Đang dùng",
+    "locked": "Chưa mở",
+    "saving": "Đang lưu...",
+    "equipSuccess": "Đã cập nhật khung avatar!",
+    "unequipSuccess": "Đã gỡ khung avatar.",
+    "equipError": "Không thể cập nhật khung avatar.",
+    "titles": {
+      "novice": "Tân Binh",
+      "apprentice": "Học Việc",
+      "risingStar": "Ngôi Sao Mới",
+      "artisan": "Nghệ Nhân",
+      "prismWeaver": "Dệt Ánh Sáng",
+      "luminary": "Tỏa Sáng",
+      "papillonAce": "Cánh Bướm Tinh Anh",
+      "grandmaster": "Đại Sư",
+      "mythicIcon": "Biểu Tượng Huyền Thoại",
+      "celestialSovereign": "Nữ Hoàng Kosume"
+    },
+    "frames": {
+      "lv1Spark": "Vòng Sao Khởi Đầu",
+      "lv2Rose": "Nơ Hồng Ngọt Ngào",
+      "lv3Violet": "Huy Hiệu Tím Hoàng Gia",
+      "lv5Prism": "Lăng Kính Cyan",
+      "lv7Papillon": "Đôi Cánh Papillon",
+      "lv10Sovereign": "Vương Miện Kosume"
+    }
   }
 }

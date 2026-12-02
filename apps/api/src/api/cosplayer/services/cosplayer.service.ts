@@ -772,6 +772,9 @@ export class CosplayerService {
       albumsCount: Number(p.albumsCount || 0),
       charactersCount: Number(p.charactersCount || 0),
       rankingScore: Number(p.rankingScore || 0),
+      level: Number(p.level || 1),
+      exp: Number(p.exp || 0),
+      equippedFrameCode: p.equippedFrameCode ?? null,
       specialties: p.specialties || [],
       createdAt: p.createdAt,
     };

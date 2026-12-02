@@ -27,6 +27,7 @@ import {
 import { CosplayerCharacterResDto } from '../cosplayer/dto/cosplayer-res.dto';
 import { CreateUserReqDto } from './dto/create-user.req.dto';
 import {
+  AdjustCosplayerLevelReqDto,
   HandleCosplayerRequestReqDto,
   UpdateUserReqDto,
 } from './dto/update-user.req.dto';
@@ -179,6 +180,22 @@ Response includes paginated data, metadata, and navigation links.`,
   )
   toggleCosplayerVerify(@Param('id') id: AutoIncrementID): Promise<UserResDto> {
     return this.userService.toggleCosplayerVerify(id);
+  }
+
+  @Patch(':id/cosplayer-level')
+  @ApiAuth({
+    type: UserResDto,
+    summary: 'Admin adjust cosplayer EXP or set cosplayer level',
+  })
+  @ApiParam({ name: 'id', type: 'String' })
+  @CheckPolicies((ability: AppAbility) =>
+    ability.can(AppActions.Update, AppSubjects.User),
+  )
+  adjustCosplayerLevel(
+    @Param('id') id: AutoIncrementID,
+    @Body() dto: AdjustCosplayerLevelReqDto,
+  ): Promise<UserResDto> {
+    return this.userService.adjustCosplayerLevel(id, dto);
   }
 
   @Patch(':id/cosplayer-request')

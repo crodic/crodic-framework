@@ -28,6 +28,7 @@ import {
   EAlbumCategory,
   EMediaType,
   EPostStatus,
+  EPostType,
 } from '../constants/post.constant';
 import {
   CreatePostCommentReqDto,
@@ -56,6 +57,12 @@ import { EntityTaggingService } from '../../tag/services/entity-tagging.service'
 import { TagService } from '../../tag/services/tag.service';
 import { SeriesService } from '../../series/services/series.service';
 import { CharacterService } from '../../character/services/character.service';
+import {
+  COSPLAYER_EXP_ACTION,
+  COSPLAYER_EXP_DAILY_CAPS,
+  COSPLAYER_EXP_POINTS,
+} from '../../cosplayer/constants/cosplayer-level.constant';
+import { CosplayerLevelService } from '../../cosplayer/services/cosplayer-level.service';
 import {
   ENotificationCategory,
   ENotificationType,
@@ -111,6 +118,8 @@ export class PostService {
     private readonly seriesService?: SeriesService,
     @Optional()
     private readonly characterService?: CharacterService,
+    @Optional()
+    private readonly cosplayerLevelService?: CosplayerLevelService,
   ) {}
 
   /**
@@ -953,6 +962,25 @@ export class PostService {
         );
       }
 
+      if (
+        this.cosplayerLevelService &&
+        savedPost.status === EPostStatus.PUBLISHED &&
+        savedPost.isPublic &&
+        (savedMedia.length >= 3 || savedPost.postType === EPostType.VIDEO)
+      ) {
+        await this.cosplayerLevelService.awardExp(
+          {
+            userId: authorId,
+            action: COSPLAYER_EXP_ACTION.POST_PUBLISH,
+            points: COSPLAYER_EXP_POINTS.POST_PUBLISH,
+            idempotencyKey: `post_publish:${savedPost.id}`,
+            referenceId: String(savedPost.id),
+            dailyCapCount: COSPLAYER_EXP_DAILY_CAPS.POST_PUBLISH_MAX_COUNT,
+          },
+          em,
+        );
+      }
+
       const profile = await em.findOne(CosplayerProfileEntity, {
         where: { userId: authorId },
       });
@@ -1304,6 +1332,14 @@ export class PostService {
         }
       }
 
+      if (this.cosplayerLevelService) {
+        await this.cosplayerLevelService.revokeByReference(
+          COSPLAYER_EXP_ACTION.POST_PUBLISH,
+          String(postId),
+          em,
+        );
+      }
+
       if (this.seriesService && post.seriesId) {
         await this.seriesService.reconcileCounts(post.seriesId, em);
       }
@@ -1497,6 +1533,15 @@ export class PostService {
     post.isFeaturedWork =
       isFeatured !== undefined ? isFeatured : !post.isFeaturedWork;
     const saved = await this.postRepo.save(post);
+    if (saved.isFeaturedWork && this.cosplayerLevelService) {
+      await this.cosplayerLevelService.awardExp({
+        userId: saved.authorId,
+        action: COSPLAYER_EXP_ACTION.FEATURED_WORK,
+        points: COSPLAYER_EXP_POINTS.FEATURED_WORK,
+        idempotencyKey: `featured_work:${saved.id}`,
+        referenceId: String(saved.id),
+      });
+    }
     return this.findOneAdmin(saved.id);
   }
 
@@ -1520,6 +1565,32 @@ export class PostService {
       post.isPublic = isPublic;
     }
     const saved = await this.postRepo.save(post);
+
+    if (this.cosplayerLevelService) {
+      if (
+        saved.status === EPostStatus.PUBLISHED &&
+        saved.isPublic &&
+        (Number(saved.photosCount || 0) >= 3 ||
+          saved.postType === EPostType.VIDEO)
+      ) {
+        await this.cosplayerLevelService.awardExp({
+          userId: saved.authorId,
+          action: COSPLAYER_EXP_ACTION.POST_PUBLISH,
+          points: COSPLAYER_EXP_POINTS.POST_PUBLISH,
+          idempotencyKey: `post_publish:${saved.id}`,
+          referenceId: String(saved.id),
+          dailyCapCount: COSPLAYER_EXP_DAILY_CAPS.POST_PUBLISH_MAX_COUNT,
+        });
+      } else if (
+        saved.status === EPostStatus.HIDDEN ||
+        saved.status === EPostStatus.ARCHIVED
+      ) {
+        await this.cosplayerLevelService.revokeByReference(
+          COSPLAYER_EXP_ACTION.POST_PUBLISH,
+          String(saved.id),
+        );
+      }
+    }
 
     if (oldStatus !== status) {
       try {
@@ -1685,6 +1756,14 @@ export class PostService {
         );
       }
 
+      if (this.cosplayerLevelService) {
+        await this.cosplayerLevelService.revokeByReference(
+          COSPLAYER_EXP_ACTION.POST_PUBLISH,
+          String(postId),
+          em,
+        );
+      }
+
       const profile = await em.findOne(CosplayerProfileEntity, {
         where: { userId: post.authorId },
       });
@@ -1757,6 +1836,29 @@ export class PostService {
             subjectId: post.id,
           });
           await em.save(NotificationEntity, notification);
+
+          if (this.cosplayerLevelService) {
+            const liker = await em.findOne(UserEntity, {
+              where: { id: userId },
+              select: ['id', 'verifiedAt'],
+            });
+            if (liker?.verifiedAt) {
+              await this.cosplayerLevelService.awardExp(
+                {
+                  userId: post.authorId,
+                  action: COSPLAYER_EXP_ACTION.POST_LIKE,
+                  points: COSPLAYER_EXP_POINTS[COSPLAYER_EXP_ACTION.POST_LIKE],
+                  idempotencyKey: `post_like:${postId}:${userId}`,
+                  referenceId: String(postId),
+                  dailyCapPoints:
+                    COSPLAYER_EXP_DAILY_CAPS[COSPLAYER_EXP_ACTION.POST_LIKE]
+                      .maxPointsPerDay,
+                  metadata: { postId, likerUserId: userId },
+                },
+                em,
+              );
+            }
+          }
         }
         const updated = await em.findOneOrFail(PostEntity, {
           where: { id: postId },
@@ -2209,6 +2311,8 @@ export class PostService {
             : `@author${post.authorId}`,
         avatarUrl: profile?.avatarUrl ?? post.author?.avatar ?? null,
         isVerified: profile?.isVerified ?? false,
+        level: profile ? Number(profile.level || 1) : 1,
+        equippedFrameCode: profile?.equippedFrameCode ?? null,
       },
       isLikedByCurrentUser: isLiked,
       isSavedByCurrentUser: isSaved,

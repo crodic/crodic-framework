@@ -1993,5 +1993,44 @@
     "email": "alice01422@gmail.com",
     "suffix": "to unlock exclusive perks at official launch.",
     "close": "Dismiss announcement"
+  },
+  "CosplayerLevel": {
+    "openFramesButton": "Frames",
+    "dialogTitle": "Cosplayer Level & Avatar Frames",
+    "dialogDescription": "Earn EXP by publishing quality albums, receiving verified likes, gaining followers, and getting featured.",
+    "loading": "Loading level progress...",
+    "loadError": "Could not load level information.",
+    "levelLabel": "Level {level}",
+    "maxLevel": "Max Level",
+    "framesTitle": "Avatar Frames",
+    "removeFrame": "Remove frame",
+    "unlockAtLevel": "Unlocks at Lv.{level}",
+    "equip": "Equip",
+    "equipped": "Equipped",
+    "locked": "Locked",
+    "saving": "Saving...",
+    "equipSuccess": "Avatar frame updated!",
+    "unequipSuccess": "Avatar frame removed.",
+    "equipError": "Failed to update avatar frame.",
+    "titles": {
+      "novice": "Novice",
+      "apprentice": "Apprentice",
+      "risingStar": "Rising Star",
+      "artisan": "Artisan",
+      "prismWeaver": "Prism Weaver",
+      "luminary": "Luminary",
+      "papillonAce": "Papillon Ace",
+      "grandmaster": "Grandmaster",
+      "mythicIcon": "Mythic Icon",
+      "celestialSovereign": "Celestial Sovereign"
+    },
+    "frames": {
+      "lv1Spark": "Starlight Ring",
+      "lv2Rose": "Rose Ribbon",
+      "lv3Violet": "Violet Crest",
+      "lv5Prism": "Cyan Prism",
+      "lv7Papillon": "Papillon Wings",
+      "lv10Sovereign": "Kosume Sovereign"
+    }
   }
 }

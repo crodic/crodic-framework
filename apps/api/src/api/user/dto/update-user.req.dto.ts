@@ -2,6 +2,7 @@ import { OmitType } from '@nestjs/swagger';
 import {
   BooleanField,
   ClassFieldOptional,
+  NumberFieldOptional,
   StringFieldOptional,
 } from '../../../decorators/field.decorators';
 import {
@@ -24,4 +25,15 @@ export class UpdateUserReqDto extends OmitType(CreateUserReqDto, [
 export class HandleCosplayerRequestReqDto {
   @BooleanField()
   approved!: boolean;
+}
+
+export class AdjustCosplayerLevelReqDto {
+  @NumberFieldOptional({ int: true })
+  addExp?: number;
+
+  @NumberFieldOptional({ int: true, min: 1, max: 10 })
+  setLevel?: number;
+
+  @StringFieldOptional({ maxLength: 240 })
+  reason?: string;
 }
