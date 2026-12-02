@@ -14,7 +14,6 @@ export class FileValidator {
     'application/javascript',
     'text/javascript',
     'application/x-javascript',
-    'image/svg+xml',
     'application/x-sh',
     'application/x-msdownload',
   ]);
@@ -26,7 +25,6 @@ export class FileValidator {
     'js',
     'mjs',
     'cjs',
-    'svg',
     'sh',
     'exe',
     'php',
@@ -45,6 +43,20 @@ export class FileValidator {
       FileValidator.DANGEROUS_EXTENSIONS.has(ext)
     ) {
       throw new BadRequestException(`Invalid file type: ${mime}`);
+    }
+  }
+
+  static validateSafeSvgBuffer(buffer?: Buffer): void {
+    if (!buffer || buffer.length === 0) return;
+    const content = buffer.toString('utf8');
+    if (
+      /<script[\s>]/i.test(content) ||
+      /javascript:/i.test(content) ||
+      /\son[a-z]+\s*=/i.test(content)
+    ) {
+      throw new BadRequestException(
+        'Unsafe SVG content: scripts and inline event handlers are not allowed',
+      );
     }
   }
 
@@ -87,6 +99,12 @@ export class FileValidator {
         file.mimetype,
         file.originalname,
       );
+    }
+
+    const normalizedMime = (file.mimetype || '').toLowerCase();
+    const ext = (file.originalname?.split('.').pop() || '').toLowerCase();
+    if (normalizedMime === 'image/svg+xml' || ext === 'svg') {
+      FileValidator.validateSafeSvgBuffer(file.buffer);
     }
 
     if (

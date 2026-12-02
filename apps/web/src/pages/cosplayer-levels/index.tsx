@@ -48,7 +48,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { Textarea } from '@/components/ui/textarea'
 import { Main } from '@/components/layout/main'
 import { FilePickerDialog } from '@/pages/files/file-picker-dialog'
 import {
@@ -117,7 +116,6 @@ export function PageCosplayerLevels() {
       code: '',
       name: '',
       svgPreset: 'lv10_sovereign',
-      svgCode: '',
       imageUrl: '',
       isAnimated: false,
       scaleRatio: 1.3,
@@ -127,7 +125,6 @@ export function PageCosplayerLevels() {
   })
 
   const watchedSvgPreset = frameForm.watch('svgPreset')
-  const watchedSvgCode = frameForm.watch('svgCode')
   const watchedImageUrl = frameForm.watch('imageUrl')
 
   useEffect(() => {
@@ -233,7 +230,6 @@ export function PageCosplayerLevels() {
       code: '',
       name: '',
       svgPreset: 'lv10_sovereign',
-      svgCode: '',
       imageUrl: '',
       isAnimated: false,
       scaleRatio: 1.3,
@@ -249,7 +245,6 @@ export function PageCosplayerLevels() {
       code: frame.code,
       name: frame.name,
       svgPreset: frame.svgPreset || 'none',
-      svgCode: frame.svgCode || '',
       imageUrl: frame.imageUrl || '',
       isAnimated: frame.isAnimated,
       scaleRatio: Number(frame.scaleRatio ?? 1.3),
@@ -262,7 +257,6 @@ export function PageCosplayerLevels() {
   const onSubmitFrame = (values: AvatarFrameFormValues) => {
     const svgPreset =
       values.svgPreset && values.svgPreset !== 'none' ? values.svgPreset : null
-    const svgCode = values.svgCode.trim() || null
     const imageUrl = values.imageUrl.trim() || null
 
     if (editingFrame) {
@@ -271,7 +265,6 @@ export function PageCosplayerLevels() {
         payload: {
           name: values.name.trim(),
           svgPreset,
-          svgCode,
           imageUrl,
           isAnimated: values.isAnimated,
           scaleRatio: values.scaleRatio,
@@ -284,7 +277,6 @@ export function PageCosplayerLevels() {
         code: values.code.trim().toLowerCase(),
         name: values.name.trim(),
         svgPreset,
-        svgCode,
         imageUrl,
         isAnimated: values.isAnimated,
         scaleRatio: values.scaleRatio,
@@ -626,7 +618,7 @@ export function PageCosplayerLevels() {
                   svgPreset={
                     watchedSvgPreset !== 'none' ? watchedSvgPreset : null
                   }
-                  svgCode={watchedSvgCode.trim() || null}
+                  svgCode={editingFrame?.svgCode ?? null}
                   imageUrl={watchedImageUrl.trim() || null}
                   size={84}
                 />
@@ -696,30 +688,6 @@ export function PageCosplayerLevels() {
                         ))}
                       </SelectContent>
                     </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={frameForm.control}
-                name='svgCode'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      {t('cosplayerLevels.fieldSvgCode', 'SVG Code (optional)')}
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        rows={4}
-                        className='font-mono text-xs'
-                        placeholder={t(
-                          'cosplayerLevels.fieldSvgCodePlaceholder',
-                          '<svg viewBox="0 0 160 160" ...>...</svg>'
-                        )}
-                      />
-                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}

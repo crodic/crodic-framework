@@ -25,7 +25,6 @@ export const avatarFrameFormSchema = z.object({
     .regex(/^[a-z0-9_]+$/i),
   name: z.string().trim().min(1).max(120),
   svgPreset: z.string(),
-  svgCode: z.string(),
   imageUrl: z.string().trim(),
   isAnimated: z.boolean(),
   scaleRatio: z.number().min(1).max(2),
