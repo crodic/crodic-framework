@@ -313,7 +313,11 @@ export class PostService {
       );
     });
 
-    return new Paginated(mapped, paginated.meta, paginated.links);
+    return new Paginated(
+      await this.attachAuthorFrameVisuals(mapped),
+      paginated.meta,
+      paginated.links,
+    );
   }
 
   /**
@@ -415,7 +419,11 @@ export class PostService {
       );
     });
 
-    return new Paginated(mapped, paginated.meta, paginated.links);
+    return new Paginated(
+      await this.attachAuthorFrameVisuals(mapped),
+      paginated.meta,
+      paginated.links,
+    );
   }
 
   /**
@@ -574,14 +582,17 @@ export class PostService {
         this.loadTagsByPostIds([post.id]),
       ]);
 
-    return this.toDetailDto(
-      post,
-      mediaList,
-      profile,
-      Boolean(likeRecord),
-      Boolean(savedItem),
-      tagsByPostId.get(String(post.id)),
-    );
+    const [enriched] = await this.attachAuthorFrameVisuals([
+      this.toDetailDto(
+        post,
+        mediaList,
+        profile,
+        Boolean(likeRecord),
+        Boolean(savedItem),
+        tagsByPostId.get(String(post.id)),
+      ),
+    ]);
+    return enriched;
   }
 
   private async generateUniqueSlug(dto: CreatePostReqDto): Promise<string> {
@@ -1492,7 +1503,11 @@ export class PostService {
       );
     });
 
-    return new Paginated(mapped, paginated.meta, paginated.links);
+    return new Paginated(
+      await this.attachAuthorFrameVisuals(mapped),
+      paginated.meta,
+      paginated.links,
+    );
   }
 
   /**
@@ -1515,7 +1530,10 @@ export class PostService {
       this.profileRepo.findOne({ where: { userId: post.authorId } }),
     ]);
 
-    return this.toDetailDto(post, media, profile, false);
+    const [enriched] = await this.attachAuthorFrameVisuals([
+      this.toDetailDto(post, media, profile, false),
+    ]);
+    return enriched;
   }
 
   /**
@@ -2153,20 +2171,22 @@ export class PostService {
       this.loadTagsByPostIds(postIds),
     ]);
 
-    return posts.map((post) => {
-      const profile = profileMap.get(String(post.authorId));
-      const mediaSummary = mediaByPostId.get(String(post.id));
-      const tags = tagsByPostId.get(String(post.id));
-      return this.toSummaryDto(
-        post,
-        profile,
-        forceLiked || likedPostIds.has(String(post.id)),
-        mediaSummary?.previews,
-        savedPostIds.has(String(post.id)),
-        tags,
-        mediaSummary?.videoUrl,
-      );
-    });
+    return this.attachAuthorFrameVisuals(
+      posts.map((post) => {
+        const profile = profileMap.get(String(post.authorId));
+        const mediaSummary = mediaByPostId.get(String(post.id));
+        const tags = tagsByPostId.get(String(post.id));
+        return this.toSummaryDto(
+          post,
+          profile,
+          forceLiked || likedPostIds.has(String(post.id)),
+          mediaSummary?.previews,
+          savedPostIds.has(String(post.id)),
+          tags,
+          mediaSummary?.videoUrl,
+        );
+      }),
+    );
   }
 
   private async loadProfileMap(
@@ -2241,6 +2261,29 @@ export class PostService {
       // Ignore if entity_tags table is not populated yet
     }
     return map;
+  }
+
+  private async attachAuthorFrameVisuals<T extends PostSummaryResDto>(
+    items: T[],
+  ): Promise<T[]> {
+    if (!this.cosplayerLevelService || items.length === 0) return items;
+    const map = await this.cosplayerLevelService.resolveFrameVisualsMap(
+      items.map((i) => i.author.equippedFrameCode),
+    );
+    return items.map((item) => {
+      const code = item.author.equippedFrameCode;
+      if (!code) return item;
+      const vis = map.get(code);
+      if (!vis) return item;
+      return {
+        ...item,
+        author: {
+          ...item.author,
+          equippedFrameImageUrl: vis.imageUrl,
+          equippedFrameSvgPreset: vis.svgPreset,
+        },
+      };
+    });
   }
 
   private toSummaryDto(

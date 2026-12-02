@@ -36,6 +36,7 @@ import { ETagCategory } from '../../tag/constants/tag.constant';
 import { TagService } from '../../tag/services/tag.service';
 import { SeriesService } from '../../series/services/series.service';
 import { CharacterService } from '../../character/services/character.service';
+import { CosplayerLevelService } from './cosplayer-level.service';
 
 @Injectable()
 export class CosplayerService {
@@ -56,6 +57,8 @@ export class CosplayerService {
     private readonly seriesService?: SeriesService,
     @Optional()
     private readonly characterService?: CharacterService,
+    @Optional()
+    private readonly cosplayerLevelService?: CosplayerLevelService,
   ) {}
 
   /**
@@ -113,11 +116,10 @@ export class CosplayerService {
       .defaultSort('-rankingScore')
       .paginate();
 
-    return new Paginated(
+    const enriched = await this.attachFrameVisuals(
       paginated.data.map((item) => this.toSummaryDto(item)),
-      paginated.meta,
-      paginated.links,
     );
+    return new Paginated(enriched, paginated.meta, paginated.links);
   }
 
   /**
@@ -147,7 +149,7 @@ export class CosplayerService {
       .take(limit);
 
     const profiles = await qb.getMany();
-    return profiles.map((p) => this.toSummaryDto(p));
+    return this.attachFrameVisuals(profiles.map((p) => this.toSummaryDto(p)));
   }
 
   /**
@@ -186,7 +188,10 @@ export class CosplayerService {
       order: { sortOrder: 'ASC', id: 'ASC' },
     });
 
-    return this.toDetailDto(profile, characters);
+    const [enriched] = await this.attachFrameVisuals([
+      this.toDetailDto(profile, characters),
+    ]);
+    return enriched;
   }
 
   /**
@@ -247,7 +252,10 @@ export class CosplayerService {
       order: { sortOrder: 'ASC', id: 'ASC' },
     });
 
-    return this.toDetailDto(profile, characters);
+    const [enriched] = await this.attachFrameVisuals([
+      this.toDetailDto(profile, characters),
+    ]);
+    return enriched;
   }
 
   /**
@@ -326,7 +334,10 @@ export class CosplayerService {
       order: { sortOrder: 'ASC', id: 'ASC' },
     });
 
-    return this.toDetailDto(profile, characters);
+    const [enriched] = await this.attachFrameVisuals([
+      this.toDetailDto(profile, characters),
+    ]);
+    return enriched;
   }
 
   /**
@@ -751,6 +762,25 @@ export class CosplayerService {
   }
 
   // =================== MAPPERS ===================
+
+  private async attachFrameVisuals<T extends CosplayerSummaryResDto>(
+    items: T[],
+  ): Promise<T[]> {
+    if (!this.cosplayerLevelService || items.length === 0) return items;
+    const map = await this.cosplayerLevelService.resolveFrameVisualsMap(
+      items.map((i) => i.equippedFrameCode),
+    );
+    return items.map((item) => {
+      if (!item.equippedFrameCode) return item;
+      const vis = map.get(item.equippedFrameCode);
+      if (!vis) return item;
+      return {
+        ...item,
+        equippedFrameImageUrl: vis.imageUrl,
+        equippedFrameSvgPreset: vis.svgPreset,
+      };
+    });
+  }
 
   private toSummaryDto(p: CosplayerProfileEntity): CosplayerSummaryResDto {
     return {

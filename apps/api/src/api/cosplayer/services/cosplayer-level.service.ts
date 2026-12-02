@@ -756,4 +756,35 @@ export class CosplayerLevelService {
     await this.recomputeProfileLevel(userId);
     return { revoked: true };
   }
+
+  async resolveFrameVisualsMap(
+    codes: Array<string | null | undefined>,
+  ): Promise<
+    Map<string, { imageUrl: string | null; svgPreset: string | null }>
+  > {
+    const unique = Array.from(
+      new Set(
+        codes.filter((c): c is string => typeof c === 'string' && c.length > 0),
+      ),
+    );
+    const map = new Map<
+      string,
+      { imageUrl: string | null; svgPreset: string | null }
+    >();
+    if (unique.length === 0 || !this.avatarFrameRepo) return map;
+
+    const rows = await this.avatarFrameRepo
+      .createQueryBuilder('frame')
+      .where('frame.code IN (:...codes)', { codes: unique })
+      .getMany()
+      .catch(() => []);
+
+    for (const row of rows) {
+      map.set(row.code, {
+        imageUrl: row.imageUrl ?? null,
+        svgPreset: row.svgPreset ?? null,
+      });
+    }
+    return map;
+  }
 }

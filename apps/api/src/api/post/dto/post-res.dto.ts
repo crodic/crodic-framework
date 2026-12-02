@@ -84,6 +84,12 @@ export class PostAuthorSummaryDto {
 
   @ApiPropertyOptional({ example: 'lv10_sovereign', nullable: true })
   equippedFrameCode?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  equippedFrameImageUrl?: string | null;
+
+  @ApiPropertyOptional({ example: 'lv10_sovereign', nullable: true })
+  equippedFrameSvgPreset?: string | null;
 }
 
 export class PostSummaryResDto {

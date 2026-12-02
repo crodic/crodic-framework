@@ -39,6 +39,8 @@ export interface CosplayerSummaryResDto {
   level?: number;
   exp?: number;
   equippedFrameCode?: string | null;
+  equippedFrameImageUrl?: string | null;
+  equippedFrameSvgPreset?: string | null;
   specialties: string[];
   createdAt: string;
 }

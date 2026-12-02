@@ -339,7 +339,10 @@ export function ProfileHero({
               <CosplayerAvatar
                 src={profile.avatarUrl}
                 alt={profile.displayName}
-                frameCode={profile.equippedFrameCode}
+                frameCode={
+                  profile.equippedFrameSvgPreset || profile.equippedFrameCode
+                }
+                frameImageUrl={profile.equippedFrameImageUrl}
                 level={profile.level ?? 1}
                 size="2xl"
                 showLevelPill
@@ -750,8 +753,13 @@ export function ProfileHero({
           avatarUrl={profile.avatarUrl}
           displayName={profile.displayName}
           onFrameUpdated={(summary) => {
+            const activeFrame = summary.frames.find(
+              (f) => f.code === summary.equippedFrameCode
+            );
             onProfileUpdate?.({
               equippedFrameCode: summary.equippedFrameCode,
+              equippedFrameImageUrl: activeFrame?.imageUrl ?? null,
+              equippedFrameSvgPreset: activeFrame?.svgPreset ?? null,
               level: summary.level,
               exp: summary.exp,
             });

@@ -474,7 +474,11 @@ export function PostStandaloneView({
                   <CosplayerAvatar
                     src={post.author?.avatarUrl}
                     alt={post.author?.displayName || "Cosplayer"}
-                    frameCode={post.author?.equippedFrameCode}
+                    frameCode={
+                      post.author?.equippedFrameSvgPreset ||
+                      post.author?.equippedFrameCode
+                    }
+                    frameImageUrl={post.author?.equippedFrameImageUrl}
                     level={post.author?.level}
                     size="md"
                   />
@@ -764,7 +768,11 @@ export function PostStandaloneView({
                 <CosplayerAvatar
                   src={post.author?.avatarUrl}
                   alt={post.author?.displayName || "Cosplayer"}
-                  frameCode={post.author?.equippedFrameCode}
+                  frameCode={
+                    post.author?.equippedFrameSvgPreset ||
+                    post.author?.equippedFrameCode
+                  }
+                  frameImageUrl={post.author?.equippedFrameImageUrl}
                   level={post.author?.level}
                   size="lg"
                 />
