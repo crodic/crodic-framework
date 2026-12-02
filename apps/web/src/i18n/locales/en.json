@@ -2342,5 +2342,5 @@
   "cosplayerLevels.fieldSvgCode": "SVG Code (optional)",
   "cosplayerLevels.fieldSvgCodePlaceholder": "<svg viewBox=\"0 0 160 160\" ...>...</svg>",
   "cosplayerLevels.pickFileBtn": "Choose File",
-  "cosplayerLevels.pickFileTitle": "Select Frame Image / SVG"
+  "cosplayerLevels.pickFileTitle": "Select Frame SVG"
 }

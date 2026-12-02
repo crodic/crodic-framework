@@ -107,10 +107,15 @@ export function parseAcceptSpec(accept?: string | string[]): AcceptSpec | null {
       ].some((ext) => item.endsWith(ext))
   )
 
+  const isOnlySvg = items.every(
+    (item) => item === '.svg' || item === 'image/svg+xml'
+  )
+
   const resolvePrimaryCategory = (): {
     primaryResourceType?: 'image' | 'video' | 'audio' | 'document'
     label: string
   } => {
+    if (isOnlySvg) return { primaryResourceType: 'image', label: 'SVG' }
     if (isAllImages) return { primaryResourceType: 'image', label: 'Images' }
     if (isAllVideos) return { primaryResourceType: 'video', label: 'Videos' }
     if (isAllAudio) return { primaryResourceType: 'audio', label: 'Audio' }

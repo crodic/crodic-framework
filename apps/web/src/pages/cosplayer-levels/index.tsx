@@ -817,8 +817,8 @@ export function PageCosplayerLevels() {
         open={filePickerOpen}
         onOpenChange={setFilePickerOpen}
         mode='url'
-        accept='image/*,.svg'
-        title={t('cosplayerLevels.pickFileTitle', 'Select Frame Image / SVG')}
+        accept='.svg,image/svg+xml'
+        title={t('cosplayerLevels.pickFileTitle', 'Select Frame SVG')}
         value={watchedImageUrl}
         onValueChange={(url) => {
           frameForm.setValue('imageUrl', url || '', { shouldDirty: true })

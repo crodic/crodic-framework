@@ -2342,5 +2342,5 @@
   "cosplayerLevels.fieldSvgCode": "Mã SVG (tùy chọn)",
   "cosplayerLevels.fieldSvgCodePlaceholder": "<svg viewBox=\"0 0 160 160\" ...>...</svg>",
   "cosplayerLevels.pickFileBtn": "Chọn File",
-  "cosplayerLevels.pickFileTitle": "Chọn ảnh / SVG khung Avatar"
+  "cosplayerLevels.pickFileTitle": "Chọn file SVG khung Avatar"
 }
