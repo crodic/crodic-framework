@@ -1,30 +1,22 @@
-import { useEffect, useState } from 'react'
-import { useFieldArray, useForm } from 'react-hook-form'
+import { useMemo, useState } from 'react'
+import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Award,
-  Crown,
-  Edit2,
-  FolderOpen,
-  Loader2,
-  Plus,
-  Save,
-  Trash2,
-} from 'lucide-react'
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnFiltersState,
+  type SortingState,
+} from '@tanstack/react-table'
+import { Award, FolderOpen, Loader2, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -43,41 +35,23 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
+import { DataTable } from '@/components/data-table/data-table'
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
 import { FilePickerDialog } from '@/pages/files/file-picker-dialog'
+import { getAvatarFrameColumns } from './columns'
 import { AdminFramePreview } from './frame-preview'
 import {
   apiCreateAvatarFrame,
   apiDeleteAvatarFrame,
   apiGetCosplayerLevelConfig,
   apiUpdateAvatarFrame,
-  apiUpdateCosplayerLevelConfig,
   type AdminAvatarFrameItem,
 } from './queries'
-import {
-  avatarFrameFormSchema,
-  levelConfigFormSchema,
-  type AvatarFrameFormValues,
-  type LevelConfigFormValues,
-} from './schema'
+import { avatarFrameFormSchema, type AvatarFrameFormValues } from './schema'
 
 export function PageCosplayerLevels() {
   const { t } = useTranslation()
@@ -85,7 +59,7 @@ export function PageCosplayerLevels() {
 
   useBreadcrumb([
     { title: t('navigation.kosume.title', 'Quản trị Kosume') },
-    { title: t('cosplayerLevels.headerTitle') },
+    { title: t('navigation.kosume.cosplayerLevels', 'Khung Avatar') },
   ])
 
   const { data, isLoading } = useQuery({
@@ -93,18 +67,12 @@ export function PageCosplayerLevels() {
     queryFn: apiGetCosplayerLevelConfig,
   })
 
-  const levelForm = useForm<LevelConfigFormValues>({
-    resolver: zodResolver(levelConfigFormSchema),
-    defaultValues: {
-      maxLevel: 10,
-      levels: [],
-    },
-  })
+  const frames = useMemo(() => data?.frames ?? [], [data?.frames])
 
-  const { fields: levelFields } = useFieldArray({
-    control: levelForm.control,
-    name: 'levels',
-  })
+  const [sorting, setSorting] = useState<SortingState>([
+    { id: 'sortOrder', desc: false },
+  ])
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
 
   const [frameDialogOpen, setFrameDialogOpen] = useState(false)
   const [filePickerOpen, setFilePickerOpen] = useState(false)
@@ -127,57 +95,6 @@ export function PageCosplayerLevels() {
 
   const watchedImageUrl = frameForm.watch('imageUrl')
   const watchedScaleRatio = frameForm.watch('scaleRatio')
-
-  useEffect(() => {
-    if (data) {
-      levelForm.reset({
-        maxLevel: data.maxLevel,
-        levels: data.levels.map((l) => ({
-          level: l.level,
-          minExp: l.minExp,
-          title: l.title,
-          titleKey: l.titleKey ?? null,
-          frameId: l.frameId ?? null,
-        })),
-      })
-    }
-  }, [data, levelForm])
-
-  const handleMaxLevelChange = (nextMax: number) => {
-    const clamped = Math.min(50, Math.max(1, Math.floor(nextMax || 1)))
-    const currentLevels = levelForm.getValues('levels')
-    const map = new Map(currentLevels.map((l) => [l.level, l]))
-    const next: LevelConfigFormValues['levels'] = []
-    let prevExp = -1
-    for (let lvl = 1; lvl <= clamped; lvl++) {
-      const existing = map.get(lvl)
-      if (existing) {
-        next.push(existing)
-        prevExp = existing.minExp
-      } else {
-        const suggestedExp = prevExp < 0 ? 0 : Math.round(prevExp * 1.45 + 500)
-        next.push({
-          level: lvl,
-          minExp: suggestedExp,
-          title: `Level ${lvl}`,
-          titleKey: null,
-          frameId: null,
-        })
-        prevExp = suggestedExp
-      }
-    }
-    levelForm.setValue('maxLevel', clamped, { shouldDirty: true })
-    levelForm.setValue('levels', next, { shouldDirty: true })
-  }
-
-  const saveConfigMutation = useMutation({
-    mutationFn: apiUpdateCosplayerLevelConfig,
-    onSuccess: (updated) => {
-      queryClient.setQueryData(['admin-cosplayer-level-config'], updated)
-      toast.success(t('cosplayerLevels.saveConfigSuccess'))
-    },
-    onError: restApiErrorHandler,
-  })
 
   const createFrameMutation = useMutation({
     mutationFn: apiCreateAvatarFrame,
@@ -228,7 +145,7 @@ export function PageCosplayerLevels() {
       imageUrl: '',
       scaleRatio: 1.45,
       isActive: true,
-      sortOrder: (data?.frames.length ?? 0) + 1,
+      sortOrder: frames.length + 1,
     })
     setFrameDialogOpen(true)
   }
@@ -264,334 +181,63 @@ export function PageCosplayerLevels() {
     }
   }
 
-  const frames = data?.frames ?? []
+  const columns = useMemo(
+    () =>
+      getAvatarFrameColumns({
+        t,
+        onEdit: openEditFrame,
+        onDelete: (frame) => setDeletingFrame(frame),
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t]
+  )
+
+  const table = useReactTable({
+    data: frames,
+    columns,
+    state: {
+      sorting,
+      columnFilters,
+    },
+    initialState: {
+      columnPinning: { right: ['actions'] },
+      pagination: { pageIndex: 0, pageSize: 20 },
+    },
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  })
 
   return (
     <>
       <Main className='flex-1'>
-        <PageHeader
-          title={
-            <div className='flex items-center gap-2'>
-              <Crown className='text-primary size-6' aria-hidden='true' />
-              <span>{t('cosplayerLevels.headerTitle')}</span>
-            </div>
-          }
-          description={t('cosplayerLevels.configCardDesc')}
-        />
-
         <div className='space-y-6'>
-          {/* 1. Max Level & Level Milestones Table */}
-          <Form {...levelForm}>
-            <form
-              onSubmit={levelForm.handleSubmit((values) =>
-                saveConfigMutation.mutate(values)
-              )}
-            >
-              <Card className='border-border/80 shadow-xs'>
-                <CardHeader className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-                  <div className='flex items-center gap-2.5'>
-                    <div className='bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg'>
-                      <Crown className='size-4' aria-hidden='true' />
-                    </div>
-                    <div>
-                      <CardTitle>
-                        {t('cosplayerLevels.configCardTitle')}
-                      </CardTitle>
-                      <CardDescription>
-                        {t('cosplayerLevels.configCardDesc')}
-                      </CardDescription>
-                    </div>
-                  </div>
-
-                  <div className='flex flex-wrap items-center gap-3'>
-                    <FormField
-                      control={levelForm.control}
-                      name='maxLevel'
-                      render={({ field }) => (
-                        <FormItem className='flex items-center gap-2 space-y-0'>
-                          <FormLabel className='whitespace-nowrap'>
-                            {t('cosplayerLevels.maxLevelLabel')}
-                          </FormLabel>
-                          <FormControl>
-                            <Input
-                              type='number'
-                              min={1}
-                              max={50}
-                              value={field.value}
-                              onChange={(e) =>
-                                handleMaxLevelChange(Number(e.target.value))
-                              }
-                              className='w-20 tabular-nums'
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <Button
-                      type='submit'
-                      disabled={isLoading || saveConfigMutation.isPending}
-                    >
-                      {saveConfigMutation.isPending ? (
-                        <Loader2
-                          className='mr-1.5 size-4 animate-spin'
-                          aria-hidden='true'
-                        />
-                      ) : (
-                        <Save className='mr-1.5 size-4' aria-hidden='true' />
-                      )}
-                      {t('cosplayerLevels.saveConfigBtn')}
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  {isLoading ? (
-                    <div className='text-muted-foreground flex items-center justify-center gap-2 py-12 text-sm'>
-                      <Loader2
-                        className='size-4 animate-spin'
-                        aria-hidden='true'
-                      />
-                      <span>{t('common.loading', 'Loading...')}</span>
-                    </div>
-                  ) : (
-                    <div className='rounded-md border'>
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className='w-24'>
-                              {t('cosplayerLevels.colLevel')}
-                            </TableHead>
-                            <TableHead className='w-44'>
-                              {t('cosplayerLevels.colMinExp')}
-                            </TableHead>
-                            <TableHead className='min-w-[200px]'>
-                              {t('cosplayerLevels.colTitle')}
-                            </TableHead>
-                            <TableHead className='min-w-[280px]'>
-                              {t('cosplayerLevels.colFrame')}
-                            </TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {levelFields.map((lvlField, idx) => (
-                            <TableRow key={lvlField.id}>
-                              <TableCell className='font-semibold tabular-nums'>
-                                Lv.{lvlField.level}
-                              </TableCell>
-                              <TableCell>
-                                <FormField
-                                  control={levelForm.control}
-                                  name={`levels.${idx}.minExp`}
-                                  render={({ field }) => (
-                                    <FormItem className='space-y-0'>
-                                      <FormControl>
-                                        <Input
-                                          type='number'
-                                          min={0}
-                                          disabled={lvlField.level === 1}
-                                          value={field.value}
-                                          onChange={(e) =>
-                                            field.onChange(
-                                              Math.max(
-                                                0,
-                                                Math.floor(
-                                                  Number(e.target.value) || 0
-                                                )
-                                              )
-                                            )
-                                          }
-                                          className='w-36 tabular-nums'
-                                        />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                              </TableCell>
-                              <TableCell>
-                                <FormField
-                                  control={levelForm.control}
-                                  name={`levels.${idx}.title`}
-                                  render={({ field }) => (
-                                    <FormItem className='space-y-0'>
-                                      <FormControl>
-                                        <Input
-                                          {...field}
-                                          className='min-w-[180px]'
-                                        />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                              </TableCell>
-                              <TableCell>
-                                <FormField
-                                  control={levelForm.control}
-                                  name={`levels.${idx}.frameId`}
-                                  render={({ field }) => {
-                                    const selectedFrame = frames.find(
-                                      (f) => field.value && f.id === field.value
-                                    )
-                                    return (
-                                      <FormItem className='space-y-0'>
-                                        <div className='flex items-center gap-2.5'>
-                                          <AdminFramePreview
-                                            imageUrl={selectedFrame?.imageUrl}
-                                            scaleRatio={
-                                              selectedFrame?.scaleRatio
-                                            }
-                                            size={40}
-                                          />
-                                          <Select
-                                            value={field.value || 'none'}
-                                            onValueChange={(val) =>
-                                              field.onChange(
-                                                val === 'none' ? null : val
-                                              )
-                                            }
-                                          >
-                                            <FormControl>
-                                              <SelectTrigger className='min-w-[220px]'>
-                                                <SelectValue
-                                                  placeholder={t(
-                                                    'cosplayerLevels.unassignedPlaceholder'
-                                                  )}
-                                                />
-                                              </SelectTrigger>
-                                            </FormControl>
-                                            <SelectContent>
-                                              <SelectItem value='none'>
-                                                {t(
-                                                  'cosplayerLevels.unassignedOption'
-                                                )}
-                                              </SelectItem>
-                                              {frames.map((f) => (
-                                                <SelectItem
-                                                  key={f.id}
-                                                  value={f.id}
-                                                >
-                                                  {f.name}
-                                                </SelectItem>
-                                              ))}
-                                            </SelectContent>
-                                          </Select>
-                                        </div>
-                                      </FormItem>
-                                    )
-                                  }}
-                                />
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </form>
-          </Form>
-
-          {/* 2. Avatar Frames Library */}
-          <Card className='border-border/80 shadow-xs'>
-            <CardHeader className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-              <div className='flex items-center gap-2.5'>
-                <div className='bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg'>
-                  <Award className='size-4' aria-hidden='true' />
-                </div>
-                <div>
-                  <CardTitle>{t('cosplayerLevels.framesCardTitle')}</CardTitle>
-                  <CardDescription>
-                    {t('cosplayerLevels.framesCardDesc')}
-                  </CardDescription>
-                </div>
+          <PageHeader
+            title={
+              <div className='flex items-center gap-2'>
+                <Award className='text-primary size-6' aria-hidden='true' />
+                <span>{t('cosplayerLevels.framesCardTitle')}</span>
               </div>
+            }
+            description={t('cosplayerLevels.framesCardDesc')}
+            actions={
               <Button onClick={openCreateFrame}>
                 <Plus className='mr-1.5 size-4' aria-hidden='true' />
                 {t('cosplayerLevels.addFrameBtn')}
               </Button>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <div className='text-muted-foreground flex items-center justify-center gap-2 py-12 text-sm'>
-                  <Loader2 className='size-4 animate-spin' aria-hidden='true' />
-                  <span>{t('common.loading', 'Loading...')}</span>
-                </div>
-              ) : frames.length === 0 ? (
-                <div className='flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed py-12 text-center'>
-                  <Award
-                    className='text-muted-foreground size-8'
-                    aria-hidden='true'
-                  />
-                  <p className='text-muted-foreground text-sm'>
-                    {t('cosplayerLevels.emptyFrames')}
-                  </p>
-                  <Button variant='outline' onClick={openCreateFrame}>
-                    <Plus className='mr-1.5 size-4' aria-hidden='true' />
-                    {t('cosplayerLevels.addFrameBtn')}
-                  </Button>
-                </div>
-              ) : (
-                <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'>
-                  {frames.map((frame) => (
-                    <div
-                      key={frame.id}
-                      className='border-border/80 bg-card flex items-center justify-between gap-3 rounded-xl border p-3.5'
-                    >
-                      <div className='flex min-w-0 items-center gap-3'>
-                        <AdminFramePreview
-                          imageUrl={frame.imageUrl}
-                          scaleRatio={frame.scaleRatio}
-                          size={52}
-                        />
-                        <div className='min-w-0 space-y-1'>
-                          <div className='flex flex-wrap items-center gap-1.5'>
-                            <span className='truncate font-semibold'>
-                              {frame.name}
-                            </span>
-                            {!frame.isActive && (
-                              <Badge variant='secondary'>
-                                {t('cosplayerLevels.hiddenBadge')}
-                              </Badge>
-                            )}
-                            {frame.minLevel !== null && (
-                              <Badge variant='outline' className='tabular-nums'>
-                                Lv.{frame.minLevel}
-                              </Badge>
-                            )}
-                          </div>
-                          <div className='text-muted-foreground truncate text-xs tabular-nums'>
-                            ×{Number(frame.scaleRatio).toFixed(2)} • #
-                            {frame.sortOrder}
-                          </div>
-                        </div>
-                      </div>
-                      <div className='flex shrink-0 items-center gap-1'>
-                        <Button
-                          size='icon'
-                          variant='ghost'
-                          onClick={() => openEditFrame(frame)}
-                          aria-label={t('cosplayerLevels.editFrameAria')}
-                        >
-                          <Edit2 className='size-4' aria-hidden='true' />
-                        </Button>
-                        <Button
-                          size='icon'
-                          variant='ghost'
-                          className='text-destructive hover:text-destructive'
-                          disabled={deleteFrameMutation.isPending}
-                          onClick={() => setDeletingFrame(frame)}
-                          aria-label={t('cosplayerLevels.deleteFrameAria')}
-                        >
-                          <Trash2 className='size-4' aria-hidden='true' />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+            }
+          />
+
+          <DataTable
+            table={table}
+            isFetching={isLoading}
+            totalRows={frames.length}
+          >
+            <DataTableToolbar table={table} hideExport />
+          </DataTable>
         </div>
       </Main>
 

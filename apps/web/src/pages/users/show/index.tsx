@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { format } from 'date-fns'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeftIcon,
+  Award,
   BadgeCheckIcon,
+  Crown,
   EditIcon,
   HeartIcon,
   ImagesIcon,
@@ -22,7 +24,13 @@ import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Tooltip,
@@ -35,7 +43,13 @@ import { RestoreAlertDialog } from '@/components/common/restore-alert-dialog'
 import DataLoader from '@/components/layout/data-loader'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
+import { AdminFramePreview } from '@/pages/cosplayer-levels/frame-preview'
+import { apiGetUserLevelSummary } from '@/pages/cosplayer-levels/queries'
 import { NotFoundError } from '@/pages/errors/not-found-error'
+import {
+  AdjustCosplayerLevelDialog,
+  GrantUserFrameDialog,
+} from '../cosplayer-level-dialogs'
 import {
   apiDeleteUser,
   apiHandleCosplayerRequest,
@@ -65,6 +79,18 @@ export function PageUserShow() {
   const [isShowDeleteDialog, setIsShowDeleteDialog] = useState(false)
   const [isShowHardDeleteDialog, setIsShowHardDeleteDialog] = useState(false)
   const [isShowRestoreDialog, setIsShowRestoreDialog] = useState(false)
+  const [isShowLevelDialog, setIsShowLevelDialog] = useState(false)
+  const [isShowGrantFrameDialog, setIsShowGrantFrameDialog] = useState(false)
+
+  const { data: levelSummary } = useQuery({
+    queryKey: ['admin-user-level-summary', id],
+    queryFn: () => apiGetUserLevelSummary(id),
+    enabled: Boolean(data?.cosplayerProfile),
+  })
+
+  const activeFrame = levelSummary?.frames.find(
+    (f) => f.id === levelSummary.equippedFrameId
+  )
 
   const userName = data?.fullName || data?.email || (id ? `#${id}` : '')
 
@@ -193,6 +219,26 @@ export function PageUserShow() {
           onOpenChange={(open) => setIsShowRestoreDialog(open)}
           handleRestore={() => restoreUserMutation.mutate(id)}
           isLoading={restoreUserMutation.isPending}
+        />
+      )}
+
+      {isShowLevelDialog && data.cosplayerProfile && (
+        <AdjustCosplayerLevelDialog
+          open={isShowLevelDialog}
+          onOpenChange={setIsShowLevelDialog}
+          userId={id}
+          displayName={data.cosplayerProfile.displayName}
+          currentLevel={levelSummary?.level ?? data.cosplayerProfile.level ?? 1}
+          currentExp={levelSummary?.exp ?? data.cosplayerProfile.exp ?? 0}
+        />
+      )}
+
+      {isShowGrantFrameDialog && data.cosplayerProfile && (
+        <GrantUserFrameDialog
+          open={isShowGrantFrameDialog}
+          onOpenChange={setIsShowGrantFrameDialog}
+          userId={id}
+          displayName={data.cosplayerProfile.displayName}
         />
       )}
 
@@ -379,28 +425,50 @@ export function PageUserShow() {
                   />
                 )}
                 <CardContent
-                  className={data?.cosplayerProfile?.coverUrl ? 'pt-0' : 'pt-6'}
+                  className={data?.cosplayerProfile?.coverUrl ? 'pt-0' : ''}
                 >
                   <div className='flex flex-col items-center gap-3 text-center'>
-                    <Avatar
-                      className={`inline-block size-24 border ${
-                        data?.cosplayerProfile?.coverUrl
-                          ? 'ring-background -mt-12 shadow-md ring-4'
-                          : ''
+                    <div
+                      className={`relative inline-flex size-24 shrink-0 items-center justify-center ${
+                        data?.cosplayerProfile?.coverUrl ? '-mt-12' : ''
                       }`}
                     >
-                      <AvatarFallback>
-                        {data?.fullName?.slice(0, 2)?.toUpperCase() || 'US'}
-                      </AvatarFallback>
-                      <AvatarImage
-                        src={
-                          data?.cosplayerProfile?.avatarUrl ??
-                          data?.avatar ??
-                          undefined
-                        }
-                        alt={data?.fullName}
-                      />
-                    </Avatar>
+                      <Avatar
+                        className={`size-24 border ${
+                          data?.cosplayerProfile?.coverUrl
+                            ? 'ring-background shadow-md ring-4'
+                            : ''
+                        }`}
+                      >
+                        <AvatarFallback>
+                          {data?.fullName?.slice(0, 2)?.toUpperCase() || 'US'}
+                        </AvatarFallback>
+                        <AvatarImage
+                          src={
+                            data?.cosplayerProfile?.avatarUrl ??
+                            data?.avatar ??
+                            undefined
+                          }
+                          alt={data?.fullName}
+                        />
+                      </Avatar>
+                      {activeFrame?.imageUrl && (
+                        <img
+                          src={activeFrame.imageUrl}
+                          alt={activeFrame.name}
+                          aria-hidden='true'
+                          className='pointer-events-none absolute top-1/2 left-1/2 z-[2] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain select-none'
+                          style={{
+                            width: Math.round(
+                              96 * Number(activeFrame.scaleRatio ?? 1.45)
+                            ),
+                            height: Math.round(
+                              96 * Number(activeFrame.scaleRatio ?? 1.45)
+                            ),
+                          }}
+                        />
+                      )}
+                    </div>
                     <div>
                       <div className='flex items-center justify-center gap-1.5'>
                         <h3 className='text-lg font-bold'>{data?.fullName}</h3>
@@ -420,6 +488,14 @@ export function PageUserShow() {
                           {data.cosplayerProfile.roleBadge || 'Cosplayer'}
                         </Badge>
                       )}
+                      {levelSummary && (
+                        <Badge
+                          variant='outline'
+                          className='border-primary/40 text-primary tabular-nums'
+                        >
+                          Lv.{levelSummary.level}
+                        </Badge>
+                      )}
                       {data?.cosplayerProfile?.isCraftingCreator && (
                         <Badge variant='outline'>
                           {t('users.show.craftingCreator')}
@@ -434,7 +510,7 @@ export function PageUserShow() {
                 {data?.cosplayerProfile && (
                   <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
                     <Card>
-                      <CardContent className='flex items-center gap-3 pt-6'>
+                      <CardContent className='flex items-center gap-3'>
                         <TrophyIcon className='text-primary size-5 shrink-0' />
                         <div>
                           <p className='text-muted-foreground text-xs'>
@@ -447,7 +523,7 @@ export function PageUserShow() {
                       </CardContent>
                     </Card>
                     <Card>
-                      <CardContent className='flex items-center gap-3 pt-6'>
+                      <CardContent className='flex items-center gap-3'>
                         <HeartIcon className='size-5 shrink-0 text-rose-500' />
                         <div>
                           <p className='text-muted-foreground text-xs'>
@@ -460,7 +536,7 @@ export function PageUserShow() {
                       </CardContent>
                     </Card>
                     <Card>
-                      <CardContent className='flex items-center gap-3 pt-6'>
+                      <CardContent className='flex items-center gap-3'>
                         <ImagesIcon className='size-5 shrink-0 text-blue-500' />
                         <div>
                           <p className='text-muted-foreground text-xs'>
@@ -473,7 +549,7 @@ export function PageUserShow() {
                       </CardContent>
                     </Card>
                     <Card>
-                      <CardContent className='flex items-center gap-3 pt-6'>
+                      <CardContent className='flex items-center gap-3'>
                         <UsersIcon className='size-5 shrink-0 text-emerald-500' />
                         <div>
                           <p className='text-muted-foreground text-xs'>
@@ -486,6 +562,127 @@ export function PageUserShow() {
                       </CardContent>
                     </Card>
                   </div>
+                )}
+
+                {data?.cosplayerProfile && (
+                  <Card>
+                    <CardHeader className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+                      <div>
+                        <CardTitle className='flex items-center gap-2'>
+                          <Crown
+                            className='text-primary size-4'
+                            aria-hidden='true'
+                          />
+                          {t(
+                            'users.show.levelCardTitle',
+                            'Cosplayer Level & Active Frame'
+                          )}
+                        </CardTitle>
+                        <CardDescription>
+                          {t(
+                            'users.show.levelCardDesc',
+                            'View current EXP progress, active avatar frame, and manage level or direct frame grants.'
+                          )}
+                        </CardDescription>
+                      </div>
+                      <div className='flex flex-wrap items-center gap-2'>
+                        <Button
+                          type='button'
+                          size='sm'
+                          variant='outline'
+                          onClick={() => setIsShowLevelDialog(true)}
+                        >
+                          <Crown
+                            className='mr-1.5 size-3.5'
+                            aria-hidden='true'
+                          />
+                          {t(
+                            'users.actions.adjustLevel',
+                            'Điều chỉnh Level / EXP'
+                          )}
+                        </Button>
+                        <Button
+                          type='button'
+                          size='sm'
+                          variant='outline'
+                          onClick={() => setIsShowGrantFrameDialog(true)}
+                        >
+                          <Award
+                            className='mr-1.5 size-3.5'
+                            aria-hidden='true'
+                          />
+                          {t('users.actions.grantFrames')}
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className='grid gap-4 md:grid-cols-[1fr_auto] md:items-center'>
+                        <div className='space-y-2'>
+                          <div className='flex flex-wrap items-center justify-between gap-2'>
+                            <div className='flex items-center gap-2'>
+                              <span className='text-base font-bold tabular-nums'>
+                                Lv.
+                                {levelSummary?.level ??
+                                  data.cosplayerProfile.level ??
+                                  1}
+                              </span>
+                              {levelSummary?.title && (
+                                <Badge variant='secondary'>
+                                  {levelSummary.title}
+                                </Badge>
+                              )}
+                            </div>
+                            <span className='text-muted-foreground text-xs font-medium tabular-nums'>
+                              {levelSummary &&
+                              levelSummary.nextLevelExp !== null
+                                ? `${levelSummary.exp.toLocaleString()} / ${levelSummary.nextLevelExp.toLocaleString()} EXP`
+                                : `${(levelSummary?.exp ?? data.cosplayerProfile.exp ?? 0).toLocaleString()} EXP (${t('users.show.maxLevel', 'Max Level')})`}
+                            </span>
+                          </div>
+                          <div className='bg-muted h-2 w-full overflow-hidden rounded-full'>
+                            <div
+                              className='bg-primary h-full w-full origin-left rounded-full transition-transform duration-300'
+                              style={{
+                                transform: `scaleX(${Math.min(
+                                  1,
+                                  Math.max(
+                                    0,
+                                    (levelSummary?.progressPercent ?? 0) / 100
+                                  )
+                                )})`,
+                              }}
+                            />
+                          </div>
+                        </div>
+
+                        <div className='bg-muted/40 flex items-center gap-3 rounded-lg border px-3 py-2'>
+                          <AdminFramePreview
+                            imageUrl={activeFrame?.imageUrl}
+                            scaleRatio={activeFrame?.scaleRatio}
+                            size={44}
+                          />
+                          <div className='min-w-0 text-xs'>
+                            <div className='text-muted-foreground'>
+                              {t('users.show.activeFrameLabel', 'Active Frame')}
+                            </div>
+                            <div className='truncate font-semibold'>
+                              {activeFrame
+                                ? activeFrame.name
+                                : t(
+                                    'users.show.noActiveFrame',
+                                    'No frame equipped'
+                                  )}
+                            </div>
+                            {activeFrame && (
+                              <div className='text-muted-foreground font-mono text-[11px] tabular-nums'>
+                                ×{Number(activeFrame.scaleRatio).toFixed(2)}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
                 )}
 
                 <Card>

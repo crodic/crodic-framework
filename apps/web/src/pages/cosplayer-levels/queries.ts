@@ -120,3 +120,34 @@ export async function apiRevokeFrameFromUser(
 ): Promise<void> {
   await http.delete(`/admin/cosplayer-levels/users/${userId}/frames/${frameId}`)
 }
+
+export interface UserLevelFrameItem extends AdminAvatarFrameItem {
+  unlocked: boolean
+  granted: boolean
+  grantSource?: string | null
+  expiresAt?: string | null
+  equipped: boolean
+}
+
+export interface UserLevelSummaryResponse {
+  level: number
+  maxLevel: number
+  exp: number
+  title: string
+  titleKey?: string | null
+  currentLevelExp: number
+  nextLevelExp: number | null
+  progressPercent: number
+  equippedFrameId: string | null
+  tiers: AdminLevelConfigItem[]
+  frames: UserLevelFrameItem[]
+}
+
+export async function apiGetUserLevelSummary(
+  userId: string
+): Promise<UserLevelSummaryResponse> {
+  const { data } = await http.get<UserLevelSummaryResponse>(
+    `/admin/cosplayer-levels/users/${userId}/summary`
+  )
+  return data
+}

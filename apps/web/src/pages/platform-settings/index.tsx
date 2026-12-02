@@ -28,6 +28,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
+import { CosplayerLevelSettingsSection } from './cosplayer-level-settings-section'
 import {
   apiUpdateKosumeSettings,
   KOSUME_SETTINGS_QUERY_KEY,
@@ -357,6 +358,9 @@ export function PagePlatformSettings() {
           </div>
         </form>
       </Form>
+      <div className='mt-6'>
+        <CosplayerLevelSettingsSection />
+      </div>
     </Main>
   )
 }

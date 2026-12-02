@@ -84,6 +84,19 @@ export class CosplayerAdminLevelController {
     return this.levelService.deleteAvatarFrame(id);
   }
 
+  @Get('users/:userId/summary')
+  @ApiAuth({
+    summary:
+      'Get cosplayer level summary, active frame, and unlocked frames for a user',
+  })
+  @ApiParam({ name: 'userId', type: 'String' })
+  @CheckPolicies((ability: AppAbility) =>
+    ability.can(AppActions.Read, AppSubjects.User),
+  )
+  getUserLevelSummary(@Param('userId') userId: AutoIncrementID) {
+    return this.levelService.getMyLevelSummary(userId);
+  }
+
   @Get('users/:userId/frames')
   @ApiAuth({ summary: 'Get avatar frames granted directly to a user' })
   @ApiParam({ name: 'userId', type: 'String' })
