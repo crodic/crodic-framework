@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Crown, Edit2, Plus, Save, Trash2 } from 'lucide-react'
+import { Crown, Download, Edit2, Plus, Save, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import { Badge } from '@/components/ui/badge'
@@ -32,6 +32,11 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
+import {
+  AdminFramePreview,
+  FRAME_SVG_PRESETS,
+  downloadFrameSvg,
+} from './frame-preview'
 import {
   apiCreateAvatarFrame,
   apiDeleteAvatarFrame,
@@ -341,35 +346,49 @@ export function PageCosplayerLevels() {
                         />
                       </td>
                       <td className='py-2.5'>
-                        <Select
-                          value={lvl.frameCode || 'none'}
-                          onValueChange={(val) => {
-                            setLevels((prev) =>
-                              prev.map((item, i) =>
-                                i === idx
-                                  ? {
-                                      ...item,
-                                      frameCode: val === 'none' ? null : val,
-                                    }
-                                  : item
-                              )
+                        <div className='flex items-center gap-2.5'>
+                          {(() => {
+                            const selectedFrame = (data?.frames ?? []).find(
+                              (f) => f.code === lvl.frameCode
                             )
-                          }}
-                        >
-                          <SelectTrigger className='min-w-[220px]'>
-                            <SelectValue placeholder='Chưa gắn khung' />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value='none'>
-                              — Không gắn khung —
-                            </SelectItem>
-                            {(data?.frames ?? []).map((f) => (
-                              <SelectItem key={f.code} value={f.code}>
-                                {f.name} ({f.code})
+                            return (
+                              <AdminFramePreview
+                                svgPreset={selectedFrame?.svgPreset}
+                                imageUrl={selectedFrame?.imageUrl}
+                                size={36}
+                              />
+                            )
+                          })()}
+                          <Select
+                            value={lvl.frameCode || 'none'}
+                            onValueChange={(val) => {
+                              setLevels((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx
+                                    ? {
+                                        ...item,
+                                        frameCode: val === 'none' ? null : val,
+                                      }
+                                    : item
+                                )
+                              )
+                            }}
+                          >
+                            <SelectTrigger className='min-w-[220px]'>
+                              <SelectValue placeholder='Chưa gắn khung' />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value='none'>
+                                — Không gắn khung —
                               </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                              {(data?.frames ?? []).map((f) => (
+                                <SelectItem key={f.code} value={f.code}>
+                                  {f.name} ({f.code})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -401,24 +420,44 @@ export function PageCosplayerLevels() {
                   key={frame.id}
                   className='flex items-center justify-between gap-3 rounded-xl border p-3.5'
                 >
-                  <div className='min-w-0 space-y-1'>
-                    <div className='flex items-center gap-2'>
-                      <span className='truncate font-semibold'>
-                        {frame.name}
-                      </span>
-                      {!frame.isActive && <Badge variant='secondary'>Ẩn</Badge>}
-                      {frame.minLevel !== null && (
-                        <Badge variant='outline'>Lv.{frame.minLevel}</Badge>
-                      )}
-                    </div>
-                    <div className='text-muted-foreground truncate font-mono text-xs'>
-                      {frame.code}
-                      {frame.imageUrl
-                        ? ' • Custom URL'
-                        : ` • ${frame.svgPreset || 'none'}`}
+                  <div className='flex min-w-0 items-center gap-3'>
+                    <AdminFramePreview
+                      svgPreset={frame.svgPreset}
+                      imageUrl={frame.imageUrl}
+                      size={48}
+                    />
+                    <div className='min-w-0 space-y-1'>
+                      <div className='flex items-center gap-2'>
+                        <span className='truncate font-semibold'>
+                          {frame.name}
+                        </span>
+                        {!frame.isActive && (
+                          <Badge variant='secondary'>Ẩn</Badge>
+                        )}
+                        {frame.minLevel !== null && (
+                          <Badge variant='outline'>Lv.{frame.minLevel}</Badge>
+                        )}
+                      </div>
+                      <div className='text-muted-foreground truncate font-mono text-xs'>
+                        {frame.code}
+                        {frame.imageUrl
+                          ? ' • Custom URL'
+                          : ` • ${frame.svgPreset || 'none'}`}
+                      </div>
                     </div>
                   </div>
                   <div className='flex shrink-0 items-center gap-1'>
+                    {frame.svgPreset && FRAME_SVG_PRESETS[frame.svgPreset] && (
+                      <Button
+                        size='icon'
+                        variant='ghost'
+                        onClick={() => downloadFrameSvg(frame.svgPreset!)}
+                        title='Tải file .svg'
+                        aria-label='Tải file .svg'
+                      >
+                        <Download className='h-4 w-4' />
+                      </Button>
+                    )}
                     <Button
                       size='icon'
                       variant='ghost'
@@ -458,6 +497,15 @@ export function PageCosplayerLevels() {
             </DialogDescription>
           </DialogHeader>
           <div className='space-y-4 py-2'>
+            <div className='flex justify-center py-1'>
+              <AdminFramePreview
+                svgPreset={
+                  frameForm.svgPreset !== 'none' ? frameForm.svgPreset : null
+                }
+                imageUrl={frameForm.imageUrl.trim() || null}
+                size={76}
+              />
+            </div>
             <div className='space-y-1.5'>
               <Label htmlFor='frame-code'>Mã khung (Code)</Label>
               <Input
