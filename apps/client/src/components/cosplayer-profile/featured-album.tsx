@@ -29,16 +29,25 @@ export function FeaturedAlbum({
     <article className="border-border bg-card grid overflow-hidden rounded-xl border md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
       <Link
         href={href}
-        className="bg-muted focus-visible:ring-ring relative block h-[min(70svh,32rem)] min-h-64 focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:min-h-112"
+        className="bg-muted/40 focus-visible:ring-ring relative block overflow-hidden focus-visible:ring-2 focus-visible:ring-inset md:flex md:items-center md:justify-center"
       >
+        {album.coverImageUrl && !isVideo && (
+          <img
+            src={album.coverImageUrl}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 hidden size-full scale-110 object-cover opacity-25 blur-2xl md:block"
+          />
+        )}
         <PostMediaPreview
           title={album.title}
           coverImageUrl={album.coverImageUrl}
           videoUrl={album.videoUrl}
           isVideo={isVideo}
-          fit="contain"
+          fit="natural"
           sizes="(max-width: 768px) 100vw, 50vw"
           priority
+          className="relative z-[1] max-h-[70svh]"
         />
         {isVideo && (
           <Badge
