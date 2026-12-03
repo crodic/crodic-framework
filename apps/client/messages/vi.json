@@ -334,6 +334,8 @@
     }
   },
   "Profile": {
+    "featuredArtwork": "Tác phẩm tiêu biểu",
+    "videoLabel": "Video",
     "pageTitle": "Hồ sơ tài khoản",
     "pageDescription": "Quản lý thông tin cá nhân, cài đặt bảo mật mật khẩu và các tài khoản liên kết.",
     "tabs": {

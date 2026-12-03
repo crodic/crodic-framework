@@ -3,12 +3,13 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
-import { BadgeCheck, Bookmark, Heart, Video } from "lucide-react";
+import { BadgeCheck, Bookmark, Heart, Play, Video } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { PostSummaryResDto } from "@/services/posts";
 import { usePostLike } from "@/hooks/use-post-like";
 import { motion } from "@/components/ui/motion-primitives";
 import { cn } from "@/lib/utils";
+import { PostMediaPreview } from "@/components/common/post-media-preview";
 
 interface ExploreCardProps {
   item: PostSummaryResDto;
@@ -26,8 +27,6 @@ export function ExploreCard({ item }: ExploreCardProps) {
     item.isSavedByCurrentUser ?? false
   );
 
-  const [coverFailed, setCoverFailed] = useState(false);
-  const [videoFailed, setVideoFailed] = useState(false);
   const isVideo =
     item.postType === "video" ||
     item.postType === "reel" ||
@@ -49,52 +48,25 @@ export function ExploreCard({ item }: ExploreCardProps) {
 
   return (
     <div className="group flex cursor-pointer flex-col">
-      {/* Top Image Thumbnail with Modern Spring Lift */}
-      <motion.div
-        whileHover={{
-          y: -5,
-          transition: { type: "spring", stiffness: 350, damping: 25 },
-        }}
-        whileTap={{ scale: 0.98 }}
-        className="w-full"
-      >
+      <div className="w-full">
         <Link
           href={`/posts/${postSlugOrId}`}
-          className="bg-muted relative block aspect-[3/4] w-full overflow-hidden rounded-xl"
+          className="bg-muted focus-visible:ring-ring relative block w-full overflow-hidden rounded-xl focus-visible:ring-2"
         >
-          {isVideo && item.videoUrl && !videoFailed ? (
-            <video
-              src={item.videoUrl}
-              muted
-              playsInline
-              preload="metadata"
-              aria-label={item.title}
-              className="pointer-events-none size-full object-cover object-top"
-              onLoadedMetadata={(event) => {
-                const video = event.currentTarget;
-                video.currentTime = Math.min(
-                  0.1,
-                  Number.isFinite(video.duration) ? video.duration / 2 : 0.1
-                );
-              }}
-              onError={() => setVideoFailed(true)}
-            />
-          ) : item.coverImageUrl && !coverFailed ? (
-            <Image
-              src={item.coverImageUrl}
-              alt={item.title}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
-              className="object-cover object-top transition-opacity duration-300 group-hover:opacity-95"
-              onError={() => setCoverFailed(true)}
-            />
-          ) : (
-            <div className="text-muted-foreground flex size-full items-center justify-center">
-              <Video className="size-10" aria-label={item.title} />
-            </div>
+          <PostMediaPreview
+            title={item.title}
+            coverImageUrl={item.coverImageUrl}
+            videoUrl={item.videoUrl}
+            isVideo={isVideo}
+            sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
+          />
+          {isVideo && (
+            <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <span className="flex size-11 items-center justify-center rounded-full bg-black/60 text-white">
+                <Play className="size-5 fill-current" aria-hidden="true" />
+              </span>
+            </span>
           )}
-
-          {/* Subtle hover gradient overlay */}
 
           {/* Top-Left Video Short Badge */}
           {isVideo && (
@@ -104,17 +76,17 @@ export function ExploreCard({ item }: ExploreCardProps) {
             </div>
           )}
 
-          {/* Top-Right Tag Badge from Tag Management */}
+          {/* Primary tag */}
           {(item.tagNamesCache?.[0] ||
             item.characterName ||
             item.fandomName) && (
-            <span className="absolute top-2 right-2 rounded-md bg-black/75 px-2 py-1 text-xs font-medium text-white">
+            <span className="absolute right-2 bottom-2 left-2 w-fit max-w-[calc(100%-1rem)] truncate rounded-md bg-black/75 px-2 py-1 text-xs font-medium text-white">
               #
               {item.tagNamesCache?.[0] || item.characterName || item.fandomName}
             </span>
           )}
         </Link>
-      </motion.div>
+      </div>
 
       {/* Line 1: Character / Post Title */}
       <Link href={`/posts/${postSlugOrId}`} className="block">

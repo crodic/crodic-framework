@@ -334,6 +334,8 @@
     }
   },
   "Profile": {
+    "featuredArtwork": "Featured artwork",
+    "videoLabel": "Video",
     "pageTitle": "Account Profile",
     "pageDescription": "Manage your personal details, password security, and connected accounts.",
     "tabs": {

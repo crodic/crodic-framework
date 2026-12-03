@@ -20,6 +20,7 @@ import {
   StaggerItem,
   HoverLiftCard,
 } from "@/components/ui/motion-primitives";
+import { MasonryGrid } from "@/components/common/masonry-grid";
 import { ExploreCard } from "./explore-card";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -264,27 +265,29 @@ export function ExploreFeed() {
         <section>
           {isLoadingPosts || isHydrating ? (
             <div
-              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              className="grid grid-cols-2 items-start gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4"
               role="status"
             >
               <span className="sr-only">{tCommon("loading")}</span>
-              {Array.from({ length: 3 }, (_, index) => (
+              {Array.from({ length: 8 }, (_, index) => (
                 <Skeleton
                   key={index}
-                  className="aspect-[4/3] rounded-xl motion-reduce:animate-none"
+                  className={
+                    index % 3 === 1
+                      ? "aspect-square rounded-xl motion-reduce:animate-none"
+                      : "aspect-[3/4] rounded-xl motion-reduce:animate-none"
+                  }
                 />
               ))}
             </div>
           ) : isPostsError && !postsResponse ? (
             <ListError onRetry={() => void refetchPosts()} />
           ) : filteredItems.length > 0 ? (
-            <StaggerContainer className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
+            <MasonryGrid>
               {filteredItems.map((item) => (
-                <StaggerItem key={item.id}>
-                  <ExploreCard item={item} />
-                </StaggerItem>
+                <ExploreCard key={item.id} item={item} />
               ))}
-            </StaggerContainer>
+            </MasonryGrid>
           ) : (
             <Empty className="border-border gap-4 rounded-xl border">
               <EmptyHeader>
