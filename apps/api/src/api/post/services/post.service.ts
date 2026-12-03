@@ -1882,12 +1882,10 @@ export class PostService {
                 {
                   userId: post.authorId,
                   action: COSPLAYER_EXP_ACTION.POST_LIKE,
-                  points: COSPLAYER_EXP_POINTS[COSPLAYER_EXP_ACTION.POST_LIKE],
+                  points: COSPLAYER_EXP_POINTS.POST_LIKE,
                   idempotencyKey: `post_like:${postId}:${userId}`,
                   referenceId: String(postId),
-                  dailyCapPoints:
-                    COSPLAYER_EXP_DAILY_CAPS[COSPLAYER_EXP_ACTION.POST_LIKE]
-                      .maxPointsPerDay,
+                  dailyCapPoints: COSPLAYER_EXP_DAILY_CAPS.POST_LIKE_MAX_POINTS,
                   metadata: { postId, likerUserId: userId },
                 },
                 em,

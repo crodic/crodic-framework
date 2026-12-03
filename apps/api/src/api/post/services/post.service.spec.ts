@@ -19,6 +19,12 @@ import { PostEntity } from '../entities/post.entity';
 import { EntityTagEntity } from '../../tag/entities/entity-tag.entity';
 import { ETaggableEntityType } from '../../tag/constants/tag.constant';
 import { EntityTaggingService } from '../../tag/services/entity-tagging.service';
+import { CosplayerLevelService } from '../../cosplayer/services/cosplayer-level.service';
+import {
+  COSPLAYER_EXP_ACTION,
+  COSPLAYER_EXP_DAILY_CAPS,
+  COSPLAYER_EXP_POINTS,
+} from '../../cosplayer/constants/cosplayer-level.constant';
 import { PostService } from './post.service';
 
 const id = (val: string) => val as unknown as AutoIncrementID;
@@ -34,6 +40,11 @@ describe('PostService', () => {
   let profileRepo: any;
   let entityTagRepo: any;
   let entityTaggingService: any;
+  let cosplayerLevelService: {
+    awardExp: jest.Mock;
+    revokeByReference: jest.Mock;
+    resolveFrameVisualsMap: jest.Mock;
+  };
   let dataSource: any;
   let mockEm: any;
 
@@ -119,6 +130,11 @@ describe('PostService', () => {
       syncAuthorTagsInTransaction: jest.fn().mockResolvedValue(undefined),
       invalidateCache: jest.fn().mockResolvedValue(undefined),
     };
+    cosplayerLevelService = {
+      awardExp: jest.fn().mockResolvedValue(true),
+      revokeByReference: jest.fn().mockResolvedValue(undefined),
+      resolveFrameVisualsMap: jest.fn().mockResolvedValue(new Map()),
+    };
 
     mockEm = {
       findOne: jest.fn(),
@@ -168,6 +184,7 @@ describe('PostService', () => {
           useValue: entityTagRepo,
         },
         { provide: EntityTaggingService, useValue: entityTaggingService },
+        { provide: CosplayerLevelService, useValue: cosplayerLevelService },
       ],
     }).compile();
 
@@ -334,6 +351,38 @@ describe('PostService', () => {
 
       expect(dataSource.transaction).toHaveBeenCalled();
       expect(res).toBeDefined();
+    });
+
+    it('awards EXP with typed constants when a verified user likes another user post', async () => {
+      postRepo.findOne.mockResolvedValue({
+        id: id('1'),
+        authorId: id('100'),
+        title: 'My Durin Cosplay',
+        slug: 'my-durin-cosplay',
+      });
+      mockEm.findOne.mockImplementation(async (entity: unknown) => {
+        if (entity === PostLikeEntity) return null;
+        if (entity === UserEntity) {
+          return { id: id('200'), verifiedAt: new Date() };
+        }
+        return null;
+      });
+
+      const res = await service.toggleLike(id('200'), id('1'));
+
+      expect(res).toEqual({ liked: true, likesCount: 1 });
+      expect(cosplayerLevelService.awardExp).toHaveBeenCalledWith(
+        {
+          userId: id('100'),
+          action: COSPLAYER_EXP_ACTION.POST_LIKE,
+          points: COSPLAYER_EXP_POINTS.POST_LIKE,
+          idempotencyKey: 'post_like:1:200',
+          referenceId: '1',
+          dailyCapPoints: COSPLAYER_EXP_DAILY_CAPS.POST_LIKE_MAX_POINTS,
+          metadata: { postId: id('1'), likerUserId: id('200') },
+        },
+        mockEm,
+      );
     });
   });
 

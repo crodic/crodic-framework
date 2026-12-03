@@ -158,6 +158,8 @@ export function usePostLike({
       return;
     }
 
+    if (likeMutation.isPending) return;
+
     likeMutation.mutate();
   };
 
