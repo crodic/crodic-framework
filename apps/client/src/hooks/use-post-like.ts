@@ -106,6 +106,7 @@ export function usePostLike({
         );
         queryClient.invalidateQueries({
           queryKey: ["post-detail", postSlugOrId],
+          refetchType: "none",
         });
       }
       if (postId) {
@@ -117,15 +118,18 @@ export function usePostLike({
         ["public-featured-works"],
         ["explore-posts"],
         ["public-posts"],
+        ["public-feed-posts"],
         ["posts"],
       ];
       listQueryKeys.forEach((queryKey) => {
         queryClient.setQueriesData({ queryKey }, patchPostListCache);
-        queryClient.invalidateQueries({ queryKey });
+        queryClient.invalidateQueries({ queryKey, refetchType: "none" });
       });
 
-      queryClient.invalidateQueries({ queryKey: ["post", postId] });
-      queryClient.invalidateQueries({ queryKey: ["public-feed-posts"] });
+      queryClient.invalidateQueries({
+        queryKey: ["post", postId],
+        refetchType: "none",
+      });
       queryClient.invalidateQueries({ queryKey: ["my-liked-posts"] });
 
       onSuccess?.(res);
