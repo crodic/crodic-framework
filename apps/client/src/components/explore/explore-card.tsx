@@ -26,6 +26,13 @@ export function ExploreCard({ item }: ExploreCardProps) {
     item.isSavedByCurrentUser ?? false
   );
 
+  const [coverFailed, setCoverFailed] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const isVideo =
+    item.postType === "video" ||
+    item.postType === "reel" ||
+    Boolean(item.videoUrl);
+
   const postSlugOrId = encodeURIComponent(String(item.slug || item.id).trim());
   const authorHandle = item.author.handle.replace("@", "") || item.author.id;
 
@@ -55,18 +62,42 @@ export function ExploreCard({ item }: ExploreCardProps) {
           href={`/posts/${postSlugOrId}`}
           className="bg-muted relative block aspect-[3/4] w-full overflow-hidden rounded-xl"
         >
-          <Image
-            src={item.coverImageUrl}
-            alt={item.title}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover object-top transition-opacity duration-300 group-hover:opacity-95"
-          />
+          {isVideo && item.videoUrl && !videoFailed ? (
+            <video
+              src={item.videoUrl}
+              muted
+              playsInline
+              preload="metadata"
+              aria-label={item.title}
+              className="pointer-events-none size-full object-cover object-top"
+              onLoadedMetadata={(event) => {
+                const video = event.currentTarget;
+                video.currentTime = Math.min(
+                  0.1,
+                  Number.isFinite(video.duration) ? video.duration / 2 : 0.1
+                );
+              }}
+              onError={() => setVideoFailed(true)}
+            />
+          ) : item.coverImageUrl && !coverFailed ? (
+            <Image
+              src={item.coverImageUrl}
+              alt={item.title}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
+              className="object-cover object-top transition-opacity duration-300 group-hover:opacity-95"
+              onError={() => setCoverFailed(true)}
+            />
+          ) : (
+            <div className="text-muted-foreground flex size-full items-center justify-center">
+              <Video className="size-10" aria-label={item.title} />
+            </div>
+          )}
 
           {/* Subtle hover gradient overlay */}
 
           {/* Top-Left Video Short Badge */}
-          {(item.postType === "video" || Boolean(item.videoUrl)) && (
+          {isVideo && (
             <div className="absolute top-2 left-2 z-10 flex items-center gap-1 rounded-md bg-black/75 px-2 py-1 text-xs font-medium text-white">
               <Video className="size-3 text-pink-400" />
               <span>Video</span>

@@ -36,6 +36,7 @@ export class PostPublicController {
         AllowedFilter.exact('isPublic'),
         AllowedFilter.exact('status'),
         AllowedFilter.exact('isFeaturedWork'),
+        AllowedFilter.exact('hasCharacterOrSeries'),
         AllowedFilter.exact('seriesId'),
         AllowedFilter.exact('primaryCharacterId'),
         AllowedFilter.exact('characterId'),

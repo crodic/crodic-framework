@@ -1,6 +1,12 @@
 "use client";
 
-import { type ReactNode, useCallback, useTransition } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useTransition,
+} from "react";
 import { useTranslations } from "next-intl";
 import {
   Pagination,
@@ -32,6 +38,8 @@ export interface PaginationWithLinksProps {
   pageSize: number;
   page: number;
   pageSearchParam?: string;
+  /** Scroll the nearest scroll container to the top when page or page size changes. Defaults to false. */
+  scrollToTopOnPageChange?: boolean;
   /**
    * Navigation mode: 'link' uses Next.js Link components, 'router' uses router.push with loading states
    * @default 'link'
@@ -67,11 +75,35 @@ export function PaginationWithLinks({
   page,
   pageSearchParam,
   navigationMode = "link",
+  scrollToTopOnPageChange = false,
 }: PaginationWithLinksProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const previousPage = useRef({ page, pageSize });
+
+  useEffect(() => {
+    const previous = previousPage.current;
+    previousPage.current = { page, pageSize };
+    if (
+      !scrollToTopOnPageChange ||
+      (previous.page === page && previous.pageSize === pageSize)
+    )
+      return;
+
+    let parent = containerRef.current?.parentElement;
+    while (parent) {
+      if (/(auto|scroll)/.test(getComputedStyle(parent).overflowY)) {
+        parent.scrollTo({ top: 0, behavior: "instant" });
+        return;
+      }
+      parent = parent.parentElement;
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [page, pageSize, scrollToTopOnPageChange]);
 
   const totalPageCount = Math.ceil(totalCount / pageSize);
 
@@ -197,7 +229,10 @@ export function PaginationWithLinks({
   };
 
   return (
-    <div className="flex w-full flex-col items-center gap-3 md:flex-row">
+    <div
+      ref={containerRef}
+      className="flex w-full flex-col items-center gap-3 md:flex-row"
+    >
       {pageSizeSelectOptions && (
         <div className="flex flex-1 flex-col gap-4">
           <SelectRowsPerPage

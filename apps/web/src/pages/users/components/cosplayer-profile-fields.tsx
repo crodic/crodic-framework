@@ -329,7 +329,7 @@ export function CosplayerProfileFields<T extends FieldValues = any>({
           />
         </div>
 
-        <div className='grid grid-cols-1 gap-4 md:grid-cols-3'>
+        <div className='grid grid-cols-1 gap-4'>
           <FormField
             control={formControl}
             name='cosplayerProfile.skillsText'
@@ -404,7 +404,7 @@ export function CosplayerProfileFields<T extends FieldValues = any>({
           />
         </div>
 
-        <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
+        <div className='grid grid-cols-1 gap-4'>
           <FormField
             control={formControl}
             name='cosplayerProfile.bio'

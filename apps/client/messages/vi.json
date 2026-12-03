@@ -1,4 +1,14 @@
 {
+  "CookieConsent": {
+    "title": "Chúng tôi sử dụng cookie",
+    "description": "Chúng tôi sử dụng cookie để mang đến trải nghiệm tốt nhất trên trang web. Để biết thêm về cách chúng tôi sử dụng cookie, vui lòng xem chính sách cookie.",
+    "agreement": "Khi nhấn <accept>Chấp nhận</accept>, bạn đồng ý cho chúng tôi sử dụng cookie.",
+    "learnMore": "Tìm hiểu thêm.",
+    "accept": "Chấp nhận",
+    "decline": "Từ chối",
+    "notice": "Thông báo về cookie",
+    "shortDescription": "Chúng tôi sử dụng cookie để cải thiện trải nghiệm duyệt web của bạn."
+  },
   "HomePage": {
     "title": "Xin chào thế giới!"
   },
@@ -1329,6 +1339,8 @@
     "commentsCount": "{count} bình luận"
   },
   "Explore": {
+    "loadMore": "Xem thêm",
+    "loadingMore": "Đang tải thêm...",
     "title": "Khám Phá Vũ Trụ Cosplay",
     "searchPlaceholder": "Tìm kiếm cosplayer, dự án, series...",
     "allCategory": "Tất cả",

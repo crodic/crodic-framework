@@ -146,6 +146,23 @@ export class PostService {
         AllowedFilter.exact('isPublic'),
         AllowedFilter.exact('status'),
         AllowedFilter.exact('isFeaturedWork'),
+        AllowedFilter.callback('hasCharacterOrSeries', (qb, value) => {
+          const enabled = Array.isArray(value) ? value[0] : value;
+          if (String(enabled) !== 'true' && String(enabled) !== '1') return;
+          qb.andWhere(
+            new Brackets((b) => {
+              b.where('post.seriesId IS NOT NULL')
+                .orWhere('post.primaryCharacterId IS NOT NULL')
+                .orWhere('post.characterTagId IS NOT NULL')
+                .orWhere('post.copyrightTagId IS NOT NULL')
+                .orWhere("NULLIF(TRIM(post.characterName), '') IS NOT NULL")
+                .orWhere("NULLIF(TRIM(post.fandomName), '') IS NOT NULL")
+                .orWhere(
+                  'EXISTS (SELECT 1 FROM post_characters pc WHERE pc.post_id = post.id)',
+                );
+            }),
+          );
+        }),
         AllowedFilter.exact('seriesId'),
         AllowedFilter.exact('primaryCharacterId'),
         AllowedFilter.callback('characterId', (qb, value) => {

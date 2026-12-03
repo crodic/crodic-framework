@@ -1,13 +1,20 @@
 import { type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { cn } from '@/lib/utils'
 
 interface ItemProps {
   label: string
   value?: ReactNode | string | number | null
   children?: ReactNode
+  className?: string
 }
 
-export function DescriptionItem({ label, value, children }: ItemProps) {
+export function DescriptionItem({
+  label,
+  value,
+  children,
+  className,
+}: ItemProps) {
   const { t } = useTranslation()
   const renderValue = useMemo(() => {
     if (children) {
@@ -27,7 +34,7 @@ export function DescriptionItem({ label, value, children }: ItemProps) {
     }
   }, [value, children, t])
   return (
-    <div className='p-2'>
+    <div className={cn('min-w-0 p-2', className)}>
       <p className='text-xs leading-none text-[#808080]'>{label}:</p>
       {renderValue}
     </div>
@@ -69,11 +76,17 @@ export function DescriptionValue({ value, children }: ValueProps) {
 
 interface DetailsProps {
   children: ReactNode
+  className?: string
 }
 
-export function Descriptions({ children }: DetailsProps) {
+export function Descriptions({ children, className }: DetailsProps) {
   return (
-    <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3'>
+    <div
+      className={cn(
+        'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3',
+        className
+      )}
+    >
       {children}
     </div>
   )

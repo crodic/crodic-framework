@@ -162,8 +162,169 @@ export function PageCmsPageShow() {
         />
 
         {/* 2-Column Layout */}
-        <div className='grid gap-6 xl:grid-cols-[380px_minmax(0,1fr)]'>
-          {/* Left Column: Metadata Cards */}
+        <div className='grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]'>
+          {/* Left Column: Content & SEO Preview Tabs */}
+          <Tabs defaultValue='content' className='w-full'>
+            <div className='flex items-center pb-3'>
+              <TabsList className='grid h-auto w-full grid-cols-1 gap-1 min-[480px]:grid-cols-2 sm:inline-flex sm:h-9 sm:w-auto sm:gap-0'>
+                <TabsTrigger
+                  value='content'
+                  className='gap-2 py-1.5 text-xs sm:py-1 sm:text-sm'
+                >
+                  <FileTextIcon className='size-4 shrink-0' />
+                  <span className='truncate'>
+                    {t('cmsPages.show.contentPreview', 'Content Preview')}
+                  </span>
+                </TabsTrigger>
+                <TabsTrigger
+                  value='seo'
+                  className='gap-2 py-1.5 text-xs sm:py-1 sm:text-sm'
+                >
+                  <FileTextIcon className='text-primary size-4 shrink-0' />
+                  <span className='truncate'>
+                    {t('cmsPages.show.seoPreview', 'SEO & Social Preview')}
+                  </span>
+                </TabsTrigger>
+              </TabsList>
+            </div>
+
+            {/* Tab 1: Rendered Content */}
+            <TabsContent value='content' className='m-0'>
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t('cmsPages.show.preview', 'Preview')}</CardTitle>
+                  <CardDescription>
+                    {t('cmsPages.form.content', 'Content')} (
+                    {translation?.locale?.toUpperCase()})
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className='min-h-100 overflow-auto rounded-md border bg-white p-6 dark:bg-zinc-950'>
+                    <div
+                      className='prose dark:prose-invert max-w-none'
+                      dangerouslySetInnerHTML={{
+                        __html: translation?.content || '',
+                      }}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Tab 2: SEO & Social Preview */}
+            <TabsContent value='seo' className='m-0 space-y-6'>
+              {/* Google Search Result Preview (SERP) */}
+              <Card>
+                <CardHeader className='pb-3'>
+                  <CardTitle className='flex items-center gap-2 text-base'>
+                    <GlobeIcon className='size-4 text-blue-500' />
+                    {t(
+                      'cmsPages.show.googleSearchPreview',
+                      'Google Search Result Preview'
+                    )}
+                  </CardTitle>
+                  <CardDescription>
+                    How this page will appear in search engine results.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className='bg-card max-w-2xl rounded-xl border p-5 font-sans shadow-xs'>
+                    {/* URL Breadcrumb */}
+                    <div className='mb-1.5 flex items-center gap-2'>
+                      <div className='bg-muted flex size-6 items-center justify-center rounded-full text-xs'>
+                        <GlobeIcon className='text-muted-foreground size-3.5' />
+                      </div>
+                      <div className='flex min-w-0 flex-col leading-tight'>
+                        <span className='text-foreground/80 truncate text-xs font-medium'>
+                          {clientUrl.replace(/^https?:\/\//, '')}
+                        </span>
+                        <span className='text-muted-foreground truncate text-[11px]'>
+                          {displayUrl}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Blue Title */}
+                    <h3 className='line-clamp-1 cursor-pointer text-lg leading-snug font-medium text-blue-600 hover:underline dark:text-blue-400'>
+                      {translation?.seoTitle ||
+                        translation?.title ||
+                        'Untitled Page'}
+                    </h3>
+
+                    {/* Meta Description */}
+                    <p className='text-muted-foreground mt-1.5 line-clamp-2 text-xs leading-relaxed'>
+                      {translation?.seoDescription ||
+                        t(
+                          'cmsPages.show.noSeoDescription',
+                          'No meta description provided. Search engines may show content snippets.'
+                        )}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Social Share Card Preview (Open Graph) */}
+              <Card>
+                <CardHeader className='pb-3'>
+                  <CardTitle className='flex items-center gap-2 text-base'>
+                    <Share2Icon className='text-primary size-4' />
+                    {t(
+                      'cmsPages.show.socialPreview',
+                      'Social Share Card Preview (Open Graph)'
+                    )}
+                  </CardTitle>
+                  <CardDescription>
+                    How this page appears when shared on Facebook, X, LinkedIn,
+                    or Discord.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className='bg-card max-w-md overflow-hidden rounded-xl border shadow-sm'>
+                    {/* OG Image banner */}
+                    {translation?.ogImage ? (
+                      <div className='bg-muted aspect-video w-full overflow-hidden border-b'>
+                        <img
+                          src={translation.ogImage}
+                          alt={translation.ogTitle || translation.title}
+                          className='size-full object-cover transition-transform duration-300 hover:scale-105'
+                        />
+                      </div>
+                    ) : (
+                      <div className='bg-muted/40 text-muted-foreground flex aspect-video w-full flex-col items-center justify-center gap-2 border-b'>
+                        <Share2Icon className='size-8 opacity-40' />
+                        <span className='text-xs'>
+                          {t(
+                            'cmsPages.show.noOgImage',
+                            'No Open Graph image specified.'
+                          )}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* OG Card Meta */}
+                    <div className='bg-muted/20 space-y-1 p-4'>
+                      <p className='text-muted-foreground text-[11px] font-semibold tracking-wider uppercase'>
+                        {clientUrl.replace(/^https?:\/\//, '')}
+                      </p>
+                      <h4 className='line-clamp-2 text-sm leading-snug font-semibold'>
+                        {translation?.ogTitle ||
+                          translation?.seoTitle ||
+                          translation?.title ||
+                          'Untitled Page'}
+                      </h4>
+                      <p className='text-muted-foreground line-clamp-2 text-xs leading-relaxed'>
+                        {translation?.ogDescription ||
+                          translation?.seoDescription ||
+                          'No description provided for social card.'}
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+
+          {/* Right Column: Page and SEO Metadata */}
           <div className='flex flex-col gap-4'>
             {/* Page Overview Card */}
             <Card className='gap-0 overflow-hidden py-0 shadow-xs'>
@@ -324,167 +485,6 @@ export function PageCmsPageShow() {
               </CardContent>
             </Card>
           </div>
-
-          {/* Right Column: Content & SEO Preview Tabs */}
-          <Tabs defaultValue='content' className='w-full'>
-            <div className='flex items-center pb-3'>
-              <TabsList className='grid h-auto w-full grid-cols-1 gap-1 min-[480px]:grid-cols-2 sm:inline-flex sm:h-9 sm:w-auto sm:gap-0'>
-                <TabsTrigger
-                  value='content'
-                  className='gap-2 py-1.5 text-xs sm:py-1 sm:text-sm'
-                >
-                  <FileTextIcon className='size-4 shrink-0' />
-                  <span className='truncate'>
-                    {t('cmsPages.show.contentPreview', 'Content Preview')}
-                  </span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value='seo'
-                  className='gap-2 py-1.5 text-xs sm:py-1 sm:text-sm'
-                >
-                  <FileTextIcon className='text-primary size-4 shrink-0' />
-                  <span className='truncate'>
-                    {t('cmsPages.show.seoPreview', 'SEO & Social Preview')}
-                  </span>
-                </TabsTrigger>
-              </TabsList>
-            </div>
-
-            {/* Tab 1: Rendered Content */}
-            <TabsContent value='content' className='m-0'>
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('cmsPages.show.preview', 'Preview')}</CardTitle>
-                  <CardDescription>
-                    {t('cmsPages.form.content', 'Content')} (
-                    {translation?.locale?.toUpperCase()})
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className='min-h-100 overflow-auto rounded-md border bg-white p-6 dark:bg-zinc-950'>
-                    <div
-                      className='prose dark:prose-invert max-w-none'
-                      dangerouslySetInnerHTML={{
-                        __html: translation?.content || '',
-                      }}
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            {/* Tab 2: SEO & Social Preview */}
-            <TabsContent value='seo' className='m-0 space-y-6'>
-              {/* Google Search Result Preview (SERP) */}
-              <Card>
-                <CardHeader className='pb-3'>
-                  <CardTitle className='flex items-center gap-2 text-base'>
-                    <GlobeIcon className='size-4 text-blue-500' />
-                    {t(
-                      'cmsPages.show.googleSearchPreview',
-                      'Google Search Result Preview'
-                    )}
-                  </CardTitle>
-                  <CardDescription>
-                    How this page will appear in search engine results.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className='bg-card max-w-2xl rounded-xl border p-5 font-sans shadow-xs'>
-                    {/* URL Breadcrumb */}
-                    <div className='mb-1.5 flex items-center gap-2'>
-                      <div className='bg-muted flex size-6 items-center justify-center rounded-full text-xs'>
-                        <GlobeIcon className='text-muted-foreground size-3.5' />
-                      </div>
-                      <div className='flex min-w-0 flex-col leading-tight'>
-                        <span className='text-foreground/80 truncate text-xs font-medium'>
-                          {clientUrl.replace(/^https?:\/\//, '')}
-                        </span>
-                        <span className='text-muted-foreground truncate text-[11px]'>
-                          {displayUrl}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Blue Title */}
-                    <h3 className='line-clamp-1 cursor-pointer text-lg leading-snug font-medium text-blue-600 hover:underline dark:text-blue-400'>
-                      {translation?.seoTitle ||
-                        translation?.title ||
-                        'Untitled Page'}
-                    </h3>
-
-                    {/* Meta Description */}
-                    <p className='text-muted-foreground mt-1.5 line-clamp-2 text-xs leading-relaxed'>
-                      {translation?.seoDescription ||
-                        t(
-                          'cmsPages.show.noSeoDescription',
-                          'No meta description provided. Search engines may show content snippets.'
-                        )}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Social Share Card Preview (Open Graph) */}
-              <Card>
-                <CardHeader className='pb-3'>
-                  <CardTitle className='flex items-center gap-2 text-base'>
-                    <Share2Icon className='text-primary size-4' />
-                    {t(
-                      'cmsPages.show.socialPreview',
-                      'Social Share Card Preview (Open Graph)'
-                    )}
-                  </CardTitle>
-                  <CardDescription>
-                    How this page appears when shared on Facebook, X, LinkedIn,
-                    or Discord.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className='bg-card max-w-md overflow-hidden rounded-xl border shadow-sm'>
-                    {/* OG Image banner */}
-                    {translation?.ogImage ? (
-                      <div className='bg-muted aspect-video w-full overflow-hidden border-b'>
-                        <img
-                          src={translation.ogImage}
-                          alt={translation.ogTitle || translation.title}
-                          className='size-full object-cover transition-transform duration-300 hover:scale-105'
-                        />
-                      </div>
-                    ) : (
-                      <div className='bg-muted/40 text-muted-foreground flex aspect-video w-full flex-col items-center justify-center gap-2 border-b'>
-                        <Share2Icon className='size-8 opacity-40' />
-                        <span className='text-xs'>
-                          {t(
-                            'cmsPages.show.noOgImage',
-                            'No Open Graph image specified.'
-                          )}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* OG Card Meta */}
-                    <div className='bg-muted/20 space-y-1 p-4'>
-                      <p className='text-muted-foreground text-[11px] font-semibold tracking-wider uppercase'>
-                        {clientUrl.replace(/^https?:\/\//, '')}
-                      </p>
-                      <h4 className='line-clamp-2 text-sm leading-snug font-semibold'>
-                        {translation?.ogTitle ||
-                          translation?.seoTitle ||
-                          translation?.title ||
-                          'Untitled Page'}
-                      </h4>
-                      <p className='text-muted-foreground line-clamp-2 text-xs leading-relaxed'>
-                        {translation?.ogDescription ||
-                          translation?.seoDescription ||
-                          'No description provided for social card.'}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
         </div>
       </Main>
     </>

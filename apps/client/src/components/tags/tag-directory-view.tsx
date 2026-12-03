@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
+import React, { useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Search, SearchX, Tags, X } from "lucide-react";
@@ -38,7 +38,6 @@ export function TagDirectoryView() {
   const t = useTranslations("Tags");
   const locale = useLocale();
   const searchParams = useSearchParams();
-  const directoryTopRef = useRef<HTMLDivElement>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>("all");
@@ -86,13 +85,14 @@ export function TagDirectoryView() {
         limit: PAGE_SIZE,
       }),
     staleTime: 30 * 1000,
+    placeholderData: keepPreviousData,
   });
 
   const tags: TagSummaryResDto[] = tagsResponse?.data || [];
   const totalItems = tagsResponse?.meta?.totalItems ?? tags.length;
 
   return (
-    <div ref={directoryTopRef} className="space-y-6">
+    <div className="space-y-6">
       <header className="space-y-4">
         <div className="space-y-2">
           <h1 className="page-title">{t("title")}</h1>
@@ -235,6 +235,7 @@ export function TagDirectoryView() {
           {totalItems > PAGE_SIZE && (
             <div className="border-border/60 border-t pt-4">
               <PaginationWithLinks
+                scrollToTopOnPageChange
                 page={currentPage}
                 pageSize={PAGE_SIZE}
                 totalCount={totalItems}

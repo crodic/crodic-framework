@@ -64,7 +64,7 @@ export const sidebarLink: SidebarData = {
           icon: Globe,
         },
         {
-          title: 'navigation.general.cmsPages',
+          title: 'navigation.general.pages',
           url: '/cms-pages',
           icon: BookOpenText,
           permission: 'PAGE',

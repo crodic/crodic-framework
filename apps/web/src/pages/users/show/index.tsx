@@ -810,6 +810,7 @@ export function PageUserShow() {
                         />
                         <DescriptionItem
                           label={t('users.show.skills')}
+                          className='sm:col-span-2 md:col-span-3'
                           value={
                             data.cosplayerProfile.skills?.length
                               ? data.cosplayerProfile.skills.join(', ')
@@ -818,6 +819,7 @@ export function PageUserShow() {
                         />
                         <DescriptionItem
                           label={t('users.show.specialties')}
+                          className='sm:col-span-2 md:col-span-3'
                           value={
                             data.cosplayerProfile.specialties?.length
                               ? data.cosplayerProfile.specialties.join(', ')
@@ -826,6 +828,7 @@ export function PageUserShow() {
                         />
                         <DescriptionItem
                           label={t('users.show.awards')}
+                          className='sm:col-span-2 md:col-span-3'
                           value={
                             data.cosplayerProfile.awardsBadges?.length
                               ? data.cosplayerProfile.awardsBadges.join(', ')
@@ -895,10 +898,12 @@ export function PageUserShow() {
                         </DescriptionItem>
                         <DescriptionItem
                           label={t('users.show.bio')}
+                          className='sm:col-span-2 md:col-span-3'
                           value={data.cosplayerProfile.bio || '—'}
                         />
                         <DescriptionItem
                           label={t('users.show.artisticBio')}
+                          className='sm:col-span-2 md:col-span-3'
                           value={data.cosplayerProfile.artisticBio || '—'}
                         />
                         <DescriptionItem

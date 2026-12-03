@@ -121,7 +121,7 @@ export function PageCharacterShow() {
         />
 
         <div className='grid gap-6 lg:grid-cols-3'>
-          <Card className='h-max'>
+          <Card className='h-max lg:order-2'>
             <CardHeader>
               <CardTitle>{t('characters.form.mediaSection')}</CardTitle>
             </CardHeader>
@@ -158,7 +158,7 @@ export function PageCharacterShow() {
             </CardContent>
           </Card>
 
-          <div className='space-y-6 lg:col-span-2'>
+          <div className='space-y-6 lg:order-1 lg:col-span-2'>
             <Card>
               <CardHeader>
                 <CardTitle>{t('characters.form.basicInfo')}</CardTitle>

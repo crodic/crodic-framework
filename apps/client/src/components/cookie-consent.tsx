@@ -3,6 +3,8 @@
 import { CookieIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
+import { Link } from "@/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export function CookieConsent({
@@ -11,6 +13,9 @@ export function CookieConsent({
   onAcceptCallback = () => {},
   onDeclineCallback = () => {},
 }) {
+  const locale = useLocale();
+  const t = useTranslations("CookieConsent");
+  const privacyHref = `/pages/${locale === "vi" ? "chinh-sach-bao-mat" : "privacy-policy"}`;
   const [isOpen, setIsOpen] = useState(false);
   const [hide, setHide] = useState(false);
 
@@ -49,7 +54,7 @@ export function CookieConsent({
   return variant === "default" ? (
     <div
       className={cn(
-        "fixed right-0 bottom-0 left-0 z-200 w-full p-4 duration-700 sm:bottom-4 sm:left-4 sm:max-w-md sm:p-0",
+        "fixed right-0 bottom-0 left-0 z-200 w-full p-4 duration-700 sm:right-4 sm:bottom-4 sm:left-auto sm:max-w-md sm:p-0",
         !isOpen
           ? "translate-y-8 opacity-0 transition-[opacity,transform]"
           : "translate-y-0 opacity-100 transition-[opacity,transform]",
@@ -59,35 +64,35 @@ export function CookieConsent({
       <div className="dark:bg-card bg-background border-border rounded-lg border shadow-lg sm:rounded-md">
         <div className="grid gap-2">
           <div className="border-border flex h-12 items-center justify-between border-b p-3 sm:h-14 sm:p-4">
-            <h1 className="text-base font-medium sm:text-lg">We use cookies</h1>
+            <h1 className="text-base font-medium sm:text-lg">{t("title")}</h1>
             <CookieIcon className="h-4 w-4 sm:h-[1.2rem] sm:w-[1.2rem]" />
           </div>
           <div className="p-3 sm:p-4">
             <p className="text-muted-foreground text-start text-xs font-normal sm:text-sm">
-              We use cookies to ensure you get the best experience on our
-              website. For more information on how we use cookies, please see
-              our cookie policy.
+              {t("description")}
               <br />
               <br />
               <span className="text-xs">
-                By clicking{" "}
-                <span className="font-medium text-black dark:text-white">
-                  Accept
-                </span>
-                , you agree to our use of cookies.
+                {t.rich("agreement", {
+                  accept: (chunks) => (
+                    <span className="text-foreground font-medium">
+                      {chunks}
+                    </span>
+                  ),
+                })}
               </span>
               <br />
-              <a href="/privacy" className="text-xs underline">
-                Learn more.
-              </a>
+              <Link href={privacyHref} className="text-xs underline">
+                {t("learnMore")}
+              </Link>
             </p>
           </div>
           <div className="border-border dark:bg-background/20 grid grid-cols-2 items-center gap-2 border-t p-3 sm:p-4 sm:py-5">
             <Button onClick={accept} variant="default" className="w-full">
-              Accept
+              {t("accept")}
             </Button>
             <Button onClick={decline} variant="outline" className="w-full">
-              Decline
+              {t("decline")}
             </Button>
           </div>
         </div>
@@ -96,7 +101,7 @@ export function CookieConsent({
   ) : variant === "small" ? (
     <div
       className={cn(
-        "fixed right-0 bottom-0 left-0 z-200 w-full p-4 duration-700 sm:bottom-4 sm:left-4 sm:max-w-md sm:p-0",
+        "fixed right-0 bottom-0 left-0 z-200 w-full p-4 duration-700 sm:right-4 sm:bottom-4 sm:left-auto sm:max-w-md sm:p-0",
         !isOpen
           ? "translate-y-8 opacity-0 transition-[opacity,transform]"
           : "translate-y-0 opacity-100 transition-[opacity,transform]",
@@ -105,22 +110,20 @@ export function CookieConsent({
     >
       <div className="dark:bg-card bg-background border-border m-0 rounded-lg border shadow-lg sm:m-3">
         <div className="flex items-center justify-between p-3">
-          <h1 className="text-base font-medium sm:text-lg">We use cookies</h1>
+          <h1 className="text-base font-medium sm:text-lg">{t("title")}</h1>
           <CookieIcon className="h-4 w-4 sm:h-[1.2rem] sm:w-[1.2rem]" />
         </div>
         <div className="-mt-2 p-3">
           <p className="text-muted-foreground text-left text-xs sm:text-sm">
-            We use cookies to ensure you get the best experience on our website.
-            For more information on how we use cookies, please see our cookie
-            policy.
+            {t("description")}
           </p>
         </div>
         <div className="mt-2 grid grid-cols-2 items-center gap-2 border-t p-3">
           <Button onClick={accept} className="w-full">
-            Accept
+            {t("accept")}
           </Button>
           <Button onClick={decline} className="w-full" variant="outline">
-            Decline
+            {t("decline")}
           </Button>
         </div>
       </div>
@@ -129,7 +132,7 @@ export function CookieConsent({
     variant === "minimal" && (
       <div
         className={cn(
-          "fixed right-0 bottom-0 left-0 z-200 w-full p-4 duration-700 sm:bottom-4 sm:left-4 sm:max-w-[300px] sm:p-0",
+          "fixed right-0 bottom-0 left-0 z-200 w-full p-4 duration-700 sm:right-4 sm:bottom-4 sm:left-auto sm:max-w-[300px] sm:p-0",
           !isOpen
             ? "translate-y-8 opacity-0 transition-[opacity,transform]"
             : "translate-y-0 opacity-100 transition-[opacity,transform]",
@@ -141,20 +144,20 @@ export function CookieConsent({
             <div className="flex items-center gap-2">
               <CookieIcon className="h-3 w-3 sm:h-4 sm:w-4" />
               <span className="text-xs font-medium sm:text-sm">
-                Cookie Notice
+                {t("notice")}
               </span>
             </div>
           </div>
           <div className="p-3">
             <p className="text-muted-foreground text-[11px] sm:text-xs">
-              We use cookies to enhance your browsing experience.
+              {t("shortDescription")}
             </p>
             <div className="mt-3 grid grid-cols-2 items-center gap-2">
               <Button onClick={accept} variant="default" className="w-full">
-                Accept
+                {t("accept")}
               </Button>
               <Button onClick={decline} variant="ghost" className="w-full">
-                Decline
+                {t("decline")}
               </Button>
             </div>
           </div>

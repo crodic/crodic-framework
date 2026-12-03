@@ -165,7 +165,7 @@ export function FeaturedWorks() {
   } = useInfiniteQuery({
     queryKey: ["public-featured-works", isAuthenticated],
     queryFn: ({ pageParam = 1 }) =>
-      getPosts({ page: pageParam, limit: 9, sort: "-likesCount" }),
+      getPosts({ page: pageParam, limit: 12, sort: "-likesCount" }),
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
       const currentPage = lastPage.meta?.currentPage ?? 1;
@@ -199,7 +199,7 @@ export function FeaturedWorks() {
           role="status"
         >
           <span className="sr-only">{tCommon("loading")}</span>
-          {[1, 2, 3, 4, 5, 6].map((n) => (
+          {Array.from({ length: 12 }, (_, n) => n).map((n) => (
             <Skeleton key={n} className="aspect-[4/3.6] rounded-xl" />
           ))}
         </div>

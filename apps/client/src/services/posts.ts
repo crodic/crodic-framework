@@ -141,6 +141,7 @@ export const getPosts = async (
             "isPublic",
             "status",
             "isFeaturedWork",
+            "hasCharacterOrSeries",
             "seriesId",
             "primaryCharacterId",
             "characterId",

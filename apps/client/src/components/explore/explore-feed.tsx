@@ -21,21 +21,16 @@ import {
   HoverLiftCard,
 } from "@/components/ui/motion-primitives";
 import { ExploreCard } from "./explore-card";
-import { useQuery } from "@tanstack/react-query";
-import { useLocale, useTranslations } from "next-intl";
-import { getPosts, type PostSummaryResDto } from "@/services/posts";
-import { getTrendingTags, type TagSummaryResDto } from "@/services/tags";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { getPosts } from "@/services/posts";
 import { useAuthStore } from "@/store/use-auth-store";
-import {
-  getCosplayers,
-  type CosplayerSummaryResDto,
-} from "@/services/cosplayer";
+import { getCosplayers } from "@/services/cosplayer";
 
 export function ExploreFeed() {
   const t = useTranslations("Explore");
   const tNav = useTranslations("Navigation");
   const tCommon = useTranslations("Common");
-  const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryParam = searchParams.get("q") || "";
@@ -44,63 +39,45 @@ export function ExploreFeed() {
   const [activeTab, setActiveTab] = useState<
     "all" | "works" | "cosplayers" | "characters"
   >("all");
-  const [selectedTag, setSelectedTag] = useState("all");
-
-  const { data: trendingFandoms = [] } = useQuery<TagSummaryResDto[]>({
-    queryKey: ["explore-trending-fandoms", locale],
-    queryFn: async () => {
-      const trending = await getTrendingTags(8, locale);
-      return trending.filter((item) => item.usageCount > 0);
-    },
-    staleTime: 60 * 1000,
-  });
-
-  const exploreTags = useMemo(() => {
-    const list = [{ id: "all", label: t("all") }];
-    trendingFandoms.forEach((item) => {
-      list.push({ id: item.slug || String(item.id), label: item.name });
-    });
-    return list;
-  }, [trendingFandoms, t]);
-
-  const selectedTagObj = useMemo(() => {
-    if (selectedTag === "all") return null;
-    return (
-      trendingFandoms.find(
-        (t) =>
-          t.slug === selectedTag ||
-          String(t.id) === selectedTag ||
-          t.name.toLowerCase() === selectedTag.toLowerCase()
-      ) || null
-    );
-  }, [selectedTag, trendingFandoms]);
-
   useEffect(() => {
     setSearchQuery(queryParam);
   }, [queryParam]);
 
   const handleClearSearch = () => {
     setSearchQuery("");
-    setSelectedTag("all");
     router.replace("/explore");
   };
 
   const isHydrating = useAuthStore((state) => state.isHydrating);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
-  const effectiveSearch =
-    searchQuery || (selectedTagObj ? selectedTagObj.name : undefined);
+  const effectiveSearch = searchQuery;
 
   const {
     data: postsResponse,
     isLoading: isLoadingPosts,
     isError: isPostsError,
     refetch: refetchPosts,
-  } = useQuery({
-    queryKey: ["explore-posts", effectiveSearch, isAuthenticated],
-    queryFn: () =>
-      getPosts({ search: effectiveSearch || undefined, limit: 50 }),
-    enabled: !isHydrating,
+    fetchNextPage: fetchMorePosts,
+    hasNextPage: hasMorePosts,
+    isFetchingNextPage: loadingMorePosts,
+    isFetchNextPageError: postsNextPageError,
+  } = useInfiniteQuery({
+    queryKey: ["explore-posts", effectiveSearch, activeTab, isAuthenticated],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      getPosts({
+        search: effectiveSearch || undefined,
+        page: pageParam,
+        limit: 24,
+        postType: activeTab === "works" ? "photoset,single" : undefined,
+        hasCharacterOrSeries: activeTab === "characters" ? true : undefined,
+      }),
+    getNextPageParam: (lastPage) => {
+      const page = lastPage.meta?.currentPage ?? 1;
+      return page < (lastPage.meta?.totalPages ?? 1) ? page + 1 : undefined;
+    },
+    enabled: !isHydrating && activeTab !== "cosplayers",
   });
 
   const {
@@ -108,51 +85,36 @@ export function ExploreFeed() {
     isLoading: isLoadingCosplayers,
     isError: isCosplayersError,
     refetch: refetchCosplayers,
-  } = useQuery({
+    fetchNextPage: fetchMoreCosplayers,
+    hasNextPage: hasMoreCosplayers,
+    isFetchingNextPage: loadingMoreCosplayers,
+    isFetchNextPageError: cosplayersNextPageError,
+  } = useInfiniteQuery({
     queryKey: ["explore-cosplayers", searchQuery],
-    queryFn: () =>
-      getCosplayers({ search: searchQuery || undefined, limit: 20 }),
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      getCosplayers({
+        search: searchQuery || undefined,
+        page: pageParam,
+        limit: 24,
+      }),
+    getNextPageParam: (lastPage) => {
+      const page = lastPage.meta?.currentPage ?? 1;
+      return page < (lastPage.meta?.totalPages ?? 1) ? page + 1 : undefined;
+    },
+    enabled:
+      activeTab === "cosplayers" ||
+      (activeTab === "all" && Boolean(searchQuery)),
   });
 
-  const posts: PostSummaryResDto[] = useMemo(() => {
-    return postsResponse?.data || [];
-  }, [postsResponse]);
-
   const filteredItems = useMemo(() => {
-    let result = posts;
-    if (activeTab === "characters") {
-      result = result.filter((item) => Boolean(item.characterName));
-    } else if (activeTab === "works") {
-      result = result.filter(
-        (item) => item.postType === "photoset" || item.postType === "single"
-      );
-    }
-    if (selectedTag !== "all" && selectedTagObj) {
-      const lowerName = selectedTagObj.name.toLowerCase();
-      const lowerSlug = (selectedTagObj.slug || "").toLowerCase();
-      result = result.filter((item) => {
-        const matchesTag = item.tagNamesCache?.some((t) => {
-          const l = t.toLowerCase();
-          return (
-            l === lowerName ||
-            (lowerSlug && l === lowerSlug) ||
-            l.includes(lowerName)
-          );
-        });
-        const matchesFandom =
-          item.fandomName?.toLowerCase().includes(lowerName) ||
-          (lowerSlug && item.fandomName?.toLowerCase().includes(lowerSlug));
-        const matchesTitle = item.title.toLowerCase().includes(lowerName);
-        const matchesChar = item.characterName
-          ?.toLowerCase()
-          .includes(lowerName);
-        return matchesTag || matchesFandom || matchesTitle || matchesChar;
-      });
-    }
-    return result;
-  }, [selectedTag, selectedTagObj, activeTab, posts]);
-
-  const cosplayers: CosplayerSummaryResDto[] = cosplayersResponse?.data || [];
+    const posts = postsResponse?.pages.flatMap((page) => page.data) ?? [];
+    return Array.from(new Map(posts.map((post) => [post.id, post])).values());
+  }, [postsResponse]);
+  const cosplayers = useMemo(() => {
+    const items = cosplayersResponse?.pages.flatMap((page) => page.data) ?? [];
+    return Array.from(new Map(items.map((item) => [item.id, item])).values());
+  }, [cosplayersResponse]);
 
   const filterTabs = [
     { id: "all" as const, label: t("tabs.all") },
@@ -164,7 +126,7 @@ export function ExploreFeed() {
   return (
     <div className="space-y-6">
       <h1 className="page-title">{tNav("explore")}</h1>
-      {/* 1. CATEGORY TABS & TRENDING TAGS */}
+      {/* Category filters */}
       <div className="space-y-4">
         {/* Category Tabs */}
         <div
@@ -187,34 +149,6 @@ export function ExploreFeed() {
             );
           })}
         </div>
-
-        {/* Trending Fandoms / Tags Section */}
-        {exploreTags.length > 1 && (
-          <div
-            className="flex flex-wrap items-center gap-2"
-            role="group"
-            aria-label={t("trendingFandoms")}
-          >
-            <span className="text-muted-foreground text-sm">
-              {t("trendingFandoms")}
-            </span>
-
-            {exploreTags.map((tag) => {
-              const isSelected = selectedTag === tag.id;
-              return (
-                <button
-                  key={tag.id}
-                  type="button"
-                  onClick={() => setSelectedTag(tag.id)}
-                  aria-pressed={isSelected}
-                  className="filter-button"
-                >
-                  {tag.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {/* Active Search Result Announcement Banner */}
@@ -225,7 +159,10 @@ export function ExploreFeed() {
             <span>
               {t("searchResultsFor", {
                 query: searchQuery,
-                count: filteredItems.length,
+                count:
+                  activeTab === "cosplayers"
+                    ? cosplayers.length
+                    : filteredItems.length,
               })}
             </span>
           </div>
@@ -241,7 +178,7 @@ export function ExploreFeed() {
 
       {/* 2. MATCHING COSPLAYERS STRIP */}
       {(activeTab === "cosplayers" ||
-        (searchQuery && cosplayers.length > 0)) && (
+        (activeTab === "all" && searchQuery && cosplayers.length > 0)) && (
         <section className="space-y-3">
           <div className="text-foreground flex items-center gap-2 text-sm font-bold">
             <Users className="text-primary size-4" />
@@ -301,13 +238,31 @@ export function ExploreFeed() {
           ) : (
             <p className="text-muted-foreground text-xs">{t("noResults")}</p>
           )}
+          {hasMoreCosplayers && (
+            <div className="flex justify-center pt-4">
+              <Button
+                variant="outline"
+                disabled={loadingMoreCosplayers}
+                onClick={() => void fetchMoreCosplayers()}
+              >
+                {loadingMoreCosplayers && (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                )}
+                {loadingMoreCosplayers
+                  ? t("loadingMore")
+                  : cosplayersNextPageError
+                    ? tCommon("retry")
+                    : t("loadMore")}
+              </Button>
+            </div>
+          )}
         </section>
       )}
 
       {/* 3. MAIN EXPLORE GRID */}
       {activeTab !== "cosplayers" && (
         <section>
-          {isLoadingPosts ? (
+          {isLoadingPosts || isHydrating ? (
             <div
               className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
               role="status"
@@ -338,9 +293,7 @@ export function ExploreFeed() {
                 </EmptyMedia>
                 <EmptyTitle>{t("noResults")}</EmptyTitle>
               </EmptyHeader>
-              {(searchQuery ||
-                selectedTag !== "all" ||
-                activeTab !== "all") && (
+              {(searchQuery || activeTab !== "all") && (
                 <EmptyContent>
                   <Button
                     variant="outline"
@@ -354,6 +307,24 @@ export function ExploreFeed() {
                 </EmptyContent>
               )}
             </Empty>
+          )}
+          {hasMorePosts && (
+            <div className="flex justify-center pt-4">
+              <Button
+                variant="outline"
+                disabled={loadingMorePosts}
+                onClick={() => void fetchMorePosts()}
+              >
+                {loadingMorePosts && (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                )}
+                {loadingMorePosts
+                  ? t("loadingMore")
+                  : postsNextPageError
+                    ? tCommon("retry")
+                    : t("loadMore")}
+              </Button>
+            </div>
           )}
         </section>
       )}
