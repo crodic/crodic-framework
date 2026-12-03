@@ -1,22 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AxiosError } from 'axios'
 import { useQueryClient } from '@tanstack/react-query'
 import { RestQueryBuilder } from '@repo/query-builder'
 import {
-  Check,
+  ArrowLeft,
+  ChevronDown,
   Folder,
   LayoutGrid,
   List,
   Loader2,
-  Plus,
   SearchIcon,
-  Upload,
   UploadCloud,
   X,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -29,7 +26,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   Select,
   SelectContent,
@@ -37,17 +33,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { formatBytes } from './columns'
-import { FilePreviewThumbnail } from './file-preview'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { FilePickerFolders } from './components/file-picker-folders'
+import { FilePickerGallery } from './components/file-picker-gallery'
+import { FilePickerUploadPanel } from './components/file-picker-upload-panel'
+import { FilePreviewThumbnail } from './file-preview/file-preview-thumbnail'
 import {
   apiCreateFolder,
-  apiUploadFile,
   fileQueryKeys,
   useDataFileFolders,
   useDataFileOverview,
   useInfiniteDataFileOverview,
 } from './queries'
-import type { FileSchema, FolderSchema } from './schema'
+import type { FileSchema } from './schema'
+import { useFilePickerUploads } from './use-file-picker-uploads'
 
 export type AcceptSpec = {
   acceptString: string
@@ -189,874 +189,833 @@ export type FilePickerDialogProps =
       onValueChange: (value: string[], files: FileSchema[]) => void
     })
 
+type PickerTab = 'library' | 'upload'
+type FolderPurpose = 'browse' | 'upload'
+
 export function FilePickerDialog(props: FilePickerDialogProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const multiple = props.multiple === true
-
+  const [activeTab, setActiveTab] = useState<PickerTab>('library')
+  const [folderPurpose, setFolderPurpose] = useState<FolderPurpose | null>(null)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [activeFolder, setActiveFolder] = useState<string | null>(null)
-  const [targetUploadFolder, setTargetUploadFolder] =
-    useState<string>('__root__')
+  const [targetUploadFolder, setTargetUploadFolder] = useState<string | null>(
+    null
+  )
   const [selectedFiles, setSelectedFiles] = useState<FileSchema[]>([])
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
-  const [isUploading, setIsUploading] = useState(false)
+  const [resourceFilter, setResourceFilter] = useState('all')
+  const [sort, setSort] = useState('newest')
   const [isDragging, setIsDragging] = useState(false)
-
-  const loadMoreRef = useRef<HTMLDivElement | null>(null)
-  const scrollContainerRef = useRef<HTMLDivElement | null>(null)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const folderButtonRef = useRef<HTMLButtonElement>(null)
+  const backButtonRef = useRef<HTMLButtonElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const dragCounterRef = useRef(0)
+  const wasOpenRef = useRef(false)
+  const pendingUrlsRef = useRef(new Set<string>())
 
-  // Parse accept specification
   const acceptSpec = useMemo(
     () => parseAcceptSpec(props.accept),
     [props.accept]
   )
+  const lockedResourceType =
+    props.resourceType ?? acceptSpec?.primaryResourceType
+  const effectiveResourceType =
+    lockedResourceType ??
+    (resourceFilter === 'all' ? undefined : resourceFilter)
+  const acceptLabel =
+    acceptSpec?.label === 'SVG'
+      ? 'SVG'
+      : acceptSpec?.primaryResourceType
+        ? t(
+            `files.categories.${acceptSpec.primaryResourceType === 'image' ? 'images' : acceptSpec.primaryResourceType === 'video' ? 'videos' : acceptSpec.primaryResourceType === 'document' ? 'documents' : 'audio'}`
+          )
+        : acceptSpec?.label
 
-  // Debounce search input by 300ms
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setSearch(searchInput)
-    }, 300)
+    const timer = setTimeout(() => setSearch(searchInput), 300)
     return () => clearTimeout(timer)
   }, [searchInput])
 
-  // Reset or pre-populate initial selection when dialog opens
   useEffect(() => {
+    if (props.open && !wasOpenRef.current) {
+      setSelectedFiles(
+        props.mode === 'file' && props.value
+          ? Array.isArray(props.value)
+            ? props.value
+            : [props.value]
+          : []
+      )
+      pendingUrlsRef.current = new Set(
+        props.mode === 'url' && props.value
+          ? Array.isArray(props.value)
+            ? props.value
+            : [props.value]
+          : []
+      )
+      setFolderPurpose(null)
+      setActiveTab('library')
+    }
     if (!props.open) {
       dragCounterRef.current = 0
       setIsDragging(false)
-      return
     }
-
-    if (!props.value || props.mode !== 'file') return
-
-    const initialFiles = Array.isArray(props.value)
-      ? (props.value as FileSchema[])
-      : [props.value as FileSchema]
-    setSelectedFiles(initialFiles)
+    wasOpenRef.current = props.open
   }, [props.open, props.mode, props.value])
 
-  const effectiveResourceType =
-    props.resourceType ?? acceptSpec?.primaryResourceType
-
-  const params = useMemo(() => {
-    const builder = new RestQueryBuilder()
-      .limit(32)
-      .sortBy('createdAt', 'desc')
-      .search(search)
-
-    if (effectiveResourceType) {
-      builder.filter('resource_type', effectiveResourceType)
-    }
-
-    if (activeFolder) {
-      builder.filter('folder', activeFolder)
-    }
-
-    return builder.build()
-  }, [activeFolder, effectiveResourceType, search])
-
-  // Total across all folders (including root) — only needs meta.totalItems
-  const allFilesParams = useMemo(() => {
-    const builder = new RestQueryBuilder().limit(1).search(search)
-    if (effectiveResourceType) {
-      builder.filter('resource_type', effectiveResourceType)
-    }
-    return builder.build()
-  }, [effectiveResourceType, search])
-
-  const { data, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage } =
-    useInfiniteDataFileOverview(params)
-  const { data: folders = [] } = useDataFileFolders()
+  const buildParams = useCallback(
+    (includeFolder: boolean) => {
+      const builder = new RestQueryBuilder()
+        .limit(includeFolder ? 32 : 1)
+        .search(search)
+      builder.sortBy(
+        sort === 'name' ? 'original_name' : 'createdAt',
+        sort === 'newest' ? 'desc' : 'asc'
+      )
+      if (effectiveResourceType === 'audio') builder.filter('mime', 'audio/')
+      else if (effectiveResourceType)
+        builder.filter(
+          'resource_type',
+          effectiveResourceType === 'document' ? 'raw' : effectiveResourceType
+        )
+      if (includeFolder && activeFolder) builder.filter('folder', activeFolder)
+      return builder.build()
+    },
+    [activeFolder, effectiveResourceType, search, sort]
+  )
+  const params = useMemo(() => buildParams(true), [buildParams])
+  const allFilesParams = useMemo(() => buildParams(false), [buildParams])
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isFetchingNextPage,
+    isError,
+    refetch,
+  } = useInfiniteDataFileOverview(params, { enabled: props.open })
+  const {
+    data: folders = [],
+    isError: foldersError,
+    refetch: refetchFolders,
+  } = useDataFileFolders()
   const { data: allFilesData } = useDataFileOverview(allFilesParams, {
     enabled: props.open,
   })
-
-  const rawFiles = useMemo(
-    () => data?.pages.flatMap((page) => page.data) ?? [],
-    [data]
-  )
-
-  // Filter client-side if acceptSpec requires specific mime/extension matching
   const files = useMemo(() => {
-    if (!acceptSpec) return rawFiles
-    return rawFiles.filter((file) => acceptSpec.isMatch(file))
-  }, [rawFiles, acceptSpec])
-
-  const currentPage = data?.pages[data.pages.length - 1]
-  const visibleTotal = currentPage?.meta.totalItems ?? 0
+    const items = data?.pages.flatMap((page) => page.data) ?? []
+    const unique = Array.from(
+      new Map(items.map((file) => [file.public_id, file])).values()
+    )
+    return acceptSpec
+      ? unique.filter((file) => acceptSpec.isMatch(file))
+      : unique
+  }, [data, acceptSpec])
+  const visibleTotal = data?.pages[0]?.meta.totalItems ?? 0
   const allFilesCount = allFilesData?.meta.totalItems ?? 0
 
-  // Match URL-based pre-selection with fetched files once loaded
   useEffect(() => {
-    if (!props.open || props.mode !== 'url' || !props.value) return
-
-    if (Array.isArray(props.value)) {
-      const urls = new Set(props.value as string[])
-      const matched = files.filter((f) => urls.has(f.url))
-      if (matched.length === 0) return
-
-      setSelectedFiles((current) => {
-        const currentIds = new Set(current.map((c) => c.public_id))
-        const toAdd = matched.filter((m) => !currentIds.has(m.public_id))
-        return toAdd.length > 0 ? [...current, ...toAdd] : current
-      })
-      return
-    }
-
-    const url = props.value as string
-    const matched = files.find((f) => f.url === url)
-    if (!matched) return
-
-    setSelectedFiles((current) =>
-      current.some((c) => c.public_id === matched.public_id)
-        ? current
-        : [matched]
-    )
-  }, [props.open, props.mode, props.value, files])
-
-  const checkAndFetchMore = useCallback(() => {
-    const el = scrollContainerRef.current
-    if (!el || !hasNextPage || isFetchingNextPage) return
-    const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight
-    if (distanceToBottom < 260) {
-      void fetchNextPage()
-    }
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage])
-
-  // Auto-load next page when list doesn't fill the scroll container yet (e.g. client-side filter)
-  useEffect(() => {
-    if (!props.open) return
-    const frame = requestAnimationFrame(() => {
-      checkAndFetchMore()
+    if (!props.open || pendingUrlsRef.current.size === 0) return
+    const matched = files.filter((file) => pendingUrlsRef.current.has(file.url))
+    if (matched.length === 0) return
+    matched.forEach((file) => pendingUrlsRef.current.delete(file.url))
+    setSelectedFiles((current) => {
+      const additions = matched.filter(
+        (file) => !current.some((item) => item.public_id === file.public_id)
+      )
+      return multiple
+        ? [...current, ...additions]
+        : current.length > 0
+          ? current
+          : additions.slice(0, 1)
     })
-    return () => cancelAnimationFrame(frame)
-  }, [props.open, viewMode, files.length, checkAndFetchMore])
+  }, [props.open, files, multiple])
 
+  const onUploaded = useCallback(
+    (file: FileSchema) => {
+      setSelectedFiles((current) =>
+        multiple
+          ? [
+              ...current.filter((item) => item.public_id !== file.public_id),
+              file,
+            ]
+          : [file]
+      )
+    },
+    [multiple]
+  )
+  const { uploads, isUploading, uploadFiles, retryUpload, cancelUploads } =
+    useFilePickerUploads({ open: props.open, onUploaded })
+
+  const handleOpenChange = (open: boolean) => {
+    if (!open) cancelUploads()
+    props.onOpenChange(open)
+  }
   const handleFolderSelect = (folder: string | null) => {
     setActiveFolder(folder)
-    setTargetUploadFolder(folder ?? '__root__')
+    setTargetUploadFolder(folder)
     setSearchInput('')
     setSearch('')
   }
-
-  const handleCreateFolder = async (folderName: string) => {
-    try {
-      const targetFolder =
-        activeFolder &&
-        !folderName.startsWith(`${activeFolder}/`) &&
-        !folderName.includes('/')
-          ? `${activeFolder}/${folderName}`
-          : folderName
-      await apiCreateFolder({ folder: targetFolder })
-      void queryClient.invalidateQueries({ queryKey: fileQueryKeys.folders })
-      setActiveFolder(targetFolder)
-      setTargetUploadFolder(targetFolder)
-      toast.success(
-        t('files.folders.createSuccess', 'Folder created successfully')
-      )
-    } catch (err) {
-      if (err instanceof AxiosError) {
-        restApiErrorHandler(err)
-        return
-      }
-
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to create folder'
-      )
-    }
+  const closeFolderPicker = () => {
+    setFolderPurpose(null)
+    requestAnimationFrame(() => folderButtonRef.current?.focus())
   }
-
+  const selectFolder = (folder: string | null) => {
+    if (folderPurpose === 'upload') setTargetUploadFolder(folder)
+    else handleFolderSelect(folder)
+    closeFolderPicker()
+  }
+  const openFolderPicker = (purpose: FolderPurpose) => {
+    setFolderPurpose(purpose)
+    requestAnimationFrame(() => backButtonRef.current?.focus())
+  }
+  const handleCreateFolder = async (name: string) => {
+    const parent =
+      folderPurpose === 'upload' ? targetUploadFolder : activeFolder
+    const folder = parent && !name.includes('/') ? `${parent}/${name}` : name
+    await apiCreateFolder({ folder })
+    void queryClient.invalidateQueries({ queryKey: fileQueryKeys.folders })
+    toast.success(t('files.folders.createSuccess'))
+    if (folderPurpose) selectFolder(folder)
+    else handleFolderSelect(folder)
+  }
   const toggleFile = (file: FileSchema) => {
+    pendingUrlsRef.current.delete(file.url)
     setSelectedFiles((current) => {
-      const exists = current.some((item) => item.public_id === file.public_id)
-
-      if (!multiple) {
-        return exists ? [] : [file]
-      }
-
-      if (exists) {
+      if (current.some((item) => item.public_id === file.public_id))
         return current.filter((item) => item.public_id !== file.public_id)
-      }
-
-      return [...current, file]
+      return multiple ? [...current, file] : [file]
     })
   }
 
-  // Upload handler with explicit target folder support
-  const handleUploadFiles = useCallback(
-    async (uploadedFileList: File[]) => {
-      if (uploadedFileList.length === 0) return
-
-      // Validate accept
-      if (acceptSpec) {
-        const invalidFile = uploadedFileList.find(
-          (file) =>
-            !acceptSpec.isMatch({
-              mime: file.type,
-              original_name: file.name,
-            })
-        )
-        if (invalidFile) {
-          toast.error(
-            t('files.picker.invalidType', {
-              types: acceptSpec.label,
-            })
-          )
-          return
-        }
-      }
-
-      const uploadFolder =
-        targetUploadFolder === '__root__' ? null : targetUploadFolder
-      const folderDisplayName = uploadFolder ?? t('files.folders.root', 'Root')
-
-      setIsUploading(true)
-      const toastId = toast.loading(
-        t('files.picker.uploading', { count: uploadedFileList.length })
+  const startUpload = (incoming: File[]) => {
+    if (isUploading || incoming.length === 0) return
+    const filesToUpload = multiple ? incoming : incoming.slice(0, 1)
+    if (
+      acceptSpec &&
+      filesToUpload.some(
+        (file) =>
+          !acceptSpec.isMatch({ mime: file.type, original_name: file.name })
       )
-
-      try {
-        const newlyUploaded: FileSchema[] = []
-
-        for (const file of uploadedFileList) {
-          const uploaded = await apiUploadFile({
-            file,
-            folder: uploadFolder,
-            optimize: true,
-          })
-          newlyUploaded.push(uploaded)
-        }
-
-        toast.success(
-          t('files.picker.uploadedToFolder', {
-            count: newlyUploaded.length,
-            folder: folderDisplayName,
-          }),
-          { id: toastId }
-        )
-
-        // Invalidate queries so the new files appear in the library
-        void queryClient.invalidateQueries({ queryKey: fileQueryKeys.all })
-        void queryClient.invalidateQueries({ queryKey: fileQueryKeys.folders })
-
-        // Switch to the folder where file was uploaded if not already there
-        if (activeFolder !== uploadFolder) {
-          setActiveFolder(uploadFolder)
-        }
-
-        // Auto-select the newly uploaded file(s)
-        setSelectedFiles((current) => {
-          if (!multiple) {
-            return [newlyUploaded[0]]
-          }
-          const currentIds = new Set(current.map((c) => c.public_id))
-          const filteredNew = newlyUploaded.filter(
-            (item) => !currentIds.has(item.public_id)
-          )
-          return [...filteredNew, ...current]
-        })
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Upload failed'
-        toast.error(message, { id: toastId })
-      } finally {
-        setIsUploading(false)
-      }
-    },
-    [acceptSpec, activeFolder, multiple, queryClient, t, targetUploadFolder]
-  )
-
-  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const fileList = Array.from(e.target.files ?? [])
-    if (fileList.length > 0) {
-      void handleUploadFiles(fileList)
+    ) {
+      toast.error(t('files.picker.invalidType', { types: acceptLabel }))
+      return
     }
-    e.target.value = ''
+    setFolderPurpose(null)
+    setActiveTab('upload')
+    uploadFiles(filesToUpload, targetUploadFolder)
   }
-
-  // Drag & drop handlers
-  const handleDragEnter = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    dragCounterRef.current += 1
-    if (e.dataTransfer.items && e.dataTransfer.items.length > 0) {
-      setIsDragging(true)
-    }
-  }
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    dragCounterRef.current -= 1
-    if (dragCounterRef.current <= 0) {
-      dragCounterRef.current = 0
-      setIsDragging(false)
-    }
-  }
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-  }
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    dragCounterRef.current = 0
-    setIsDragging(false)
-
-    const droppedFiles = Array.from(e.dataTransfer.files)
-    if (droppedFiles.length > 0) {
-      void handleUploadFiles(droppedFiles)
-    }
-  }
-
-  const emitSelectionChange = () => {
-    if (props.mode === 'url' && props.multiple === true) {
+  const handleConfirm = () => {
+    if (selectedFiles.length === 0 || isUploading) return
+    if (props.mode === 'url' && props.multiple === true)
       props.onValueChange(
         selectedFiles.map((file) => file.url),
         selectedFiles
       )
-      return
-    }
-    if (props.mode === 'url') {
-      const [file] = selectedFiles
-      props.onValueChange(file?.url ?? null, file)
-      return
-    }
-    if (props.multiple === true) {
-      props.onValueChange(selectedFiles)
-      return
-    }
-    props.onValueChange(selectedFiles[0] ?? null)
+    else if (props.mode === 'url')
+      props.onValueChange(selectedFiles[0]?.url ?? null, selectedFiles[0])
+    else if (props.multiple === true) props.onValueChange(selectedFiles)
+    else props.onValueChange(selectedFiles[0] ?? null)
+    handleOpenChange(false)
   }
 
-  const handleConfirm = () => {
-    if (selectedFiles.length === 0) return
+  const checkAndFetchMore = useCallback(() => {
+    const el = scrollContainerRef.current
+    if (
+      !props.open ||
+      activeTab !== 'library' ||
+      folderPurpose ||
+      !el ||
+      !hasNextPage ||
+      isFetching ||
+      isError
+    )
+      return
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 260)
+      void fetchNextPage()
+  }, [
+    props.open,
+    activeTab,
+    folderPurpose,
+    hasNextPage,
+    isFetching,
+    isError,
+    fetchNextPage,
+  ])
+  useEffect(() => {
+    const frame = requestAnimationFrame(checkAndFetchMore)
+    return () => cancelAnimationFrame(frame)
+  }, [viewMode, files.length, checkAndFetchMore])
+  useEffect(() => {
+    scrollContainerRef.current?.scrollTo({ top: 0 })
+  }, [activeFolder, search, effectiveResourceType, sort])
 
-    emitSelectionChange()
-    setSelectedFiles([])
-    props.onOpenChange(false)
+  const handleDrag = (
+    event: React.DragEvent,
+    action: 'enter' | 'leave' | 'over' | 'drop'
+  ) => {
+    event.preventDefault()
+    event.stopPropagation()
+    if (action === 'enter') {
+      dragCounterRef.current += 1
+      if (event.dataTransfer.types.includes('Files')) setIsDragging(true)
+    } else if (action === 'leave') {
+      dragCounterRef.current = Math.max(0, dragCounterRef.current - 1)
+      if (dragCounterRef.current === 0) setIsDragging(false)
+    } else if (action === 'drop') {
+      dragCounterRef.current = 0
+      setIsDragging(false)
+      startUpload(Array.from(event.dataTransfer.files))
+    }
   }
 
-  const renderLoadMoreStatus = () => {
-    if (isFetchingNextPage) {
-      return (
-        <>
-          <Loader2 className='size-3.5 animate-spin' />
-          {t('files.picker.loadingMore')}
-        </>
-      )
-    }
-    if (hasNextPage) {
-      return (
-        <div className='flex flex-col items-center gap-2 py-1'>
-          <span>
-            {t('files.picker.loadMoreHint', {
-              count: files.length,
-              total: visibleTotal,
-            })}
-          </span>
-          <Button
-            type='button'
-            variant='outline'
-            size='sm'
-            onClick={() => void fetchNextPage()}
-          >
-            {t('files.picker.loadMoreBtn', 'Load more')}
-          </Button>
-        </div>
-      )
-    }
-    return t('files.picker.loadedAll', {
-      count: files.length,
-      total: visibleTotal,
-    })
-  }
-
-  const currentUploadFolderLabel =
-    targetUploadFolder === '__root__'
-      ? t('files.folders.root', 'Root')
-      : targetUploadFolder
+  const folderLabel = activeFolder ?? t('files.picker.allFolders')
+  const uploadFolderLabel = targetUploadFolder ?? t('files.folders.root')
+  const folderList = (className?: string) => (
+    <FilePickerFolders
+      folders={folders}
+      activeFolder={
+        folderPurpose === 'upload' ? targetUploadFolder : activeFolder
+      }
+      allFilesCount={allFilesCount}
+      onSelect={folderPurpose ? selectFolder : handleFolderSelect}
+      onCreateFolder={handleCreateFolder}
+      className={className}
+      purpose={folderPurpose ?? 'browse'}
+    />
+  )
 
   return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+    <Dialog open={props.open} onOpenChange={handleOpenChange}>
       <DialogContent
-        className='flex h-[min(90vh,900px)] flex-col sm:max-w-5xl lg:max-w-6xl'
-        onDragEnter={handleDragEnter}
-        onDragLeave={handleDragLeave}
-        onDragOver={handleDragOver}
-        onDrop={handleDrop}
+        showCloseButton={false}
+        className='top-0 left-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:top-1/2 sm:left-1/2 sm:h-[min(92dvh,900px)] sm:w-[calc(100vw-2rem)] sm:max-w-6xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:p-0'
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          closeButtonRef.current?.focus()
+        }}
+        onEscapeKeyDown={(event) => {
+          if (folderPurpose) {
+            event.preventDefault()
+            closeFolderPicker()
+          }
+        }}
+        onDragEnter={(event) => handleDrag(event, 'enter')}
+        onDragLeave={(event) => handleDrag(event, 'leave')}
+        onDragOver={(event) => handleDrag(event, 'over')}
+        onDrop={(event) => handleDrag(event, 'drop')}
       >
-        {/* Hidden native input for direct upload */}
         <input
           ref={fileInputRef}
-          id='file-picker-direct-upload'
-          name='file-picker-direct-upload'
           type='file'
           accept={acceptSpec?.acceptString}
           multiple={multiple}
           className='hidden'
-          onChange={handleFileInputChange}
+          onChange={(event) => {
+            startUpload(Array.from(event.target.files ?? []))
+            event.target.value = ''
+          }}
         />
-
-        {/* Drag & Drop Visual Overlay */}
         {isDragging && (
-          <div className='bg-background/85 pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 backdrop-blur-xs'>
-            <UploadCloud className='text-primary size-10' />
-            <p className='text-base font-semibold'>
-              {t('files.picker.dropzoneTitle', 'Drop files to upload')}
+          <div className='bg-background/95 pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 p-6 text-center'>
+            <UploadCloud className='text-primary size-10' aria-hidden='true' />
+            <p className='text-lg font-semibold'>
+              {t('files.picker.dropzoneTitle')}
             </p>
             <p className='text-muted-foreground text-sm'>
               {t('files.picker.dropzoneSubtitle', {
-                folder: currentUploadFolderLabel,
+                folder: uploadFolderLabel,
               })}
             </p>
           </div>
         )}
-
-        <DialogHeader>
-          <DialogTitle className='flex items-center gap-2'>
-            {props.title ?? t('files.picker.title')}
-            {acceptSpec && (
-              <Badge variant='secondary'>{acceptSpec.label}</Badge>
-            )}
-          </DialogTitle>
-          <DialogDescription>
-            {props.description ?? t('files.picker.description')}
-          </DialogDescription>
-        </DialogHeader>
-
-        {/* Toolbar */}
-        <div className='flex flex-wrap items-center gap-2'>
-          <div className='relative min-w-48 flex-1 sm:max-w-sm'>
-            <SearchIcon className='text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2' />
-            <Input
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              placeholder={t('files.picker.search')}
-              className='pl-9'
-            />
-          </div>
-          {searchInput && (
+        <div className='flex shrink-0 items-start gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 sm:px-6 sm:pt-5 sm:pb-3'>
+          {folderPurpose && (
             <Button
+              ref={backButtonRef}
               type='button'
               variant='ghost'
               size='icon'
-              onClick={() => {
-                setSearchInput('')
-                setSearch('')
-              }}
-              aria-label={t('dataTable.filter.clear', 'Clear search')}
+              className='size-11 shrink-0'
+              onClick={closeFolderPicker}
+              aria-label={t('buttons.back')}
             >
-              <X />
+              <ArrowLeft aria-hidden='true' />
             </Button>
           )}
-
-          <div className='ml-auto flex items-center gap-2'>
-            <Select
-              value={targetUploadFolder}
-              onValueChange={setTargetUploadFolder}
+          <DialogHeader className='min-w-0 flex-1 justify-center self-center pr-0'>
+            <DialogTitle className='flex min-w-0 flex-wrap items-center gap-2 text-base leading-normal sm:text-lg'>
+              {folderPurpose
+                ? t('files.folders.title')
+                : (props.title ?? t('files.picker.title'))}
+            </DialogTitle>
+            <DialogDescription
+              className={cn(
+                'text-sm',
+                folderPurpose ? 'sr-only' : 'hidden sm:block'
+              )}
             >
-              <SelectTrigger
-                className='w-40'
-                aria-label={t('files.picker.uploadTo', 'Upload to:')}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='__root__'>
-                  {t('files.folders.root', 'Root')}
-                </SelectItem>
-                {folders.map((f) => {
-                  const depth = f.depth ?? f.folder.split('/').length - 1
-                  const displayName =
-                    f.name ?? f.folder.split('/').pop() ?? f.folder
-                  return (
-                    <SelectItem
-                      key={f.folder}
-                      value={f.folder}
-                      style={{ paddingLeft: `${8 + depth * 12}px` }}
-                      title={f.folder}
-                    >
-                      {displayName}
-                    </SelectItem>
-                  )
-                })}
-              </SelectContent>
-            </Select>
-            <Button
-              type='button'
-              disabled={isUploading}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {isUploading ? <Loader2 className='animate-spin' /> : <Upload />}
-              {t('files.picker.upload', 'Upload')}
-            </Button>
-            <Button
-              type='button'
-              variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
-              size='icon'
-              onClick={() => setViewMode('grid')}
-              title={t('files.view.grid')}
-              aria-label={t('files.view.grid')}
-            >
-              <LayoutGrid />
-            </Button>
-            <Button
-              type='button'
-              variant={viewMode === 'list' ? 'secondary' : 'ghost'}
-              size='icon'
-              onClick={() => setViewMode('list')}
-              title={t('files.view.table')}
-              aria-label={t('files.view.table')}
-            >
-              <List />
-            </Button>
-          </div>
-        </div>
-
-        {/* Content Body: Sidebar + File List */}
-        <div className='grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-lg border md:grid-cols-[220px_minmax(0,1fr)] md:grid-rows-1'>
-          <FilePickerFolderPane
-            folders={folders}
-            activeFolder={activeFolder}
-            allFilesCount={allFilesCount}
-            onSelect={handleFolderSelect}
-            onCreateFolder={handleCreateFolder}
-          />
-
-          <div
-            ref={scrollContainerRef}
-            onScroll={checkAndFetchMore}
-            className='relative min-h-0 overflow-y-auto overscroll-contain'
-          >
-            {viewMode === 'grid' ? (
-              <div className='grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4'>
-                {files.map((file) => {
-                  const selected = selectedFiles.some(
-                    (item) => item.public_id === file.public_id
-                  )
-                  return (
-                    <button
-                      key={file.public_id}
-                      type='button'
-                      className={cn(
-                        'group bg-card text-card-foreground hover:border-primary/60 relative flex flex-col overflow-hidden rounded-xl border text-left transition-all duration-150',
-                        selected
-                          ? 'border-primary ring-primary/30 shadow-md ring-2'
-                          : 'border-border/80 hover:shadow-xs'
-                      )}
-                      onClick={() => toggleFile(file)}
-                    >
-                      {/* Thumbnail Stage */}
-                      <div className='bg-muted/50 relative flex aspect-4/3 w-full items-center justify-center overflow-hidden'>
-                        <FilePreviewThumbnail file={file} />
-
-                        {/* Selection Checkmark */}
-                        {selected && (
-                          <span className='bg-primary text-primary-foreground ring-background absolute top-2 right-2 flex size-5 items-center justify-center rounded-full shadow-xs ring-2'>
-                            <Check className='size-3 stroke-[2.5]' />
-                          </span>
-                        )}
-
-                        {/* Disk Badge */}
-                        {file.disk && (
-                          <span className='bg-background/80 text-muted-foreground py-0.2 absolute bottom-1.5 left-1.5 rounded px-1 font-mono text-[9px] uppercase backdrop-blur-xs'>
-                            {file.disk}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Card Info */}
-                      <div className='space-y-0.5 p-2.5'>
-                        <p
-                          className='truncate text-xs font-semibold'
-                          title={file.original_name}
-                        >
-                          {file.original_name}
-                        </p>
-                        <div className='text-muted-foreground flex items-center justify-between text-[11px]'>
-                          <span className='truncate'>
-                            {file.folder ?? t('files.folders.root')}
-                          </span>
-                          <span className='shrink-0 font-mono font-medium'>
-                            {formatBytes(file.size)}
-                          </span>
-                        </div>
-                      </div>
-                    </button>
-                  )
-                })}
-
-                {!isFetching && files.length === 0 && (
-                  <div className='text-muted-foreground col-span-full py-16 text-center text-xs'>
-                    <div className='border-border/60 bg-muted/30 mx-auto mb-2 flex size-12 items-center justify-center rounded-xl border'>
-                      <UploadCloud className='text-muted-foreground/60 size-6' />
-                    </div>
-                    <p className='text-foreground text-sm font-medium'>
-                      {t('files.picker.empty')}
-                    </p>
-                    <p className='text-muted-foreground mt-1'>
-                      {t('files.picker.dropzoneSubtitle', {
-                        folder: currentUploadFolderLabel,
-                      })}
-                    </p>
-                  </div>
-                )}
-
-                {(files.length > 0 || hasNextPage) && (
-                  <div
-                    ref={loadMoreRef}
-                    className='text-muted-foreground col-span-full flex min-h-12 items-center justify-center gap-2 text-xs'
-                  >
-                    {renderLoadMoreStatus()}
-                  </div>
-                )}
-              </div>
-            ) : (
-              /* List View */
-              <div className='divide-border/60 flex flex-col divide-y p-3'>
-                {files.map((file) => {
-                  const selected = selectedFiles.some(
-                    (item) => item.public_id === file.public_id
-                  )
-                  return (
-                    <button
-                      key={file.public_id}
-                      type='button'
-                      className={cn(
-                        'hover:bg-muted/60 flex items-center gap-3 rounded-lg p-2 text-left transition-colors',
-                        selected && 'bg-primary/5'
-                      )}
-                      onClick={() => toggleFile(file)}
-                    >
-                      <div className='bg-muted/50 border-border/80 relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border'>
-                        <FilePreviewThumbnail file={file} />
-                        {selected && (
-                          <span className='bg-primary text-primary-foreground ring-background absolute top-1 right-1 flex size-4 items-center justify-center rounded-full ring-1'>
-                            <Check className='size-2.5' />
-                          </span>
-                        )}
-                      </div>
-                      <div className='min-w-0 flex-1'>
-                        <p className='truncate text-xs font-semibold'>
-                          {file.original_name}
-                        </p>
-                        <div className='text-muted-foreground flex items-center gap-2 text-[11px]'>
-                          <span>{file.folder ?? t('files.folders.root')}</span>
-                          <span>•</span>
-                          <span className='font-mono'>
-                            {formatBytes(file.size)}
-                          </span>
-                          {file.mime && (
-                            <>
-                              <span>•</span>
-                              <span className='font-mono'>{file.mime}</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                      {file.disk && (
-                        <Badge
-                          variant='outline'
-                          className='shrink-0 font-mono text-[10px] uppercase'
-                        >
-                          {file.disk}
-                        </Badge>
-                      )}
-                    </button>
-                  )
-                })}
-
-                {!isFetching && files.length === 0 && (
-                  <div className='text-muted-foreground py-16 text-center text-xs'>
-                    {t('files.picker.empty')}
-                  </div>
-                )}
-
-                {(files.length > 0 || hasNextPage) && (
-                  <div
-                    ref={loadMoreRef}
-                    className='text-muted-foreground flex min-h-10 items-center justify-center gap-2 py-3 text-xs'
-                  >
-                    {renderLoadMoreStatus()}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <DialogFooter className='sm:items-center sm:justify-between'>
-          <div className='flex items-center gap-2'>
-            {selectedFiles.length > 0 ? (
-              <>
-                <Badge variant='secondary'>
-                  {t('files.picker.selectedCount', {
-                    count: selectedFiles.length,
-                  })}
-                </Badge>
-                <Button
-                  type='button'
-                  variant='ghost'
-                  size='sm'
-                  onClick={() => setSelectedFiles([])}
-                >
-                  {t('files.picker.clearSelection', 'Clear selection')}
-                </Button>
-              </>
-            ) : (
-              <span className='text-muted-foreground text-sm'>
-                {activeFolder ?? t('files.folders.all', 'All files')}
-              </span>
-            )}
-          </div>
-
-          <div className='flex items-center gap-2'>
-            <Button variant='outline' onClick={() => props.onOpenChange(false)}>
-              {t('buttons.cancel')}
-            </Button>
-            <Button
-              disabled={selectedFiles.length === 0}
-              onClick={handleConfirm}
-            >
-              {multiple
-                ? t('files.picker.selectCount', {
-                    count: selectedFiles.length,
-                  })
-                : t('files.picker.select')}
-            </Button>
-          </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function FilePickerFolderPane({
-  folders,
-  activeFolder,
-  allFilesCount,
-  onSelect,
-  onCreateFolder,
-}: {
-  folders: FolderSchema[]
-  activeFolder: string | null
-  allFilesCount: number
-  onSelect: (folder: string | null) => void
-  onCreateFolder?: (folder: string) => Promise<void>
-}) {
-  const { t } = useTranslation()
-  const [isCreating, setIsCreating] = useState(false)
-  const [newFolderName, setNewFolderName] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const handleCreate = async () => {
-    const trimmed = newFolderName.trim()
-    if (!trimmed || !onCreateFolder) return
-    setIsSubmitting(true)
-    try {
-      await onCreateFolder(trimmed)
-      setNewFolderName('')
-      setIsCreating(false)
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  return (
-    <aside className='flex max-h-40 min-h-0 flex-col gap-1 border-b p-2 md:max-h-none md:border-r md:border-b-0'>
-      <div className='flex items-center justify-between px-2 py-1'>
-        <h3 className='text-muted-foreground text-xs font-semibold tracking-wider uppercase'>
-          {t('files.folders.title')}
-        </h3>
-        <div className='flex items-center gap-1'>
-          <Badge variant='secondary'>{folders.length}</Badge>
-          {onCreateFolder && (
-            <Button
-              type='button'
-              variant='ghost'
-              size='icon-xs'
-              onClick={() => setIsCreating((prev) => !prev)}
-              title={t('files.picker.newFolder', 'New folder')}
-              aria-label={t('files.picker.newFolder', 'New folder')}
-            >
-              <Plus />
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {isCreating && (
-        <div className='flex items-center gap-1 p-1'>
-          <Input
-            value={newFolderName}
-            onChange={(e) => setNewFolderName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void handleCreate()
-              if (e.key === 'Escape') setIsCreating(false)
-            }}
-            placeholder='Folder name...'
-            autoFocus
-          />
+              {props.description ?? t('files.picker.description')}
+            </DialogDescription>
+          </DialogHeader>
           <Button
+            ref={closeButtonRef}
             type='button'
+            variant='ghost'
             size='icon'
-            disabled={!newFolderName.trim() || isSubmitting}
-            onClick={() => void handleCreate()}
-            aria-label={t('buttons.save', 'Create folder')}
+            className='size-11 shrink-0'
+            aria-label={t('buttons.close')}
+            onClick={() => handleOpenChange(false)}
           >
-            {isSubmitting ? <Loader2 className='animate-spin' /> : <Check />}
+            <X aria-hidden='true' />
           </Button>
         </div>
-      )}
 
-      <Button
-        type='button'
-        variant={activeFolder === null ? 'secondary' : 'ghost'}
-        className='justify-start'
-        onClick={() => onSelect(null)}
-      >
-        <Folder />
-        <span className='min-w-0 flex-1 truncate text-left'>
-          {t('files.folders.all')}
-        </span>
-        <span className='text-muted-foreground text-xs'>{allFilesCount}</span>
-      </Button>
-
-      <ScrollArea className='min-h-0 flex-1'>
-        <div className='flex flex-col gap-1'>
-          {folders.map((folder) => {
-            const depth = folder.depth ?? folder.folder.split('/').length - 1
-            const displayName =
-              folder.name ?? folder.folder.split('/').pop() ?? folder.folder
-
-            return (
-              <Button
-                key={folder.folder}
-                type='button'
-                variant={activeFolder === folder.folder ? 'secondary' : 'ghost'}
-                style={{ paddingLeft: `${12 + depth * 12}px` }}
-                className='justify-start'
-                title={folder.folder}
-                onClick={() => onSelect(folder.folder)}
+        {folderPurpose ? (
+          <div className='flex min-h-0 flex-1 flex-col border-t'>
+            {foldersError && (
+              <div className='p-4 text-sm' role='alert'>
+                {t('files.picker.folderLoadError')}{' '}
+                <Button
+                  type='button'
+                  variant='outline'
+                  className='min-h-11'
+                  onClick={() => void refetchFolders()}
+                >
+                  {t('files.picker.retry')}
+                </Button>
+              </div>
+            )}
+            {folderList('flex-1')}
+          </div>
+        ) : (
+          <>
+            <Tabs
+              value={activeTab}
+              onValueChange={(value) => setActiveTab(value as PickerTab)}
+              className='min-h-0 flex-1 gap-0'
+            >
+              <TabsList className='h-12 w-full shrink-0 justify-start gap-4 rounded-none border-b bg-transparent px-4 py-0 sm:px-6'>
+                {(['library', 'upload'] as const).map((tab) => (
+                  <TabsTrigger
+                    key={tab}
+                    value={tab}
+                    className='data-[state=active]:text-primary data-[state=active]:border-b-primary h-12 flex-none rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none dark:data-[state=active]:bg-transparent'
+                  >
+                    {t(
+                      tab === 'library'
+                        ? 'files.picker.library'
+                        : 'files.picker.upload'
+                    )}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              <TabsContent
+                value='library'
+                className='m-0 flex min-h-0 flex-1 data-[state=inactive]:hidden'
               >
-                <Folder />
-                <span className='min-w-0 flex-1 truncate text-left'>
-                  {displayName}
-                </span>
-                <span className='text-muted-foreground text-xs'>
-                  {folder.count}
-                </span>
-              </Button>
-            )
-          })}
-        </div>
-      </ScrollArea>
-    </aside>
+                <aside className='bg-muted/20 hidden w-52 shrink-0 flex-col border-r lg:flex'>
+                  {foldersError && (
+                    <Button
+                      type='button'
+                      variant='ghost'
+                      className='m-3 min-h-11 whitespace-normal'
+                      onClick={() => void refetchFolders()}
+                    >
+                      {t('files.picker.retryFolders')}
+                    </Button>
+                  )}
+                  {folderList('flex-1')}
+                </aside>
+                <div className='flex min-h-0 min-w-0 flex-1 flex-col'>
+                  <div className='shrink-0 space-y-2 border-b px-4 pt-3 pb-2 sm:px-5'>
+                    <div className='flex flex-wrap items-center gap-2'>
+                      <div className='relative w-full lg:w-auto lg:min-w-0 lg:flex-1'>
+                        <SearchIcon
+                          className='text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2'
+                          aria-hidden='true'
+                        />
+                        <Input
+                          value={searchInput}
+                          onChange={(event) =>
+                            setSearchInput(event.target.value)
+                          }
+                          placeholder={t('files.picker.search')}
+                          aria-label={t('files.picker.search')}
+                          className='h-11 pr-11 pl-9 text-base lg:text-sm'
+                        />
+                        {searchInput && (
+                          <Button
+                            type='button'
+                            variant='ghost'
+                            size='icon'
+                            className='absolute top-0 right-0 size-11'
+                            onClick={() => {
+                              setSearchInput('')
+                              setSearch('')
+                            }}
+                            aria-label={t('dataTable.filter.clear')}
+                          >
+                            <X aria-hidden='true' />
+                          </Button>
+                        )}
+                      </div>
+                      <Button
+                        ref={folderButtonRef}
+                        type='button'
+                        variant='outline'
+                        className='h-11 min-w-0 flex-1 justify-start px-3 lg:hidden'
+                        onClick={() => openFolderPicker('browse')}
+                      >
+                        <Folder
+                          className='size-4 shrink-0'
+                          aria-hidden='true'
+                        />
+                        <span className='min-w-0 flex-1 truncate text-left'>
+                          {folderLabel}
+                        </span>
+                        <ChevronDown
+                          className='size-4 shrink-0'
+                          aria-hidden='true'
+                        />
+                      </Button>
+                      {lockedResourceType ? (
+                        <Badge
+                          variant='secondary'
+                          className='h-11 rounded-md px-3'
+                        >
+                          {acceptLabel ??
+                            t(
+                              `files.categories.${lockedResourceType === 'image' ? 'images' : lockedResourceType === 'video' ? 'videos' : lockedResourceType === 'audio' ? 'audio' : 'documents'}`
+                            )}
+                        </Badge>
+                      ) : (
+                        <Select
+                          value={resourceFilter}
+                          onValueChange={setResourceFilter}
+                        >
+                          <SelectTrigger
+                            className='h-11 w-28 min-w-0'
+                            aria-label={t('files.picker.fileType')}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value='all'>
+                              {t('files.picker.anyType')}
+                            </SelectItem>
+                            {(
+                              ['image', 'video', 'audio', 'document'] as const
+                            ).map((type) => (
+                              <SelectItem key={type} value={type}>
+                                {t(
+                                  `files.categories.${type === 'image' ? 'images' : type === 'video' ? 'videos' : type === 'document' ? 'documents' : 'audio'}`
+                                )}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                      <div
+                        className='hidden shrink-0 min-[480px]:flex'
+                        role='group'
+                        aria-label={t('files.picker.displayMode')}
+                      >
+                        <Button
+                          type='button'
+                          variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
+                          size='icon'
+                          className='size-11'
+                          onClick={() => setViewMode('grid')}
+                          aria-label={t('files.view.grid')}
+                          aria-pressed={viewMode === 'grid'}
+                        >
+                          <LayoutGrid aria-hidden='true' />
+                        </Button>
+                        <Button
+                          type='button'
+                          variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+                          size='icon'
+                          className='size-11'
+                          onClick={() => setViewMode('list')}
+                          aria-label={t('files.view.table')}
+                          aria-pressed={viewMode === 'list'}
+                        >
+                          <List aria-hidden='true' />
+                        </Button>
+                      </div>
+                    </div>
+                    <div className='flex min-h-10 min-w-0 items-center justify-between gap-2 text-xs'>
+                      <span
+                        className='text-muted-foreground hidden min-w-0 flex-1 truncate lg:block'
+                        title={folderLabel}
+                      >
+                        {folderLabel}
+                      </span>
+                      <Select value={sort} onValueChange={setSort}>
+                        <SelectTrigger
+                          className='h-10 w-36 border-0 px-0 shadow-none'
+                          aria-label={t('files.picker.sort')}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value='newest'>
+                            {t('files.picker.newest')}
+                          </SelectItem>
+                          <SelectItem value='oldest'>
+                            {t('files.picker.oldest')}
+                          </SelectItem>
+                          <SelectItem value='name'>
+                            {t('files.picker.byName')}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type='button'
+                        variant='ghost'
+                        size='icon'
+                        className='size-11 min-[480px]:hidden'
+                        aria-label={t(
+                          viewMode === 'grid'
+                            ? 'files.view.table'
+                            : 'files.view.grid'
+                        )}
+                        onClick={() =>
+                          setViewMode((current) =>
+                            current === 'grid' ? 'list' : 'grid'
+                          )
+                        }
+                      >
+                        {viewMode === 'grid' ? (
+                          <List aria-hidden='true' />
+                        ) : (
+                          <LayoutGrid aria-hidden='true' />
+                        )}
+                      </Button>
+                      <span
+                        className='text-muted-foreground shrink-0 tabular-nums'
+                        aria-live='polite'
+                      >
+                        {t('files.picker.fileCount', { count: visibleTotal })}
+                      </span>
+                    </div>
+                  </div>
+                  <div
+                    ref={scrollContainerRef}
+                    onScroll={checkAndFetchMore}
+                    className='min-h-0 flex-1 overflow-y-auto overscroll-contain'
+                    aria-busy={isFetching}
+                  >
+                    {!data && isFetching ? (
+                      <div
+                        className='grid grid-cols-2 gap-4 p-4 sm:grid-cols-3 lg:grid-cols-4'
+                        role='status'
+                      >
+                        <span className='sr-only'>{t('common.loading')}</span>
+                        {Array.from({ length: 8 }, (_, index) => (
+                          <Skeleton
+                            key={index}
+                            className='aspect-4/3 rounded-lg'
+                          />
+                        ))}
+                      </div>
+                    ) : isError && !data ? (
+                      <div className='space-y-4 p-8 text-center' role='alert'>
+                        <p className='text-muted-foreground text-sm'>
+                          {t('files.picker.loadError')}
+                        </p>
+                        <Button
+                          type='button'
+                          variant='outline'
+                          className='min-h-11'
+                          onClick={() => void refetch()}
+                        >
+                          {t('files.picker.retry')}
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <FilePickerGallery
+                          files={files}
+                          selectedFiles={selectedFiles}
+                          viewMode={viewMode}
+                          onToggle={toggleFile}
+                        />
+                        {!isFetching && files.length === 0 && (
+                          <div className='text-muted-foreground space-y-3 px-6 py-12 text-center'>
+                            <Folder
+                              className='mx-auto size-8'
+                              aria-hidden='true'
+                            />
+                            <p className='text-sm'>{t('files.picker.empty')}</p>
+                            <Button
+                              type='button'
+                              variant='outline'
+                              className='min-h-11'
+                              onClick={() => setActiveTab('upload')}
+                            >
+                              {t('files.picker.upload')}
+                            </Button>
+                          </div>
+                        )}
+                        {(files.length > 0 || hasNextPage) && (
+                          <div className='text-muted-foreground flex flex-col items-center gap-3 px-4 py-5 text-center text-xs'>
+                            {isFetchingNextPage ? (
+                              <span
+                                role='status'
+                                className='inline-flex items-center gap-2'
+                              >
+                                <Loader2
+                                  className='size-4 animate-spin'
+                                  aria-hidden='true'
+                                />
+                                {t('files.picker.loadingMore')}
+                              </span>
+                            ) : hasNextPage ? (
+                              <>
+                                <span>
+                                  {t('files.picker.loadMoreHint', {
+                                    count: files.length,
+                                    total: visibleTotal,
+                                  })}
+                                </span>
+                                <Button
+                                  type='button'
+                                  variant='outline'
+                                  className='min-h-11'
+                                  onClick={() => void fetchNextPage()}
+                                >
+                                  {t('files.picker.loadMoreBtn')}
+                                </Button>
+                              </>
+                            ) : (
+                              <span>
+                                {t('files.picker.loadedAll', {
+                                  count: files.length,
+                                })}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </TabsContent>
+              <TabsContent
+                value='upload'
+                className='m-0 min-h-0 flex-1 overflow-y-auto overscroll-contain data-[state=inactive]:hidden'
+              >
+                <FilePickerUploadPanel
+                  uploads={uploads}
+                  isUploading={isUploading}
+                  folderLabel={uploadFolderLabel}
+                  acceptedLabel={acceptLabel}
+                  onChooseFolder={() => openFolderPicker('upload')}
+                  folderButtonRef={folderButtonRef}
+                  onBrowse={() => fileInputRef.current?.click()}
+                  onRetry={retryUpload}
+                />
+              </TabsContent>
+            </Tabs>
+            <DialogFooter className='bg-background shrink-0 flex-col gap-3 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-col sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-between'>
+              <div className='min-w-0 space-y-1 sm:flex sm:w-full sm:items-center sm:gap-4 sm:space-y-0 lg:flex-1'>
+                <div className='flex min-h-8 items-center justify-between gap-3 sm:justify-start'>
+                  <p className='text-sm font-medium' role='status'>
+                    {selectedFiles.length > 0
+                      ? t('files.picker.selectedCount', {
+                          count: selectedFiles.length,
+                        })
+                      : t('files.picker.selectionHint')}
+                  </p>
+                  {selectedFiles.length > 0 && (
+                    <Button
+                      type='button'
+                      variant='ghost'
+                      className='text-primary h-11 px-2'
+                      onClick={() => {
+                        pendingUrlsRef.current.clear()
+                        setSelectedFiles([])
+                      }}
+                    >
+                      {t('files.picker.clearSelection')}
+                    </Button>
+                  )}
+                </div>
+                {selectedFiles.length > 0 && (
+                  <div
+                    className='flex max-w-full gap-2 overflow-x-auto py-1 sm:order-first sm:max-w-64'
+                    aria-label={t('files.picker.selectedFiles')}
+                  >
+                    {selectedFiles.map((file) => (
+                      <button
+                        key={file.public_id}
+                        type='button'
+                        onClick={() => toggleFile(file)}
+                        className='bg-muted focus-visible:ring-ring relative flex size-11 shrink-0 items-center justify-center rounded-md border outline-none focus-visible:ring-2'
+                        aria-label={t('files.picker.removeSelection', {
+                          name: file.original_name,
+                        })}
+                        title={file.original_name}
+                      >
+                        <span className='size-full overflow-hidden rounded-md'>
+                          <FilePreviewThumbnail
+                            file={file}
+                            transformations='w_80,h_80,c_fit,q_75'
+                            className='object-contain'
+                            hoverToPlay={false}
+                          />
+                        </span>
+                        <span className='bg-background text-foreground absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full border'>
+                          <X className='size-3' aria-hidden='true' />
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className='flex w-full shrink-0 items-center gap-2 lg:w-auto'>
+                <Button
+                  type='button'
+                  variant='outline'
+                  className='hidden min-h-11 lg:inline-flex'
+                  onClick={() => handleOpenChange(false)}
+                >
+                  {t('buttons.cancel')}
+                </Button>
+                <Button
+                  type='button'
+                  className='min-h-12 w-full lg:min-h-11 lg:w-auto lg:min-w-36'
+                  disabled={selectedFiles.length === 0 || isUploading}
+                  onClick={handleConfirm}
+                >
+                  {isUploading ? (
+                    <>
+                      <Loader2
+                        className='size-4 animate-spin'
+                        aria-hidden='true'
+                      />
+                      {t('files.picker.uploadInProgress')}
+                    </>
+                  ) : multiple && selectedFiles.length > 0 ? (
+                    t('files.picker.selectCount', {
+                      count: selectedFiles.length,
+                    })
+                  ) : (
+                    t('files.picker.select')
+                  )}
+                </Button>
+              </div>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }
