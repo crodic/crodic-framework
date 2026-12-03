@@ -303,6 +303,8 @@
   "files.picker.demoValue": "Selected URL",
   "files.picker.upload": "Upload",
   "files.picker.uploadTo": "Upload to:",
+  "files.picker.createInside": "Create in",
+  "files.picker.folderName": "Folder name",
   "files.picker.newFolder": "New folder",
   "files.picker.uploadedToFolder": "Uploaded {{count}} file(s) to {{folder}}",
   "files.picker.uploading": "Uploading {{count}} file(s)...",

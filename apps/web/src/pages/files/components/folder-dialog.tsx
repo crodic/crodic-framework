@@ -90,8 +90,6 @@ export function FolderDialog({
     return null
   }
 
-  const folderError = getFolderValidationError()
-
   const mutation = useMutation({
     mutationFn: () => onSubmit(fullTargetFolder, selectedColor),
     onSuccess: () => {
@@ -108,6 +106,10 @@ export function FolderDialog({
       toast.error(error instanceof Error ? error.message : 'Error')
     },
   })
+
+  // The parent adds the saved folder before its cache refresh finishes.
+  // It must not be treated as a new conflict while this submission is pending.
+  const folderError = mutation.isPending ? null : getFolderValidationError()
 
   useEffect(() => {
     setFolder(defaultValue)
@@ -157,6 +159,7 @@ export function FolderDialog({
             id='folder-name'
             name='folder-name'
             value={folder}
+            disabled={mutation.isPending}
             onChange={(event) => setFolder(event.target.value)}
             placeholder={t(
               'files.folders.namePlaceholder',
@@ -196,6 +199,7 @@ export function FolderDialog({
                 <button
                   key={item.hex}
                   type='button'
+                  disabled={mutation.isPending}
                   onClick={() => setSelectedColor(item.hex)}
                   className={cn(
                     'flex size-7 cursor-pointer items-center justify-center rounded-full transition-all focus-visible:outline-hidden',

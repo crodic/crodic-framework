@@ -303,6 +303,8 @@
   "files.picker.demoValue": "URL đã chọn",
   "files.picker.upload": "Tải lên",
   "files.picker.uploadTo": "Tải vào:",
+  "files.picker.createInside": "Tạo trong",
+  "files.picker.folderName": "Tên thư mục",
   "files.picker.newFolder": "Thư mục mới",
   "files.picker.uploadedToFolder": "Đã tải lên {{count}} tệp vào {{folder}}",
   "files.picker.uploading": "Đang tải lên {{count}} tệp...",

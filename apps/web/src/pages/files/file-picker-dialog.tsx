@@ -476,7 +476,10 @@ export function FilePickerDialog(props: FilePickerDialogProps) {
 
   const folderLabel = activeFolder ?? t('files.picker.allFolders')
   const uploadFolderLabel = targetUploadFolder ?? t('files.folders.root')
-  const folderList = (className?: string) => (
+  const folderList = (
+    className?: string,
+    creationLayout: 'inline' | 'popover' = 'inline'
+  ) => (
     <FilePickerFolders
       folders={folders}
       activeFolder={
@@ -486,6 +489,7 @@ export function FilePickerDialog(props: FilePickerDialogProps) {
       onSelect={folderPurpose ? selectFolder : handleFolderSelect}
       onCreateFolder={handleCreateFolder}
       className={className}
+      creationLayout={creationLayout}
       purpose={folderPurpose ?? 'browse'}
     />
   )
@@ -630,7 +634,7 @@ export function FilePickerDialog(props: FilePickerDialogProps) {
                       {t('files.picker.retryFolders')}
                     </Button>
                   )}
-                  {folderList('flex-1')}
+                  {folderList('flex-1', 'popover')}
                 </aside>
                 <div className='flex min-h-0 min-w-0 flex-1 flex-col'>
                   <div className='shrink-0 space-y-2 border-b px-4 pt-3 pb-2 sm:px-5'>
