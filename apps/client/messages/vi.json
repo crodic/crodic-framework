@@ -1341,7 +1341,11 @@
     "loginToLikeComment": "Vui lòng đăng nhập để thích bình luận!",
     "sortNewest": "Mới nhất",
     "sortPopular": "Phổ biến nhất",
-    "commentsCount": "{count} bình luận"
+    "commentsCount": "{count} bình luận",
+    "loadingComments": "Đang tải thêm bình luận...",
+    "allCommentsLoaded": "Đã hiển thị tất cả bình luận",
+    "deleteCommentConfirmTitle": "Xóa bình luận?",
+    "deleteCommentConfirmDesc": "Bạn có chắc muốn xóa bình luận này không? Hành động này không thể hoàn tác."
   },
   "Explore": {
     "loadMore": "Xem thêm",

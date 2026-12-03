@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
 import Image from "next/image";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
@@ -11,7 +17,6 @@ import {
   ChevronRight,
   Eye,
   Flag,
-  Folder,
   Heart,
   Maximize2,
   MessageCircle,
@@ -19,6 +24,7 @@ import {
   Pencil,
   Plus,
   Share2,
+  Tag,
   Wand2,
   Trash2,
 } from "lucide-react";
@@ -91,6 +97,7 @@ export function PostStandaloneView({
   const queryClient = useQueryClient();
   const tPost = useTranslations("PostDetail");
   const tCommon = useTranslations("Common");
+  const tFeed = useTranslations("Feed");
 
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isHydrating = useAuthStore((state) => state.isHydrating);
@@ -157,7 +164,9 @@ export function PostStandaloneView({
   });
 
   const [followOverride, setFollowOverride] = useState<boolean | null>(null);
+  const [isFollowPending, setIsFollowPending] = useState(false);
   const isFollowing = followOverride ?? remoteIsFollowing;
+  const touchStartX = useRef<number | null>(null);
 
   const handleToggleFollow = async () => {
     if (!isAuthenticated) {
@@ -167,8 +176,10 @@ export function PostStandaloneView({
       );
       return;
     }
+    if (isFollowPending) return;
     const previous = isFollowing;
     setFollowOverride(!previous);
+    setIsFollowPending(true);
     try {
       const res = await toggleFollow(post.author.id);
       setFollowOverride(res.following);
@@ -180,6 +191,8 @@ export function PostStandaloneView({
     } catch {
       setFollowOverride(previous);
       toast.error(tCommon("error"));
+    } finally {
+      setIsFollowPending(false);
     }
   };
 
@@ -194,9 +207,15 @@ export function PostStandaloneView({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const activeEl = document.activeElement as HTMLElement | null;
       if (
-        document.activeElement?.tagName === "INPUT" ||
-        document.activeElement?.tagName === "TEXTAREA"
+        isDeleteDialogOpen ||
+        isReportDialogOpen ||
+        lightboxIndex !== null ||
+        activeEl?.tagName === "INPUT" ||
+        activeEl?.tagName === "TEXTAREA" ||
+        activeEl?.isContentEditable ||
+        activeEl?.closest?.('[role="dialog"], [role="menu"]')
       ) {
         return;
       }
@@ -210,7 +229,13 @@ export function PostStandaloneView({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handlePrevPhoto, handleNextPhoto]);
+  }, [
+    handlePrevPhoto,
+    handleNextPhoto,
+    isDeleteDialogOpen,
+    isReportDialogOpen,
+    lightboxIndex,
+  ]);
 
   // Bookmark / Save collection logic
   const [isSaved, setIsSaved] = useState(
@@ -380,155 +405,98 @@ export function PostStandaloneView({
         {/* ========================================================= */}
         {/* CENTER COLUMN: MAIN ARTWORK POST & COMMENTS STREAM       */}
         {/* ========================================================= */}
-        <div className="min-w-0 space-y-6">
-          {/* 1. Header Card: Top Options, Title, Author Info */}
-          <div className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
-            {/* Top Bar: Collection Badge & 3-Dots Menu */}
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Badge
-                  variant="secondary"
-                  className="bg-primary/10 text-primary border-primary/20 gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold"
+        <div className="min-w-0 space-y-5">
+          {/* 1. Main Artwork Stage (Single Active Photo / Video) */}
+          <div
+            className="relative flex max-h-[82vh] w-full items-center justify-center overflow-hidden rounded-2xl bg-zinc-950"
+            onTouchStart={(e) => {
+              if (photos.length <= 1 || isVideo) return;
+              touchStartX.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (
+                photos.length <= 1 ||
+                isVideo ||
+                touchStartX.current === null
+              ) {
+                return;
+              }
+              const endX = e.changedTouches[0]?.clientX;
+              if (typeof endX === "number") {
+                const delta = endX - touchStartX.current;
+                if (delta > 40) handlePrevPhoto();
+                else if (delta < -40) handleNextPhoto();
+              }
+              touchStartX.current = null;
+            }}
+          >
+            {isVideo ? (
+              <video
+                src={
+                  post.videoUrl || (post.media && post.media[0]?.mediaUrl) || ""
+                }
+                poster={post.coverImageUrl}
+                controls
+                playsInline
+                preload="metadata"
+                className="aspect-video max-h-[82vh] w-full object-contain"
+              />
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(activePhotoIndex)}
+                  aria-label={tPost("fullscreen")}
+                  className="group focus-visible:ring-primary relative flex w-full cursor-zoom-in items-center justify-center p-2 focus-visible:ring-2 focus-visible:outline-none sm:p-4"
                 >
-                  <Folder className="size-3.5" />
-                  <span>
-                    {post.characterName
-                      ? tPost("cosplayCharacter", {
-                          character: post.characterName,
-                        })
-                      : post.fandomName
-                        ? tPost("seriesFandom", { fandom: post.fandomName })
-                        : tPost("originalOrCosplay")}
-                  </span>
-                </Badge>
-              </div>
-
-              {/* Options Menu (3-dots) */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-muted-foreground hover:text-foreground size-8 cursor-pointer rounded-lg"
-                  >
-                    <MoreHorizontal className="size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48 text-xs">
-                  {isOwnPost ? (
-                    <>
-                      <DropdownMenuItem
-                        onClick={() =>
-                          router.push(
-                            `/posts/${encodeURIComponent(post.slug || post.id)}/edit`
-                          )
-                        }
-                        className="cursor-pointer gap-2.5"
-                      >
-                        <Pencil className="size-3.5" />
-                        <span>{tPost("editPost")}</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => setIsDeleteDialogOpen(true)}
-                        className="text-destructive focus:text-destructive cursor-pointer gap-2.5"
-                      >
-                        <Trash2 className="size-3.5" />
-                        <span>{tPost("deletePost")}</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                    </>
-                  ) : null}
-                  <DropdownMenuItem
-                    onClick={handleShare}
-                    className="cursor-pointer gap-2.5"
-                  >
-                    <Share2 className="size-3.5" />
-                    <span>{tPost("share")}</span>
-                  </DropdownMenuItem>
-                  {!isOwnPost && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        onClick={() => setIsReportDialogOpen(true)}
-                        className="text-destructive focus:text-destructive cursor-pointer gap-2.5"
-                      >
-                        <Flag className="size-3.5" />
-                        <span>{tPost("reportPost")}</span>
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-
-            {/* Post Title */}
-            <h1 className="page-title">{post.title}</h1>
-
-            {/* Author Profile Bar */}
-            <div className="border-border/40 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-              <div className="flex items-center gap-3">
-                <Link
-                  href={`/cosplayer/${authorHandle}`}
-                  className="relative shrink-0"
-                >
-                  <CosplayerAvatar
-                    src={post.author?.avatarUrl}
-                    alt={post.author?.displayName || "Cosplayer"}
-                    frameImageUrl={post.author?.equippedFrameImageUrl}
-                    frameScaleRatio={post.author?.equippedFrameScaleRatio}
-                    level={post.author?.level}
-                    size="md"
+                  {/* Active Photo */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={activePhotoUrl}
+                    alt={`${post.title} - ${activePhotoIndex + 1}`}
+                    className="max-h-[80vh] w-auto max-w-full rounded-xl object-contain shadow-md transition-transform duration-300 select-none group-hover:scale-[1.008]"
+                    loading="eager"
                   />
-                </Link>
 
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <Link
-                      href={`/cosplayer/${authorHandle}`}
-                      className="text-foreground hover:text-primary text-xs font-bold transition-colors hover:underline sm:text-sm"
+                  {/* Hover / Focus overlay hint */}
+                  <span className="pointer-events-none absolute right-4 bottom-4 flex items-center gap-1.5 rounded-full border border-white/20 bg-black/60 px-3 py-1 text-xs font-semibold text-white opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                    <Maximize2 className="size-3.5" />
+                    <span>{tPost("fullscreen")}</span>
+                  </span>
+                </button>
+
+                {photos.length > 1 && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="icon"
+                      onClick={handlePrevPhoto}
+                      aria-label={tPost("previousPhoto")}
+                      className="absolute top-1/2 left-3 z-10 size-9 -translate-y-1/2 cursor-pointer rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/75"
                     >
-                      {post.author?.displayName}
-                    </Link>
-                    <CosplayerLevelBadge level={post.author?.level} />
-                    {post.author?.isVerified && (
-                      <BadgeCheck className="size-3.5 fill-sky-400/20 text-sky-400" />
-                    )}
-                  </div>
-                  <p className="text-muted-foreground text-[11px]">
-                    {formatDate(post.publishedAt)}
-                  </p>
-                </div>
-              </div>
-
-              {!isOwnPost && (
-                <Button
-                  size="sm"
-                  onClick={handleToggleFollow}
-                  variant={isFollowing ? "outline" : "default"}
-                  className={cn(
-                    "h-8 cursor-pointer gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition-all",
-                    isFollowing
-                      ? "border-primary/40 text-primary hover:bg-primary/10"
-                      : "bg-primary text-primary-foreground hover:bg-primary/90"
-                  )}
-                >
-                  {isFollowing ? (
-                    <>
-                      <Check className="size-3.5" />
-                      <span>{tPost("following")}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="size-3.5" />
-                      <span>{tPost("follow")}</span>
-                    </>
-                  )}
-                </Button>
-              )}
-            </div>
+                      <ChevronLeft className="size-5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="icon"
+                      onClick={handleNextPhoto}
+                      aria-label={tPost("nextPhoto")}
+                      className="absolute top-1/2 right-3 z-10 size-9 -translate-y-1/2 cursor-pointer rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/75"
+                    >
+                      <ChevronRight className="size-5" />
+                    </Button>
+                    <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 text-xs font-semibold text-white tabular-nums backdrop-blur-md">
+                      {activePhotoIndex + 1} / {photos.length}
+                    </div>
+                  </>
+                )}
+              </>
+            )}
           </div>
 
-          {/* 2. Horizontal Thumbnail Strip (Multi-Photo Selector) */}
+          {/* 2. Horizontal Thumbnail Strip (Multi-Photo Selector directly under artwork) */}
           {photos.length > 1 && !isVideo && (
             <div className="border-border bg-card rounded-xl border p-3">
               <div className="flex [scrollbar-width:none] items-center gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden">
@@ -539,6 +507,8 @@ export function PostStandaloneView({
                       key={index}
                       type="button"
                       onClick={() => setActivePhotoIndex(index)}
+                      aria-label={`${post.title} - ${index + 1}`}
+                      aria-pressed={isActive}
                       className={cn(
                         "relative aspect-[3/4] h-18 w-13.5 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 transition-all sm:h-22 sm:w-16.5",
                         isActive
@@ -552,7 +522,7 @@ export function PostStandaloneView({
                         alt={`${post.title} thumb ${index + 1}`}
                         className="size-full object-cover"
                       />
-                      <span className="py-0.2 absolute right-1 bottom-1 rounded-md bg-black/70 px-1 text-[9px] font-semibold text-white backdrop-blur-xs">
+                      <span className="absolute right-1 bottom-1 rounded-md bg-black/70 px-1 py-0.5 text-[9px] font-semibold text-white tabular-nums backdrop-blur-xs">
                         {index + 1}
                       </span>
                     </button>
@@ -562,112 +532,10 @@ export function PostStandaloneView({
             </div>
           )}
 
-          {/* 3. Main Artwork Stage (Single Active Photo, NO SCROLL VIEW) */}
-          <div className="relative flex max-h-[82vh] min-h-64 w-full items-center justify-center overflow-hidden rounded-2xl bg-zinc-950 sm:min-h-96">
-            {isVideo ? (
-              <video
-                src={
-                  post.videoUrl || (post.media && post.media[0]?.mediaUrl) || ""
-                }
-                poster={post.coverImageUrl}
-                controls
-                autoPlay
-                playsInline
-                className="aspect-video max-h-[82vh] w-full object-contain"
-              />
-            ) : (
-              <div
-                onClick={() => setLightboxIndex(activePhotoIndex)}
-                className="group relative flex size-full cursor-zoom-in items-center justify-center p-2 sm:p-4"
-              >
-                {/* Active Photo */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={activePhotoUrl}
-                  alt={`${post.title} - ${activePhotoIndex + 1}`}
-                  className="max-h-[80vh] w-auto max-w-full rounded-xl object-contain shadow-md transition-transform duration-300 select-none group-hover:scale-[1.008]"
-                  loading="eager"
-                />
-
-                {/* Hover overlay hint */}
-                <div className="pointer-events-none absolute right-4 bottom-4 flex items-center gap-1.5 rounded-full border border-white/20 bg-black/60 px-3 py-1 text-xs font-semibold text-white opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100">
-                  <Maximize2 className="size-3.5" />
-                  <span>{tPost("fullscreen")}</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 4. Photo Navigation Bar beneath Image (< > buttons & collection counter) */}
-          {photos.length > 1 && !isVideo && (
-            <div className="border-border bg-card flex items-center justify-between rounded-xl border px-3 py-2 sm:px-4">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handlePrevPhoto}
-                className="hover:bg-muted/80 h-8 cursor-pointer gap-1 rounded-xl px-2.5 text-xs font-medium"
-              >
-                <ChevronLeft className="size-4" />
-                <span className="hidden sm:inline">
-                  {tPost("previousPhoto")}
-                </span>
-              </Button>
-
-              <div className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
-                <Folder className="text-primary size-3.5" />
-                <span className="max-w-[200px] truncate sm:max-w-[320px]">
-                  {post.characterName || post.fandomName || post.title}
-                </span>
-                <span>•</span>
-                <span className="text-foreground font-bold">
-                  {activePhotoIndex + 1} / {photos.length}
-                </span>
-              </div>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handleNextPhoto}
-                className="hover:bg-muted/80 h-8 cursor-pointer gap-1 rounded-xl px-2.5 text-xs font-medium"
-              >
-                <span className="hidden sm:inline">{tPost("nextPhoto")}</span>
-                <ChevronRight className="size-4" />
-              </Button>
-            </div>
-          )}
-
-          {/* 5. Caption & Metadata Card */}
-          <div className="border-border bg-card space-y-3 rounded-xl border p-4 sm:p-5">
-            {/* Caption */}
-            {post.caption && (
-              <p className="text-foreground/90 text-xs leading-relaxed break-words whitespace-pre-wrap sm:text-sm">
-                {post.caption}
-              </p>
-            )}
-
-            {/* Tag Pills */}
-            {post.tagNamesCache && post.tagNamesCache.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                {post.tagNamesCache.map((tag, idx) => (
-                  <TagHoverCard key={idx} slugOrName={tag}>
-                    <Link
-                      href={`/tags/${encodeURIComponent(tag)}`}
-                      className="hover:border-primary/50 hover:bg-primary/10 hover:text-primary border-border/60 bg-muted/30 text-muted-foreground inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors select-none"
-                    >
-                      #{tag}
-                    </Link>
-                  </TagHoverCard>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* 6. Reactions & Engagement Toolbar */}
+          {/* 3. Reactions & Engagement Toolbar */}
           <div className="border-border bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 sm:p-4">
             {/* Counts metrics */}
-            <div className="text-muted-foreground flex items-center gap-3.5 text-xs">
+            <div className="text-muted-foreground flex items-center gap-3.5 text-xs tabular-nums">
               <span className="flex items-center gap-1.5">
                 <Eye className="text-muted-foreground/80 size-3.5" />
                 <span>{post.viewsCount || 0}</span>
@@ -731,6 +599,7 @@ export function PostStandaloneView({
                 size="sm"
                 variant="outline"
                 onClick={handleShare}
+                aria-label={tPost("share")}
                 className="h-9 gap-2 rounded-lg px-3 text-sm font-medium"
               >
                 <Share2 className="size-3.5" />
@@ -739,7 +608,167 @@ export function PostStandaloneView({
             </div>
           </div>
 
-          {/* 7. Comments Section (Auto Load More when Scroll) */}
+          {/* 4. Unified Info, Caption & Metadata Card */}
+          <div className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+            {/* Top Bar: Character/Fandom Badge & 3-Dots Menu */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Badge
+                  variant="secondary"
+                  className="bg-primary/10 text-primary border-primary/20 gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold"
+                >
+                  <Tag className="size-3.5" />
+                  <span>
+                    {post.characterName
+                      ? tPost("cosplayCharacter", {
+                          character: post.characterName,
+                        })
+                      : post.fandomName
+                        ? tPost("seriesFandom", { fandom: post.fandomName })
+                        : tPost("originalOrCosplay")}
+                  </span>
+                </Badge>
+              </div>
+
+              {/* Options Menu (3-dots) */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={tFeed("optionsAria")}
+                    className="text-muted-foreground hover:text-foreground size-8 cursor-pointer rounded-lg"
+                  >
+                    <MoreHorizontal className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48 text-xs">
+                  {isOwnPost ? (
+                    <>
+                      <DropdownMenuItem
+                        onClick={() =>
+                          router.push(
+                            `/posts/${encodeURIComponent(post.slug || post.id)}/edit`
+                          )
+                        }
+                        className="cursor-pointer gap-2.5"
+                      >
+                        <Pencil className="size-3.5" />
+                        <span>{tPost("editPost")}</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => setIsDeleteDialogOpen(true)}
+                        className="text-destructive focus:text-destructive cursor-pointer gap-2.5"
+                      >
+                        <Trash2 className="size-3.5" />
+                        <span>{tPost("deletePost")}</span>
+                      </DropdownMenuItem>
+                    </>
+                  ) : (
+                    <DropdownMenuItem
+                      onClick={() => setIsReportDialogOpen(true)}
+                      className="text-destructive focus:text-destructive cursor-pointer gap-2.5"
+                    >
+                      <Flag className="size-3.5" />
+                      <span>{tPost("reportPost")}</span>
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            {/* Post Title */}
+            <h1 className="page-title">{post.title}</h1>
+
+            {/* Caption */}
+            {post.caption && (
+              <p className="text-foreground/90 text-xs leading-relaxed break-words whitespace-pre-wrap sm:text-sm">
+                {post.caption}
+              </p>
+            )}
+
+            {/* Tag Pills */}
+            {post.tagNamesCache && post.tagNamesCache.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {post.tagNamesCache.map((tag, idx) => (
+                  <TagHoverCard key={idx} slugOrName={tag}>
+                    <Link
+                      href={`/tags/${encodeURIComponent(tag)}`}
+                      className="hover:border-primary/50 hover:bg-primary/10 hover:text-primary border-border/60 bg-muted/30 text-muted-foreground inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors select-none"
+                    >
+                      #{tag}
+                    </Link>
+                  </TagHoverCard>
+                ))}
+              </div>
+            )}
+
+            {/* Author Profile Bar (visible on < xl; desktop uses sticky sidebar) */}
+            <div className="border-border/40 flex flex-wrap items-center justify-between gap-3 border-t pt-3 xl:hidden">
+              <div className="flex items-center gap-3">
+                <Link
+                  href={`/cosplayer/${authorHandle}`}
+                  className="relative shrink-0"
+                >
+                  <CosplayerAvatar
+                    src={post.author?.avatarUrl}
+                    alt={post.author?.displayName || "Cosplayer"}
+                    frameImageUrl={post.author?.equippedFrameImageUrl}
+                    frameScaleRatio={post.author?.equippedFrameScaleRatio}
+                    level={post.author?.level}
+                    size="md"
+                  />
+                </Link>
+
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <Link
+                      href={`/cosplayer/${authorHandle}`}
+                      className="text-foreground hover:text-primary text-xs font-bold transition-colors hover:underline sm:text-sm"
+                    >
+                      {post.author?.displayName}
+                    </Link>
+                    <CosplayerLevelBadge level={post.author?.level} />
+                    {post.author?.isVerified && (
+                      <BadgeCheck className="size-3.5 fill-sky-400/20 text-sky-400" />
+                    )}
+                  </div>
+                  <p className="text-muted-foreground text-[11px]">
+                    {formatDate(post.publishedAt)}
+                  </p>
+                </div>
+              </div>
+
+              {!isOwnPost && (
+                <Button
+                  size="sm"
+                  onClick={handleToggleFollow}
+                  disabled={isFollowPending}
+                  variant={isFollowing ? "outline" : "default"}
+                  className={cn(
+                    "h-8 cursor-pointer gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition-all",
+                    isFollowing
+                      ? "border-primary/40 text-primary hover:bg-primary/10"
+                      : "bg-primary text-primary-foreground hover:bg-primary/90"
+                  )}
+                >
+                  {isFollowing ? (
+                    <>
+                      <Check className="size-3.5" />
+                      <span>{tPost("following")}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="size-3.5" />
+                      <span>{tPost("follow")}</span>
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* 5. Comments Section (Auto Load More when Scroll) */}
           <PostCommentsThread
             postId={post.id}
             initialComments={initialComments}
@@ -753,9 +782,9 @@ export function PostStandaloneView({
         <aside className="space-y-6 xl:sticky xl:top-4 xl:self-start">
           {/* Box 1: Thông Tin Tác Giả */}
           <div className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
-            <h3 className="text-foreground text-muted-foreground text-xs font-bold tracking-wider uppercase">
+            <h2 className="text-muted-foreground text-xs font-bold tracking-wider uppercase">
               {tPost("authorInfo")}
-            </h3>
+            </h2>
 
             <div className="flex items-center gap-3.5">
               <Link
@@ -793,15 +822,15 @@ export function PostStandaloneView({
 
             <div className="border-border/40 grid grid-cols-2 gap-2 border-y py-2.5 text-center">
               <div>
-                <p className="text-foreground text-sm font-bold">
-                  {authorPosts.length + 1}
+                <p className="text-foreground text-sm font-bold tabular-nums">
+                  {authorProfile?.albumsCount ?? authorPosts.length + 1}
                 </p>
                 <p className="text-muted-foreground text-[11px]">
                   {tPost("artworksCount")}
                 </p>
               </div>
               <div>
-                <p className="text-foreground text-sm font-bold">
+                <p className="text-foreground text-sm font-bold tabular-nums">
                   {authorProfile?.followersCount ?? 0}
                 </p>
                 <p className="text-muted-foreground text-[11px]">
@@ -813,6 +842,7 @@ export function PostStandaloneView({
             {!isOwnPost && (
               <Button
                 onClick={handleToggleFollow}
+                disabled={isFollowPending}
                 variant={isFollowing ? "outline" : "default"}
                 size="sm"
                 className="w-full gap-1.5 rounded-xl text-xs font-semibold"
@@ -847,9 +877,9 @@ export function PostStandaloneView({
           {authorPosts.length > 0 && (
             <div className="border-border bg-card space-y-3 rounded-xl border p-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-foreground text-muted-foreground text-xs font-bold tracking-wider uppercase">
+                <h2 className="text-muted-foreground text-xs font-bold tracking-wider uppercase">
                   {tPost("moreFromAuthor")}
-                </h3>
+                </h2>
                 <Link
                   href={`/cosplayer/${authorHandle}`}
                   className="text-primary text-xs font-medium hover:underline"
@@ -859,11 +889,11 @@ export function PostStandaloneView({
               </div>
 
               <div className="space-y-2.5">
-                {authorPosts.slice(0, 6).map((item) => {
+                {authorPosts.slice(0, 4).map((item) => {
                   const itemThumb =
                     item.coverImageUrl ||
                     (item.collagePreviewUrls && item.collagePreviewUrls[0]) ||
-                    "/landing/hero-banner.png";
+                    "";
 
                   return (
                     <Link
@@ -875,7 +905,7 @@ export function PostStandaloneView({
                         <p className="text-foreground group-hover/item:text-primary line-clamp-2 text-xs font-semibold transition-colors">
                           {item.title}
                         </p>
-                        <p className="text-muted-foreground text-[11px]">
+                        <p className="text-muted-foreground text-[11px] tabular-nums">
                           {tPost("viewsCount", { count: item.viewsCount || 0 })}
                         </p>
                       </div>
@@ -906,9 +936,9 @@ export function PostStandaloneView({
           {suggestedCosplayers.length > 0 && (
             <div className="border-border bg-card space-y-3 rounded-xl border p-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-foreground text-muted-foreground text-xs font-bold tracking-wider uppercase">
+                <h2 className="text-muted-foreground text-xs font-bold tracking-wider uppercase">
                   {tPost("suggestedCosplayers")}
-                </h3>
+                </h2>
                 <Link
                   href="/explore"
                   className="text-primary text-xs font-medium hover:underline"

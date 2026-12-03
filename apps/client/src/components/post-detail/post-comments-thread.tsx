@@ -13,7 +13,6 @@ import {
   Send,
   Trash2,
   X,
-  Smile,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
@@ -22,6 +21,16 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,6 +70,7 @@ export function PostCommentsThread({
   inlineStream = false,
 }: PostCommentsThreadProps) {
   const t = useTranslations("Feed");
+  const tCommon = useTranslations("Common");
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -75,6 +85,9 @@ export function PostCommentsThread({
     new Set()
   );
   const [sortBy, setSortBy] = useState<"newest" | "popular">("newest");
+  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(
+    null
+  );
 
   // Fetch paginated comments via TanStack Infinite Query
   const {
@@ -181,6 +194,7 @@ export function PostCommentsThread({
       });
       queryClient.invalidateQueries({ queryKey: ["post-comments", postId] });
       queryClient.invalidateQueries({ queryKey: ["post-detail"] });
+      setDeletingCommentId(null);
       toast.success(t("deleteCommentSuccess"));
     },
     onError: () => {
@@ -195,6 +209,9 @@ export function PostCommentsThread({
         queryKey: ["post-comments-infinite", postId],
       });
     },
+    onError: () => {
+      toast.error(t("likeError"));
+    },
   });
 
   const handleToggleLikeComment = (commentId: string) => {
@@ -205,6 +222,7 @@ export function PostCommentsThread({
       );
       return;
     }
+    if (toggleLikeMutation.isPending) return;
     toggleLikeMutation.mutate(commentId);
   };
 
@@ -331,19 +349,7 @@ export function PostCommentsThread({
           </div>
         </div>
 
-        <div className="flex items-center justify-between pt-1">
-          <div className="text-muted-foreground flex items-center gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="text-muted-foreground hover:text-foreground size-8 rounded-lg"
-              title="Emoji"
-            >
-              <Smile className="size-4" />
-            </Button>
-          </div>
-
+        <div className="flex items-center justify-end pt-1">
           <Button
             type="submit"
             size="sm"
@@ -483,10 +489,10 @@ export function PostCommentsThread({
                         <DropdownMenuTrigger asChild>
                           <button
                             type="button"
-                            className="hover:text-foreground cursor-pointer opacity-0 transition-opacity group-hover/root:opacity-100"
+                            className="hover:text-foreground cursor-pointer opacity-100 transition-opacity focus-visible:opacity-100 sm:opacity-0 sm:group-hover/root:opacity-100"
                             aria-label={t("optionsAria")}
                           >
-                            <MoreHorizontal className="size-3" />
+                            <MoreHorizontal className="size-3.5" />
                           </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent
@@ -494,9 +500,7 @@ export function PostCommentsThread({
                           className="w-28 text-xs"
                         >
                           <DropdownMenuItem
-                            onClick={() =>
-                              deleteCommentMutation.mutate(rootComment.id)
-                            }
+                            onClick={() => setDeletingCommentId(rootComment.id)}
                             className="text-destructive focus:text-destructive cursor-pointer gap-2"
                           >
                             <Trash2 className="size-3" />
@@ -626,10 +630,10 @@ export function PostCommentsThread({
                                     <DropdownMenuTrigger asChild>
                                       <button
                                         type="button"
-                                        className="hover:text-foreground cursor-pointer opacity-0 transition-opacity group-hover/reply:opacity-100"
+                                        className="hover:text-foreground cursor-pointer opacity-100 transition-opacity focus-visible:opacity-100 sm:opacity-0 sm:group-hover/reply:opacity-100"
                                         aria-label={t("optionsAria")}
                                       >
-                                        <MoreHorizontal className="size-3" />
+                                        <MoreHorizontal className="size-3.5" />
                                       </button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent
@@ -638,7 +642,7 @@ export function PostCommentsThread({
                                     >
                                       <DropdownMenuItem
                                         onClick={() =>
-                                          deleteCommentMutation.mutate(reply.id)
+                                          setDeletingCommentId(reply.id)
                                         }
                                         className="text-destructive focus:text-destructive cursor-pointer gap-2"
                                       >
@@ -667,30 +671,65 @@ export function PostCommentsThread({
         {isFetchingNextPage && (
           <div className="text-muted-foreground flex items-center justify-center gap-2 py-4 text-xs">
             <Loader2 className="text-primary size-4 animate-spin" />
-            <span>Đang tải thêm bình luận...</span>
+            <span>{t("loadingComments")}</span>
           </div>
         )}
 
         {!hasNextPage && comments.length > 5 && (
           <p className="text-muted-foreground/60 py-3 text-center text-xs">
-            Đã hiển thị tất cả bình luận
+            {t("allCommentsLoaded")}
           </p>
         )}
       </div>
     );
   };
 
+  const deleteConfirmDialog = (
+    <AlertDialog
+      open={Boolean(deletingCommentId)}
+      onOpenChange={(open) => {
+        if (!open) setDeletingCommentId(null);
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("deleteCommentConfirmTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("deleteCommentConfirmDesc")}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={deleteCommentMutation.isPending}>
+            {tCommon("cancel")}
+          </AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              if (deletingCommentId) {
+                deleteCommentMutation.mutate(deletingCommentId);
+              }
+            }}
+            disabled={deleteCommentMutation.isPending}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
+            {t("deleteComment")}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+
   // INLINE STREAM MODE (For full page layout)
   if (inlineStream) {
     return (
       <div className="border-border/50 w-full space-y-6 border-t pt-6">
+        {deleteConfirmDialog}
         {/* Header Row: Title & Sort */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <MessageCircle className="text-primary size-5" />
-            <h3 className="text-foreground text-sm font-bold tracking-wider uppercase sm:text-base">
+            <h2 className="text-foreground text-sm font-bold tracking-wider uppercase sm:text-base">
               {t("comment")}
-            </h3>
+            </h2>
             <span className="bg-muted/80 text-muted-foreground rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums">
               {totalCommentsCount}
             </span>
@@ -709,7 +748,9 @@ export function PostCommentsThread({
             >
               {t("sortNewest")}
             </button>
-            <span className="text-muted-foreground/40">•</span>
+            <span className="text-muted-foreground/40" aria-hidden="true">
+              •
+            </span>
             <button
               type="button"
               onClick={() => setSortBy("popular")}
@@ -737,6 +778,7 @@ export function PostCommentsThread({
   // DEFAULT MODAL / SIDEBAR MODE
   return (
     <div className="flex h-full flex-col justify-between overflow-hidden">
+      {deleteConfirmDialog}
       {!headerContent && (
         <div className="border-border/50 flex shrink-0 items-center justify-between border-b px-4 py-3 sm:px-5">
           <div className="flex items-center gap-2">
