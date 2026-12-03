@@ -148,7 +148,7 @@ export function RankingPodium({ podiumItems }: RankingPodiumProps) {
               {/* Role badge preview */}
               {item.roleLabel && (
                 <div className="mt-2 hidden w-full justify-center sm:flex">
-                  <span className="border-border/60 bg-muted/70 text-foreground/90 max-w-[85%] truncate rounded-full border px-2.5 py-0.5 text-[10px] font-semibold">
+                  <span className="border-border/60 bg-muted/70 text-foreground/90 max-w-[85%] truncate rounded-full border px-2.5 py-0.5 text-xs font-semibold">
                     {item.roleLabel}
                   </span>
                 </div>

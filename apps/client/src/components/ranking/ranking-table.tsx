@@ -347,7 +347,7 @@ export function RankingTable({ items }: RankingTableProps) {
                     </span>
                   </Link>
 
-                  <div className="flex items-center gap-1 text-[10px]">
+                  <div className="flex items-center gap-1 text-xs">
                     <span className="text-muted-foreground">{item.handle}</span>
                     <span className="text-muted-foreground">•</span>
                     <span className="text-foreground font-semibold tabular-nums">

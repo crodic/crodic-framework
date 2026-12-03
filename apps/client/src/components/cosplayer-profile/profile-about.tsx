@@ -137,7 +137,7 @@ export function ProfileAbout({ profile }: ProfileAboutProps) {
               <div className="bg-muted/30 flex items-center gap-3 rounded-xl p-2.5">
                 <Mail className="text-muted-foreground size-4 shrink-0" />
                 <div className="flex-1 truncate">
-                  <span className="text-muted-foreground block text-[11px]">
+                  <span className="text-muted-foreground block text-xs">
                     {t("emailLabel")}
                   </span>
                   <span className="text-foreground block truncate font-medium">
@@ -151,7 +151,7 @@ export function ProfileAbout({ profile }: ProfileAboutProps) {
               <div className="bg-muted/30 flex items-center gap-3 rounded-xl p-2.5">
                 <Phone className="text-muted-foreground size-4 shrink-0" />
                 <div className="flex-1 truncate">
-                  <span className="text-muted-foreground block text-[11px]">
+                  <span className="text-muted-foreground block text-xs">
                     {t("phoneLabel")}
                   </span>
                   <span className="text-foreground font-medium">
@@ -165,7 +165,7 @@ export function ProfileAbout({ profile }: ProfileAboutProps) {
               <div className="bg-muted/30 flex items-center gap-3 rounded-xl p-2.5">
                 <MapPin className="text-muted-foreground size-4 shrink-0" />
                 <div>
-                  <span className="text-muted-foreground block text-[11px]">
+                  <span className="text-muted-foreground block text-xs">
                     {t("locationLabel")}
                   </span>
                   <span className="text-foreground font-medium">

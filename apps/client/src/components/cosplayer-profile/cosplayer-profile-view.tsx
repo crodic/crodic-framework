@@ -52,7 +52,6 @@ export function CosplayerProfileView({
   const [profile, setProfile] = useState<CosplayerDetailResDto>(initialProfile);
   const [viewMode, setViewMode] = useState<"owner" | "visitor">("owner");
   const [isMounted, setIsMounted] = useState(false);
-  const [hasSwitchedToOwnerTab, setHasSwitchedToOwnerTab] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
@@ -70,14 +69,7 @@ export function CosplayerProfileView({
       String(currentUser.id) === String(profile.userId)
     );
 
-  const [activeTab, setActiveTab] = useState(isOwner ? "following" : "albums");
-
-  useEffect(() => {
-    if (isMounted && isCurrentUserOwner && !hasSwitchedToOwnerTab) {
-      setHasSwitchedToOwnerTab(true);
-      setActiveTab("following");
-    }
-  }, [isMounted, isCurrentUserOwner, hasSwitchedToOwnerTab]);
+  const [activeTab, setActiveTab] = useState("albums");
 
   useEffect(() => {
     if (initialProfile) {
@@ -118,16 +110,6 @@ export function CosplayerProfileView({
   const effectiveLikedWorks = myLikedPostsRes?.data || initialLikedWorks;
   const effectiveOwnerMode = isCurrentUserOwner && viewMode === "owner";
 
-  useEffect(() => {
-    if (
-      effectiveOwnerMode &&
-      activeTab === "albums" &&
-      initialAlbums.length === 0
-    ) {
-      setActiveTab("following");
-    }
-  }, [effectiveOwnerMode, activeTab, initialAlbums.length]);
-
   const handleProfileUpdate = (updated: Partial<CosplayerDetailResDto>) => {
     setProfile((prev) => ({
       ...prev,
@@ -137,12 +119,7 @@ export function CosplayerProfileView({
 
   const handleToggleViewMode = () => {
     setViewMode((prev) => (prev === "owner" ? "visitor" : "owner"));
-    setActiveTab((prev) => {
-      if (prev === "following" || prev === "liked" || prev === "collections") {
-        return "albums";
-      }
-      return prev;
-    });
+    setActiveTab("albums");
   };
 
   const activeCharacters =
@@ -178,6 +155,24 @@ export function CosplayerProfileView({
               /* OWNER TABS */
               <>
                 <TabsTrigger
+                  value="albums"
+                  className="data-[state=active]:text-primary after:bg-primary min-h-10 shrink-0 px-3 text-sm after:bottom-0"
+                >
+                  {t("myWorksTab")}
+                </TabsTrigger>
+                <TabsTrigger
+                  value="characters"
+                  className="data-[state=active]:text-primary after:bg-primary min-h-10 shrink-0 px-3 text-sm after:bottom-0"
+                >
+                  {t("charactersTab")}
+                </TabsTrigger>
+                <TabsTrigger
+                  value="about"
+                  className="data-[state=active]:text-primary after:bg-primary min-h-10 shrink-0 px-3 text-sm after:bottom-0"
+                >
+                  {t("aboutTab")}
+                </TabsTrigger>
+                <TabsTrigger
                   value="following"
                   className="data-[state=active]:text-primary after:bg-primary min-h-10 shrink-0 px-3 text-sm after:bottom-0"
                 >
@@ -194,26 +189,6 @@ export function CosplayerProfileView({
                   className="data-[state=active]:text-primary after:bg-primary min-h-10 shrink-0 px-3 text-sm after:bottom-0"
                 >
                   {t("collectionsTab")}
-                </TabsTrigger>
-                {initialAlbums.length > 0 && (
-                  <TabsTrigger
-                    value="albums"
-                    className="data-[state=active]:text-primary after:bg-primary min-h-10 shrink-0 px-3 text-sm after:bottom-0"
-                  >
-                    {t("myWorksTab")}
-                  </TabsTrigger>
-                )}
-                <TabsTrigger
-                  value="characters"
-                  className="data-[state=active]:text-primary after:bg-primary min-h-10 shrink-0 px-3 text-sm after:bottom-0"
-                >
-                  {t("charactersTab")}
-                </TabsTrigger>
-                <TabsTrigger
-                  value="about"
-                  className="data-[state=active]:text-primary after:bg-primary min-h-10 shrink-0 px-3 text-sm after:bottom-0"
-                >
-                  {t("aboutTab")}
                 </TabsTrigger>
               </>
             ) : (
@@ -275,6 +250,7 @@ export function CosplayerProfileView({
               <ProfileAlbums
                 albums={initialAlbums}
                 cosplayerName={profile.displayName}
+                isOwner
               />
             </TabsContent>
 

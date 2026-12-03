@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { ArrowRight, Images } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { getPosts, type PostSummaryResDto } from "@/services/posts";
 import { AlbumCard } from "./album-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -61,30 +61,14 @@ export function AlbumShowcase({ initialAlbums }: AlbumShowcaseProps) {
       className="border-border/60 relative scroll-mt-16 overflow-hidden border-t py-16 sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Watermarked Editorial Header */}
-        <div className="relative mb-8 flex flex-col justify-between gap-6 sm:mb-10 lg:flex-row lg:items-end">
-          <div className="relative">
-            <span
-              className="text-foreground/[0.04] dark:text-foreground/[0.06] pointer-events-none absolute -top-6 left-0 text-6xl font-black tracking-widest whitespace-nowrap uppercase select-none sm:text-8xl"
-              aria-hidden="true"
-            >
-              PORTFOLIO
-            </span>
-
-            <div className="relative z-10 space-y-2.5">
-              <span className="border-primary/25 bg-primary/10 text-primary inline-flex items-center gap-1.5 rounded-md border px-3 py-1 text-xs font-semibold tracking-wider uppercase">
-                <Images className="size-3.5" aria-hidden="true" />
-                {t("badge")}
-              </span>
-
-              <h2 className="text-foreground relative block text-3xl font-extrabold tracking-tight text-balance uppercase sm:text-4xl">
-                {t("title")}
-                <span className="bg-primary mt-2 block h-1 w-20 rounded-full" />
-              </h2>
-              <p className="text-muted-foreground max-w-2xl pt-1 text-sm leading-relaxed text-pretty sm:text-base">
-                {t("subtitle")}
-              </p>
-            </div>
+        <div className="mb-8 flex flex-col justify-between gap-6 sm:mb-10 lg:flex-row lg:items-end">
+          <div className="space-y-2.5">
+            <h2 className="text-foreground text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
+              {t("title")}
+            </h2>
+            <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed text-pretty sm:text-base">
+              {t("subtitle")}
+            </p>
           </div>
 
           <Button

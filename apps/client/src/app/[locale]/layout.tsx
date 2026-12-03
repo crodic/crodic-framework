@@ -141,7 +141,7 @@ export default async function LocaleLayout({
           <Provider>
             <WhiteLabelProvider initialData={whiteLabel}>
               {children}
-              <CookieConsent variant="default" />
+              <CookieConsent />
             </WhiteLabelProvider>
           </Provider>
         </ThemeTransitionProvider>

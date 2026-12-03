@@ -13,14 +13,6 @@ export function CtaBanner() {
     <section className="border-border/60 relative overflow-hidden border-t py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="bg-primary text-primary-foreground relative overflow-hidden rounded-xl p-8 shadow-lg sm:p-12 lg:p-14">
-          {/* Editorial Watermark */}
-          <span
-            className="pointer-events-none absolute -right-4 -bottom-6 text-7xl font-black tracking-widest text-white/10 uppercase select-none sm:text-9xl"
-            aria-hidden="true"
-          >
-            KOSUME
-          </span>
-
           <div className="relative z-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
             <div className="max-w-2xl space-y-2.5">
               <h2 className="text-3xl font-extrabold tracking-tight text-balance uppercase sm:text-4xl">

@@ -27,6 +27,7 @@ import { useTranslations } from "next-intl";
 import { getPosts } from "@/services/posts";
 import { useAuthStore } from "@/store/use-auth-store";
 import { getCosplayers } from "@/services/cosplayer";
+import { CreatorStrip } from "@/components/cosplayer/creator-strip";
 
 export function ExploreFeed() {
   const t = useTranslations("Explore");
@@ -39,10 +40,16 @@ export function ExploreFeed() {
   const [searchQuery, setSearchQuery] = useState(queryParam);
   const [activeTab, setActiveTab] = useState<
     "all" | "works" | "cosplayers" | "characters"
-  >("all");
+  >(searchParams.get("tab") === "cosplayers" ? "cosplayers" : "all");
   useEffect(() => {
     setSearchQuery(queryParam);
   }, [queryParam]);
+
+  useEffect(() => {
+    if (searchParams.get("tab") === "cosplayers") {
+      setActiveTab("cosplayers");
+    }
+  }, [searchParams]);
 
   const handleClearSearch = () => {
     setSearchQuery("");
@@ -103,9 +110,7 @@ export function ExploreFeed() {
       const page = lastPage.meta?.currentPage ?? 1;
       return page < (lastPage.meta?.totalPages ?? 1) ? page + 1 : undefined;
     },
-    enabled:
-      activeTab === "cosplayers" ||
-      (activeTab === "all" && Boolean(searchQuery)),
+    enabled: activeTab === "cosplayers" || activeTab === "all",
   });
 
   const filteredItems = useMemo(() => {
@@ -119,8 +124,8 @@ export function ExploreFeed() {
 
   const filterTabs = [
     { id: "all" as const, label: t("tabs.all") },
-    { id: "works" as const, label: t("tabs.works") },
     { id: "cosplayers" as const, label: t("tabs.cosplayers") },
+    { id: "works" as const, label: t("tabs.works") },
     { id: "characters" as const, label: t("tabs.characters") },
   ];
 
@@ -177,14 +182,20 @@ export function ExploreFeed() {
         </div>
       )}
 
+      {activeTab === "all" && !searchQuery && (
+        <CreatorStrip cosplayers={cosplayers} isLoading={isLoadingCosplayers} />
+      )}
+
       {/* 2. MATCHING COSPLAYERS STRIP */}
       {(activeTab === "cosplayers" ||
-        (activeTab === "all" && searchQuery && cosplayers.length > 0)) && (
+        (activeTab === "all" &&
+          Boolean(searchQuery) &&
+          cosplayers.length > 0)) && (
         <section className="space-y-3">
-          <div className="text-foreground flex items-center gap-2 text-sm font-bold">
+          <h2 className="text-foreground flex items-center gap-2 text-lg font-bold">
             <Users className="text-primary size-4" />
             <span>{t("featuredCosplayers")}</span>
-          </div>
+          </h2>
 
           {isLoadingCosplayers ? (
             <div className="flex min-h-[100px] items-center justify-center">
@@ -227,7 +238,7 @@ export function ExploreFeed() {
                             </span>
                           )}
                         </div>
-                        <span className="text-muted-foreground text-[10px]">
+                        <span className="text-muted-foreground text-xs">
                           {cosplayer.handle}
                         </span>
                       </div>

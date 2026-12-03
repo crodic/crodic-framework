@@ -8,7 +8,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { HelpCircle, Mail, MessageSquare } from "lucide-react";
+import { Mail, MessageSquare } from "lucide-react";
 
 export function FaqSection() {
   const t = useTranslations("Landing.faq") as any;
@@ -51,11 +51,7 @@ export function FaqSection() {
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center">
-          <span className="border-primary/20 bg-primary/10 text-primary inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold tracking-wider uppercase">
-            <HelpCircle className="size-3.5" />
-            {t("badge")}
-          </span>
-          <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
+          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
             {t("title")}
           </h2>
           <p className="text-muted-foreground mt-3 text-base sm:text-lg">
@@ -64,7 +60,7 @@ export function FaqSection() {
         </div>
 
         {/* FAQ Accordion */}
-        <div className="border-border/70 bg-card mt-12 rounded-xl border p-6 shadow-sm sm:p-8">
+        <div className="mt-12">
           <Accordion type="single" collapsible className="w-full">
             {faqs.map((faq) => (
               <AccordionItem key={faq.id} value={faq.id}>
@@ -79,7 +75,7 @@ export function FaqSection() {
           </Accordion>
 
           {/* Need more help banner */}
-          <div className="border-border/60 bg-muted/40 mt-8 flex flex-col items-center justify-between gap-4 rounded-xl border p-4 sm:flex-row sm:p-5">
+          <div className="border-border mt-8 flex flex-col items-center justify-between gap-4 border-t pt-6 sm:flex-row">
             <div className="flex items-center gap-3">
               <div className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
                 <MessageSquare className="size-5" />

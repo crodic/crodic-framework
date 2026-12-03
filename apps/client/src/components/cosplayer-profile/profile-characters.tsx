@@ -162,7 +162,7 @@ export function ProfileCharacters({
                   {/* Photos count */}
                   <Badge
                     variant="secondary"
-                    className="flex items-center gap-1 rounded-md border-white/10 bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-md sm:text-xs"
+                    className="flex items-center gap-1 rounded-md border-white/10 bg-black/60 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-md"
                   >
                     <Images className="size-3" />
                     <span>
@@ -205,7 +205,7 @@ export function ProfileCharacters({
                 {/* Character & Series Info over bottom of image */}
                 <div className="absolute inset-x-3 bottom-3 space-y-0.5 text-white">
                   {char.seriesName && (
-                    <span className="text-primary-foreground/90 bg-primary/80 inline-flex max-w-full items-center gap-1 truncate rounded-md px-2 py-0.5 text-[10px] font-semibold backdrop-blur-xs sm:text-xs">
+                    <span className="text-primary-foreground/90 bg-primary/80 inline-flex max-w-full items-center gap-1 truncate rounded-md px-2 py-0.5 text-xs font-semibold backdrop-blur-xs">
                       <Star className="size-2.5 shrink-0" />
                       <span className="truncate">{char.seriesName}</span>
                     </span>

@@ -23,12 +23,12 @@ const SIZE_MAP: Record<
   xs: {
     px: 24,
     text: "text-[10px]",
-    pill: "text-[8px] px-1 py-0 -bottom-1",
+    pill: "text-[10px] px-1 py-0 -bottom-1",
   },
   sm: {
     px: 32,
     text: "text-xs",
-    pill: "text-[9px] px-1.5 py-0 -bottom-1",
+    pill: "text-[10px] px-1.5 py-0 -bottom-1",
   },
   md: {
     px: 40,
@@ -159,7 +159,7 @@ export function CosplayerLevelBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] leading-none font-bold tracking-tight tabular-nums",
+        "inline-flex items-center rounded-full border px-1.5 py-0.5 text-xs leading-none font-bold tracking-tight tabular-nums",
         tierStyle,
         className
       )}

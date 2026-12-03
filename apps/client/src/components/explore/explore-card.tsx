@@ -90,9 +90,9 @@ export function ExploreCard({ item }: ExploreCardProps) {
 
       {/* Line 1: Character / Post Title */}
       <Link href={`/posts/${postSlugOrId}`} className="block">
-        <h3 className="text-foreground group-hover:text-primary mt-2 line-clamp-2 text-sm font-semibold transition-colors">
+        <h2 className="text-foreground group-hover:text-primary mt-2 line-clamp-2 text-sm font-semibold transition-colors">
           {item.title}
-        </h3>
+        </h2>
       </Link>
 
       {/* Line 2: Author info on left, Like & Bookmark on right */}
@@ -103,22 +103,22 @@ export function ExploreCard({ item }: ExploreCardProps) {
           onClick={(e) => e.stopPropagation()}
           className="group/author flex min-w-0 items-center gap-1.5 transition-opacity hover:opacity-85"
         >
-          <div className="border-border/80 bg-muted relative size-4.5 shrink-0 overflow-hidden rounded-full border">
+          <div className="bg-muted relative size-6 shrink-0 overflow-hidden rounded-full">
             {item.author.avatarUrl ? (
               <Image
                 src={item.author.avatarUrl}
                 alt={item.author.displayName}
                 fill
-                sizes="18px"
+                sizes="24px"
                 className="object-cover"
               />
             ) : (
-              <div className="bg-primary/20 text-primary flex size-full items-center justify-center text-[9px] font-bold">
+              <div className="bg-primary/20 text-primary flex size-full items-center justify-center text-xs font-bold">
                 {item.author.displayName.slice(0, 1)}
               </div>
             )}
           </div>
-          <span className="text-muted-foreground group-hover/author:text-primary truncate text-xs font-medium transition-colors">
+          <span className="text-foreground group-hover/author:text-primary truncate text-sm font-medium transition-colors">
             {item.author.displayName}
           </span>
           {item.author.isVerified && (
@@ -136,7 +136,7 @@ export function ExploreCard({ item }: ExploreCardProps) {
             onClick={toggleLike}
             whileHover={{ scale: 1.15 }}
             whileTap={{ scale: 0.85 }}
-            className="text-muted-foreground inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center gap-1 rounded-md text-xs font-medium transition-colors select-none hover:text-rose-400"
+            className="text-foreground inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center gap-1 rounded-md text-xs font-medium transition-colors select-none hover:text-rose-400"
             aria-label={t("likeArtwork", { title: item.title })}
           >
             <Heart
@@ -154,7 +154,7 @@ export function ExploreCard({ item }: ExploreCardProps) {
             whileHover={{ scale: 1.2 }}
             whileTap={{ scale: 0.85 }}
             className={cn(
-              "text-muted-foreground hover:text-primary cursor-pointer p-0.5 transition-colors select-none",
+              "text-foreground hover:text-primary inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center transition-colors select-none",
               isBookmarked && "text-primary"
             )}
             aria-label={t("saveArtwork")}

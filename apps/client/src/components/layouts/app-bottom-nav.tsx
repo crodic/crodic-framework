@@ -63,6 +63,7 @@ export function AppBottomNav() {
   return (
     <>
       <nav
+        data-app-bottom-nav
         className="bg-background border-border fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t px-2 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] md:hidden"
         aria-label={t("exploreGroup")}
       >

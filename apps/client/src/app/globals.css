@@ -243,3 +243,9 @@ html[data-theme-transition="gif-chika"]::view-transition-new(root) {
   font-weight: 700;
   font-style: normal;
 }
+
+@media (max-width: 639px) {
+  body:has([data-app-bottom-nav]) [data-cookie-consent] {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}

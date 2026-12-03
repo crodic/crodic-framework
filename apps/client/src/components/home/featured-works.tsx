@@ -7,13 +7,15 @@ import { ArrowRight, BadgeCheck, Heart, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ListError } from "@/components/common/list-error";
 import { Card, CardContent } from "@/components/ui/card";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { getPosts, type PostSummaryResDto } from "@/services/posts";
 import { usePostLike } from "@/hooks/use-post-like";
 import { useAuthStore } from "@/store/use-auth-store";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getCosplayers } from "@/services/cosplayer";
+import { CreatorStrip } from "@/components/cosplayer/creator-strip";
 
 function WorkCard({ post }: { post: PostSummaryResDto }) {
   const t = useTranslations("Home.featuredWorks");
@@ -66,12 +68,12 @@ function WorkCard({ post }: { post: PostSummaryResDto }) {
   const postSlugOrId = encodeURIComponent(String(post.slug || post.id).trim());
 
   return (
-    <Card className="group h-full justify-between gap-0 overflow-hidden p-0">
+    <Card className="group h-full justify-between gap-0 overflow-hidden border-0 bg-transparent p-0 shadow-none">
       <div className="relative">
         {/* Top Image Showcase */}
         <Link
           href={`/posts/${postSlugOrId}`}
-          className="bg-muted relative block aspect-[4/3.6] w-full cursor-pointer overflow-hidden"
+          className="bg-muted relative block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-xl"
         >
           <Image
             src={coverUrl}
@@ -105,7 +107,7 @@ function WorkCard({ post }: { post: PostSummaryResDto }) {
       </div>
 
       {/* Info */}
-      <CardContent className="flex flex-1 flex-col justify-between space-y-2 p-3 sm:p-4">
+      <CardContent className="flex flex-1 flex-col justify-between space-y-2 px-0 py-3">
         <div className="space-y-1.5">
           <Link href={`/posts/${postSlugOrId}`} className="block">
             <h3 className="text-foreground group-hover:text-primary line-clamp-2 text-sm font-semibold transition-colors">
@@ -118,22 +120,22 @@ function WorkCard({ post }: { post: PostSummaryResDto }) {
             href={`/cosplayer/${post.author.handle.replace("@", "") || post.author.id}`}
             className="group/author flex cursor-pointer items-center gap-2"
           >
-            <div className="border-border/80 bg-muted relative size-6 shrink-0 overflow-hidden rounded-full border">
+            <div className="bg-muted relative size-8 shrink-0 overflow-hidden rounded-full">
               {post.author.avatarUrl ? (
                 <Image
                   src={post.author.avatarUrl}
                   alt={post.author.displayName}
                   fill
-                  sizes="24px"
+                  sizes="32px"
                   className="object-cover"
                 />
               ) : (
-                <div className="bg-primary/20 text-primary flex size-full items-center justify-center text-[10px] font-bold">
+                <div className="bg-primary/20 text-primary flex size-full items-center justify-center text-xs font-bold">
                   {post.author.displayName.slice(0, 1)}
                 </div>
               )}
             </div>
-            <span className="text-muted-foreground group-hover/author:text-primary truncate text-xs font-medium transition-colors">
+            <span className="text-foreground group-hover/author:text-primary truncate text-sm font-medium transition-colors">
               {post.author.displayName}
             </span>
             {post.author.isVerified && (
@@ -154,6 +156,11 @@ export function FeaturedWorks() {
   const tCommon = useTranslations("Common");
   const isHydrating = useAuthStore((state) => state.isHydrating);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const { data: creators, isLoading: isLoadingCreators } = useQuery({
+    queryKey: ["home-creators"],
+    queryFn: () => getCosplayers({ limit: 4 }),
+    staleTime: 5 * 60 * 1000,
+  });
   const {
     data,
     fetchNextPage,
@@ -179,7 +186,11 @@ export function FeaturedWorks() {
   const posts = data?.pages.flatMap((page) => page.data) || [];
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-6">
+      <CreatorStrip
+        cosplayers={creators?.data || []}
+        isLoading={isLoadingCreators}
+      />
       <div className="flex items-center justify-between">
         <h2 className="text-foreground text-lg font-bold tracking-tight sm:text-xl">
           {t("title")}
@@ -207,7 +218,7 @@ export function FeaturedWorks() {
         <ListError onRetry={() => void refetch()} />
       ) : posts.length > 0 ? (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {posts.map((post) => (
               <WorkCard key={post.id} post={post} />
             ))}

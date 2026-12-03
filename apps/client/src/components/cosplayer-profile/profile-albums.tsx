@@ -35,9 +35,14 @@ const PROFILE_ALBUM_FILTERS: { id: string; labelKey: FilterKey }[] = [
 interface ProfileAlbumsProps {
   albums: PostSummaryResDto[];
   cosplayerName: string;
+  isOwner?: boolean;
 }
 
-export function ProfileAlbums({ albums, cosplayerName }: ProfileAlbumsProps) {
+export function ProfileAlbums({
+  albums,
+  cosplayerName,
+  isOwner = false,
+}: ProfileAlbumsProps) {
   const t = useTranslations("Profile");
   const tStudio = useTranslations("Studio");
   const [activeFilter, setActiveFilter] = useState("all");
@@ -171,7 +176,7 @@ export function ProfileAlbums({ albums, cosplayerName }: ProfileAlbumsProps) {
                     <div className="absolute top-2.5 right-2.5 z-10">
                       <Badge
                         variant="secondary"
-                        className="flex items-center gap-1 rounded-md border-white/10 bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-md sm:text-xs"
+                        className="flex items-center gap-1 rounded-md border-white/10 bg-black/60 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-md"
                       >
                         <Images className="size-3" />
                         <span>
@@ -194,7 +199,7 @@ export function ProfileAlbums({ albums, cosplayerName }: ProfileAlbumsProps) {
                     <h3 className="text-foreground group-hover:text-primary line-clamp-1 text-xs font-bold transition-colors sm:text-sm">
                       {album.title}
                     </h3>
-                    <div className="text-muted-foreground flex items-center justify-between text-[11px]">
+                    <div className="text-muted-foreground flex items-center justify-between text-xs">
                       <span className="truncate">
                         {getCategoryLabel(album.albumCategory)}
                       </span>
@@ -217,9 +222,24 @@ export function ProfileAlbums({ albums, cosplayerName }: ProfileAlbumsProps) {
       )}
 
       {filteredAlbums.length === 0 && (
-        <div className="text-muted-foreground py-16 text-center">
-          <Images className="mx-auto mb-2 size-8 opacity-40" />
-          <p className="text-sm font-medium">{t("emptyAlbums")}</p>
+        <div className="border-border/70 flex flex-col items-center rounded-xl border px-5 py-10 text-center sm:py-14">
+          <Images className="text-primary mb-3 size-8" aria-hidden="true" />
+          <p className="text-foreground text-base font-semibold">
+            {isOwner ? t("startPortfolio") : t("emptyAlbums")}
+          </p>
+          {isOwner && (
+            <>
+              <p className="text-muted-foreground mt-1 max-w-md text-sm">
+                {t("startPortfolioDescription")}
+              </p>
+              <Link
+                href="/upload"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 mt-5 inline-flex min-h-11 items-center rounded-lg px-5 text-sm font-semibold transition-colors"
+              >
+                {t("uploadFirstAlbum")}
+              </Link>
+            </>
+          )}
         </div>
       )}
 

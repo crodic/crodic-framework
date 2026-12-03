@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { ArrowRight, CheckCircle2, Users } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import {
   getCosplayers,
   type CosplayerSummaryResDto,
@@ -48,29 +48,12 @@ export function CosplayerShowcase({
       className="border-border/60 relative scroll-mt-16 overflow-hidden border-t py-16 sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Sticky Split-Screen Layout (Inspired by Coser.ID Featured Spotlight) */}
         <div className="flex flex-col items-start justify-between gap-10 lg:flex-row lg:gap-14">
-          {/* Left Sticky Editorial Column */}
           <div className="w-full space-y-6 lg:sticky lg:top-24 lg:w-5/12 xl:w-1/3">
-            <div className="relative">
-              <span
-                className="text-foreground/[0.04] dark:text-foreground/[0.06] pointer-events-none absolute -top-6 left-0 text-6xl font-black tracking-widest uppercase select-none sm:text-7xl"
-                aria-hidden="true"
-              >
-                CREATORS
-              </span>
-
-              <div className="relative z-10 space-y-3">
-                <span className="border-primary/25 bg-primary/10 text-primary inline-flex items-center gap-1.5 rounded-md border px-3 py-1 text-xs font-semibold tracking-wider uppercase">
-                  <Users className="size-3.5" aria-hidden="true" />
-                  {t("badge")}
-                </span>
-
-                <h2 className="text-foreground relative block text-3xl leading-tight font-extrabold tracking-tight text-balance uppercase sm:text-4xl">
-                  {t("title")}
-                  <span className="bg-primary mt-2 block h-1 w-20 rounded-full" />
-                </h2>
-              </div>
+            <div>
+              <h2 className="text-foreground text-3xl leading-tight font-extrabold tracking-tight text-balance sm:text-4xl">
+                {t("title")}
+              </h2>
             </div>
 
             <p className="text-muted-foreground text-base leading-relaxed text-pretty">
