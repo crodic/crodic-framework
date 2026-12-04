@@ -313,22 +313,36 @@ export function ProfileHero({
       </div>
 
       {/* 2. Profile Details & Overlapping Avatar */}
-      <div className="relative px-2 sm:px-6 md:px-8">
-        <div className="-mt-11 mb-3 flex flex-col gap-2 sm:-mt-16 sm:mb-4 sm:gap-4 md:-mt-20 lg:flex-row lg:items-end lg:justify-between">
+      <div className="relative z-10 px-2 sm:px-6 md:px-8">
+        <div className="mb-3 flex flex-col gap-2 sm:mb-4 sm:gap-4 sm:pt-3.5 lg:flex-row lg:items-start lg:justify-between">
           {/* Left Column: Avatar + Details */}
-          <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center sm:flex-row sm:items-end sm:gap-5 sm:text-left">
+          <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center sm:flex-row sm:items-start sm:gap-6 sm:text-left md:gap-7">
             {/* Avatar with Frame Overlay and Camera badge for owner */}
-            <div className="group/avatar relative shrink-0">
-              <CosplayerAvatar
-                src={profile.avatarUrl}
-                alt={profile.displayName}
-                frameImageUrl={profile.equippedFrameImageUrl}
-                frameScaleRatio={profile.equippedFrameScaleRatio}
-                level={profile.level ?? 1}
-                size="xl"
-                showLevelPill
-                imageClassName="ring-4 ring-background shadow-2xl"
-              />
+            <div className="group/avatar relative -mt-11 shrink-0 sm:-mt-18 md:-mt-20">
+              <div className="sm:hidden">
+                <CosplayerAvatar
+                  src={profile.avatarUrl}
+                  alt={profile.displayName}
+                  frameImageUrl={profile.equippedFrameImageUrl}
+                  frameScaleRatio={profile.equippedFrameScaleRatio}
+                  level={profile.level ?? 1}
+                  size="xl"
+                  showLevelPill
+                  imageClassName="ring-4 ring-background shadow-2xl"
+                />
+              </div>
+              <div className="hidden sm:block">
+                <CosplayerAvatar
+                  src={profile.avatarUrl}
+                  alt={profile.displayName}
+                  frameImageUrl={profile.equippedFrameImageUrl}
+                  frameScaleRatio={profile.equippedFrameScaleRatio}
+                  level={profile.level ?? 1}
+                  size="2xl"
+                  showLevelPill
+                  imageClassName="ring-4 ring-background shadow-2xl"
+                />
+              </div>
 
               {isOwnerView && (
                 <button
