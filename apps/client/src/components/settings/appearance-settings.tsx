@@ -40,7 +40,7 @@ export function AppearanceSettings() {
                   type="button"
                   variant={selected ? "secondary" : "outline"}
                   aria-pressed={selected}
-                  onClick={() => setTheme(value)}
+                  onClick={(event) => setTheme(value, { origin: event })}
                   className="h-10 justify-start"
                 >
                   <Icon aria-hidden="true" />

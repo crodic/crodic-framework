@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Check, Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -15,12 +16,14 @@ import { cn } from "@/lib/utils";
 
 export function ModeToggle({ className }: { className?: string }) {
   const { mounted, theme, setTheme } = useThemeTransition();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const t = useTranslations("Theme");
 
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
+          ref={triggerRef}
           variant="outline"
           size="icon"
           aria-label={t("toggleTheme")}
@@ -36,7 +39,9 @@ export function ModeToggle({ className }: { className?: string }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem
-          onSelect={() => setTheme("light")}
+          onSelect={() =>
+            setTheme("light", { origin: triggerRef.current ?? undefined })
+          }
           className="cursor-pointer"
         >
           <span>{t("light")}</span>
@@ -45,7 +50,9 @@ export function ModeToggle({ className }: { className?: string }) {
           )}
         </DropdownMenuItem>
         <DropdownMenuItem
-          onSelect={() => setTheme("dark")}
+          onSelect={() =>
+            setTheme("dark", { origin: triggerRef.current ?? undefined })
+          }
           className="cursor-pointer"
         >
           <span>{t("dark")}</span>
@@ -54,7 +61,9 @@ export function ModeToggle({ className }: { className?: string }) {
           )}
         </DropdownMenuItem>
         <DropdownMenuItem
-          onSelect={() => setTheme("system")}
+          onSelect={() =>
+            setTheme("system", { origin: triggerRef.current ?? undefined })
+          }
           className="cursor-pointer"
         >
           <span>{t("system")}</span>

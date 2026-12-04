@@ -135,7 +135,8 @@ export default async function LocaleLayout({
       <ThemeTransitionScript storageKey={themeStorageKey} />
       <NextIntlClientProvider messages={messages} locale={locale}>
         <ThemeTransitionProvider
-          transition="gif-chika"
+          transition="circle-reveal"
+          duration={550}
           storageKey={themeStorageKey}
         >
           <Provider>
