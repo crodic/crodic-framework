@@ -1,10 +1,3 @@
-import { AutoIncrementID } from '../../common/types/common.type';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { CheckPolicies } from '../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../guards/policies.guard';
-import { AppAbility } from '../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../utils/permissions.constant';
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
 import {
@@ -12,7 +5,17 @@ import {
   Paginated,
   QueryParams,
 } from '../../common/query-builder';
+import { AutoIncrementID } from '../../common/types/common.type';
+import { ApiAuth } from '../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { AppActions } from '../../utils/permissions.constant';
 import { EmailLogResDto } from './dto/email-log.res.dto';
+import { EmailLogPolicy } from './email-log.policy';
 import { EmailService } from './email.service';
 
 @ApiTags('Email Logs')
@@ -43,9 +46,7 @@ export class EmailLogController {
       ],
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.EmailLog),
-  )
+  @CheckPolicies(checkPolicy(EmailLogPolicy, AppActions.Read))
   findAll(@Query() query: QueryParams): Promise<Paginated<EmailLogResDto>> {
     return this.emailService.findAll(query);
   }
@@ -53,9 +54,7 @@ export class EmailLogController {
   @Get(':id')
   @ApiAuth({ type: EmailLogResDto, summary: 'Get email log detail' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.EmailLog),
-  )
+  @CheckPolicies(checkPolicy(EmailLogPolicy, AppActions.Read, { param: 'id' }))
   findOne(@Param('id') id: AutoIncrementID): Promise<EmailLogResDto> {
     return this.emailService.findOne(id);
   }

@@ -1,11 +1,8 @@
-import { AutoIncrementID } from '../../../common/types/common.type';
-import {
-  ConflictException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getDataSourceToken, getRepositoryToken } from '@nestjs/typeorm';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { EPostStatus } from '../../post/constants/post.constant';
 import { PostEntity } from '../../post/entities/post.entity';
 import { UserEntity } from '../../user/entities/user.entity';
 import { CollectionItemEntity } from '../entities/collection-item.entity';
@@ -26,6 +23,7 @@ describe('CollectionService', () => {
     collectionRepo = {
       createQueryBuilder: jest.fn(),
       findOne: jest.fn(),
+      findOneBy: jest.fn(),
       count: jest.fn().mockResolvedValue(0),
       create: jest.fn().mockImplementation((dto) => ({
         ...dto,
@@ -114,6 +112,33 @@ describe('CollectionService', () => {
     service = module.get<CollectionService>(CollectionService);
   });
 
+  describe('collection item visibility', () => {
+    it('rejects another member reading items from a private collection before querying posts', async () => {
+      collectionRepo.findOneBy.mockResolvedValue({
+        id: id('1'),
+        userId: id('999'),
+        isPublic: false,
+      });
+      await expect(service.getItems(id('1'), {}, id('100'))).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(itemRepo.createQueryBuilder).not.toHaveBeenCalled();
+    });
+
+    it('rejects items from a deleted collection even for its owner', async () => {
+      collectionRepo.findOneBy.mockResolvedValue({
+        id: id('1'),
+        userId: id('100'),
+        isPublic: true,
+        deletedAt: new Date(),
+      });
+      await expect(service.getItems(id('1'), {}, id('100'))).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(itemRepo.createQueryBuilder).not.toHaveBeenCalled();
+    });
+  });
+
   describe('createCollection', () => {
     it('creates collection and returns dto', async () => {
       const res = await service.createCollection(id('100'), {
@@ -156,7 +181,7 @@ describe('CollectionService', () => {
       expect(res.title).toBe('Public Col');
     });
 
-    it('throws ForbiddenException if private and not owner', async () => {
+    it('throws NotFoundException if private and not owner', async () => {
       collectionRepo.findOne.mockResolvedValue({
         id: id('1'),
         userId: id('999'),
@@ -166,7 +191,7 @@ describe('CollectionService', () => {
       });
 
       await expect(service.getCollectionDetail(id('100'), '1')).rejects.toThrow(
-        ForbiddenException,
+        NotFoundException,
       );
     });
   });
@@ -249,6 +274,8 @@ describe('CollectionService', () => {
       });
       itemRepo.findOne.mockResolvedValue(null);
       postRepo.findOne.mockResolvedValue({
+        isPublic: true,
+        status: EPostStatus.PUBLISHED,
         id: id('50'),
         title: 'Post Title',
         slug: 'post-title',

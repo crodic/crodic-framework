@@ -1,3 +1,6 @@
+import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
+import { ApiParam, ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { AllowedFilter, QueryParams } from '../../../common/query-builder';
 import { AutoIncrementID } from '../../../common/types/common.type';
 import { CurrentUser } from '../../../decorators/current-user.decorator';
@@ -5,10 +8,9 @@ import {
   ApiAuthOptional,
   ApiPublic,
 } from '../../../decorators/http.decorators';
+import { SkipPolicies } from '../../../decorators/skip-policies.decorator';
+import { PoliciesGuard } from '../../../guards/policies.guard';
 import { UserAuthGuard } from '../../../guards/user-auth.guard';
-import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiParam, ApiTags } from '@nestjs/swagger';
-import type { Request } from 'express';
 import { ETaggableEntityType } from '../constants/tag.constant';
 import { AutocompleteTagQueryDto } from '../dto/tag-req.dto';
 import {
@@ -83,8 +85,9 @@ export class TagPublicController {
     );
   }
 
+  @SkipPolicies()
   @Get('search-content')
-  @UseGuards(UserAuthGuard)
+  @UseGuards(UserAuthGuard, PoliciesGuard)
   @ApiAuthOptional({
     summary:
       'Evaluate boolean tag expression (AND, OR, -NOT, taxonomy hierarchy expansion, and user NG-tag mutes)',
@@ -148,8 +151,9 @@ export class TagPublicController {
     };
   }
 
+  @SkipPolicies()
   @Get('by-slug/:slug')
-  @UseGuards(UserAuthGuard)
+  @UseGuards(UserAuthGuard, PoliciesGuard)
   @ApiAuthOptional({
     type: TagDetailResDto,
     summary:
@@ -178,8 +182,9 @@ export class TagPublicController {
     return this.tagService.getTooltipBySlug(slug, locale || 'en');
   }
 
+  @SkipPolicies()
   @Get('encyclopedia/:slug')
-  @UseGuards(UserAuthGuard)
+  @UseGuards(UserAuthGuard, PoliciesGuard)
   @ApiAuthOptional({
     type: TagEncyclopediaResDto,
     summary: 'Read localized tag encyclopedia article',

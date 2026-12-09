@@ -1,15 +1,16 @@
-import { AutoIncrementID } from '../../common/types/common.type';
-import { CaslAbilityFactory } from '../../shared/casl/ability.factory';
 import { Test, TestingModule } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { AutoIncrementID } from '../../common/types/common.type';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { CaslAbilityFactory } from '../../shared/casl/ability.factory';
 import { AdminUserController } from './admin-user.controller';
 import { AdminUserService } from './admin-user.service';
 import { AdminUserResDto } from './dto/admin-user.res.dto';
 import { CreateAdminUserReqDto } from './dto/create-admin-user.req.dto';
 
-import { ClsService } from 'nestjs-cls';
 import { Reflector } from '@nestjs/core';
+import { ClsService } from 'nestjs-cls';
 
 describe('AdminUserController', () => {
   let controller: AdminUserController;
@@ -36,7 +37,10 @@ describe('AdminUserController', () => {
         Reflector,
         CaslAbilityFactory,
       ],
-    }).compile();
+    })
+      .overrideGuard(PoliciesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<AdminUserController>(AdminUserController);
     service = module.get<AdminUserService>(AdminUserService);

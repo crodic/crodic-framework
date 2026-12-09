@@ -1,10 +1,3 @@
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { ApiAuth } from '../../../decorators/http.decorators';
-import { CheckPolicies } from '../../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../../guards/policies.guard';
-import { AppAbility } from '../../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -18,8 +11,18 @@ import {
 } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
 import { Paginated, QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { AppActions } from '../../../utils/permissions.constant';
 import { CreateCityReqDto, UpdateCityReqDto } from '../dto/city.req.dto';
 import { CityResDto } from '../dto/city.res.dto';
+import { CityPolicy } from '../policies/city.policy';
 import { CityService } from '../services/city.service';
 
 @ApiTags('Cities')
@@ -56,18 +59,14 @@ export class CityAdminController {
       ],
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(CityPolicy, AppActions.Read))
   findAll(@Query() query: QueryParams): Promise<Paginated<CityResDto>> {
     return this.cityService.findAll(query);
   }
 
   @Post()
   @ApiAuth({ type: CityResDto, summary: 'Create city' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(CityPolicy, AppActions.Create))
   create(@Body() dto: CreateCityReqDto): Promise<CityResDto> {
     return this.cityService.create(dto);
   }
@@ -75,9 +74,7 @@ export class CityAdminController {
   @Get(':id')
   @ApiAuth({ type: CityResDto, summary: 'Find city by id' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(CityPolicy, AppActions.Read, { param: 'id' }))
   findOne(@Param('id') id: AutoIncrementID): Promise<CityResDto> {
     return this.cityService.findOne(id);
   }
@@ -85,9 +82,7 @@ export class CityAdminController {
   @Put(':id')
   @ApiAuth({ type: CityResDto, summary: 'Update city' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(CityPolicy, AppActions.Update, { param: 'id' }))
   update(
     @Param('id') id: AutoIncrementID,
     @Body() dto: UpdateCityReqDto,
@@ -98,9 +93,7 @@ export class CityAdminController {
   @Delete(':id')
   @ApiAuth({ summary: 'Delete city' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(CityPolicy, AppActions.Delete, { param: 'id' }))
   remove(@Param('id') id: AutoIncrementID): Promise<{ message: string }> {
     return this.cityService.remove(id);
   }

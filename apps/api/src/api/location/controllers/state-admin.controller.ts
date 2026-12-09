@@ -1,10 +1,3 @@
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { ApiAuth } from '../../../decorators/http.decorators';
-import { CheckPolicies } from '../../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../../guards/policies.guard';
-import { AppAbility } from '../../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -18,9 +11,19 @@ import {
 } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
 import { Paginated, QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { AppActions } from '../../../utils/permissions.constant';
 import { CityResDto } from '../dto/city.res.dto';
 import { CreateStateReqDto, UpdateStateReqDto } from '../dto/state.req.dto';
 import { StateResDto } from '../dto/state.res.dto';
+import { StatePolicy } from '../policies/state.policy';
 import { StateService } from '../services/state.service';
 
 @ApiTags('States')
@@ -49,18 +52,14 @@ export class StateAdminController {
       filters: ['countryId', 'countryCode', 'iso2', 'name'],
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(StatePolicy, AppActions.Read))
   findAll(@Query() query: QueryParams): Promise<Paginated<StateResDto>> {
     return this.stateService.findAll(query);
   }
 
   @Post()
   @ApiAuth({ type: StateResDto, summary: 'Create state' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(StatePolicy, AppActions.Create))
   create(@Body() dto: CreateStateReqDto): Promise<StateResDto> {
     return this.stateService.create(dto);
   }
@@ -68,9 +67,7 @@ export class StateAdminController {
   @Get(':id')
   @ApiAuth({ type: StateResDto, summary: 'Find state by id' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(StatePolicy, AppActions.Read, { param: 'id' }))
   findOne(@Param('id') id: AutoIncrementID): Promise<StateResDto> {
     return this.stateService.findOne(id);
   }
@@ -78,9 +75,7 @@ export class StateAdminController {
   @Get(':id/cities')
   @ApiAuth({ type: CityResDto, summary: 'Get cities of state' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(StatePolicy, AppActions.Read, { param: 'id' }))
   findCities(@Param('id') id: AutoIncrementID): Promise<CityResDto[]> {
     return this.stateService.findCitiesByState(id);
   }
@@ -88,9 +83,7 @@ export class StateAdminController {
   @Put(':id')
   @ApiAuth({ type: StateResDto, summary: 'Update state' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(StatePolicy, AppActions.Update, { param: 'id' }))
   update(
     @Param('id') id: AutoIncrementID,
     @Body() dto: UpdateStateReqDto,
@@ -101,9 +94,7 @@ export class StateAdminController {
   @Delete(':id')
   @ApiAuth({ summary: 'Delete state' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(StatePolicy, AppActions.Delete, { param: 'id' }))
   remove(@Param('id') id: AutoIncrementID): Promise<{ message: string }> {
     return this.stateService.remove(id);
   }

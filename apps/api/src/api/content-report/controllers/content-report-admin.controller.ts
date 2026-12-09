@@ -1,12 +1,3 @@
-import { AllowedFilter, QueryParams } from '../../../common/query-builder';
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { CurrentUser } from '../../../decorators/current-user.decorator';
-import { ApiAuth } from '../../../decorators/http.decorators';
-import { CheckPolicies } from '../../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../../guards/policies.guard';
-import { AppAbility } from '../../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -17,6 +8,18 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
+import { AllowedFilter, QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { CurrentUser } from '../../../decorators/current-user.decorator';
+import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { AppActions } from '../../../utils/permissions.constant';
+import { ContentReportPolicy } from '../content-report.policy';
 import { ResolveContentReportReqDto } from '../dto/content-report-req.dto';
 import { ContentReportAdminResDto } from '../dto/content-report-res.dto';
 import { ContentReportService } from '../services/content-report.service';
@@ -44,9 +47,7 @@ export class ContentReportAdminController {
       defaultSort: '-createdAt',
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.ContentReport),
-  )
+  @CheckPolicies(checkPolicy(ContentReportPolicy, AppActions.Read))
   findAll(@Query() query: QueryParams) {
     return this.reportService.findAllAdmin(query);
   }
@@ -57,8 +58,8 @@ export class ContentReportAdminController {
     summary: 'Get report details by ID',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.ContentReport),
+  @CheckPolicies(
+    checkPolicy(ContentReportPolicy, AppActions.Read, { param: 'id' }),
   )
   findOne(@Param('id') id: AutoIncrementID) {
     return this.reportService.findOneAdmin(id);
@@ -70,8 +71,8 @@ export class ContentReportAdminController {
     summary: 'Resolve or dismiss a violation report',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.ContentReport),
+  @CheckPolicies(
+    checkPolicy(ContentReportPolicy, AppActions.Update, { param: 'id' }),
   )
   resolve(
     @Param('id') id: AutoIncrementID,

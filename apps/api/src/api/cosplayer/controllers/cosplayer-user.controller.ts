@@ -1,33 +1,34 @@
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { CurrentUser } from '../../../decorators/current-user.decorator';
-import { ApiAuth } from '../../../decorators/http.decorators';
-import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import {
   BadRequestException,
   Body,
   Controller,
   Delete,
-  FileTypeValidator,
   Get,
   HttpStatus,
-  MaxFileSizeValidator,
   Optional,
   Param,
-  ParseFilePipe,
   Patch,
   Post,
   Put,
   Query,
-  UploadedFile,
   UploadedFiles,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import {
-  FileFieldsInterceptor,
-  FileInterceptor,
-} from '@nestjs/platform-express';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiParam, ApiTags } from '@nestjs/swagger';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { CurrentUser } from '../../../decorators/current-user.decorator';
+import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { UserAuthGuard } from '../../../guards/user-auth.guard';
+import { AppActions } from '../../../utils/permissions.constant';
+import { CosplayerCharacterPolicy } from '../cosplayer-character.policy';
+import { CosplayerProfilePolicy } from '../cosplayer-profile.policy';
 import { EquipAvatarFrameDto } from '../dto/cosplayer-level-admin.req.dto';
 import {
   CreateCosplayerCharacterReqDto,
@@ -43,7 +44,7 @@ import { CosplayerService } from '../services/cosplayer.service';
 
 @ApiTags('User Cosplayer Profile')
 @Controller({ path: 'cosplayer', version: '1' })
-@UseGuards(UserAuthGuard)
+@UseGuards(UserAuthGuard, PoliciesGuard)
 export class CosplayerUserController {
   constructor(
     private readonly cosplayerService: CosplayerService,
@@ -51,6 +52,7 @@ export class CosplayerUserController {
     private readonly cosplayerLevelService?: CosplayerLevelService,
   ) {}
 
+  @CheckPolicies(checkPolicy(CosplayerProfilePolicy, AppActions.Read))
   @Get('me')
   @ApiAuth({
     type: CosplayerDetailResDto,
@@ -60,6 +62,7 @@ export class CosplayerUserController {
     return this.cosplayerService.getMyProfile(userId);
   }
 
+  @CheckPolicies(checkPolicy(CosplayerProfilePolicy, AppActions.Read))
   @Get('me/level')
   @ApiAuth({
     summary:
@@ -69,6 +72,7 @@ export class CosplayerUserController {
     return this.cosplayerLevelService?.getMyLevelSummary(userId);
   }
 
+  @CheckPolicies(checkPolicy(CosplayerProfilePolicy, AppActions.Update))
   @Put('me/frame')
   @ApiAuth({
     summary: 'Equip or unequip an unlocked avatar frame',
@@ -80,6 +84,7 @@ export class CosplayerUserController {
     return this.cosplayerLevelService?.equipFrame(userId, dto.frameId ?? null);
   }
 
+  @CheckPolicies(checkPolicy(CosplayerProfilePolicy, AppActions.Read))
   @Get('me/exp-logs')
   @ApiAuth({
     summary: 'Get recent EXP history for current cosplayer',
@@ -94,6 +99,7 @@ export class CosplayerUserController {
     );
   }
 
+  @CheckPolicies(checkPolicy(CosplayerProfilePolicy, AppActions.Update))
   @Patch('me')
   @ApiAuth({
     type: CosplayerDetailResDto,
@@ -106,6 +112,7 @@ export class CosplayerUserController {
     return this.cosplayerService.updateProfile(userId, dto);
   }
 
+  @CheckPolicies(checkPolicy(CosplayerProfilePolicy, AppActions.Update))
   @Post('me/request-role')
   @ApiAuth({
     type: CosplayerDetailResDto,
@@ -116,6 +123,7 @@ export class CosplayerUserController {
     return this.cosplayerService.requestCosplayerRole(userId);
   }
 
+  @CheckPolicies(checkPolicy(CosplayerProfilePolicy, AppActions.Update))
   @Post('me/cover')
   @ApiAuth({
     summary: 'Upload current user profile cover image',
@@ -148,6 +156,7 @@ export class CosplayerUserController {
     return this.cosplayerService.uploadCover(userId, file);
   }
 
+  @CheckPolicies(checkPolicy(CosplayerProfilePolicy, AppActions.Update))
   @Post('me/avatar')
   @ApiAuth({
     summary: 'Upload current user profile avatar image',
@@ -180,6 +189,7 @@ export class CosplayerUserController {
     return this.cosplayerService.uploadAvatar(userId, file);
   }
 
+  @CheckPolicies(checkPolicy(CosplayerProfilePolicy, AppActions.Update))
   @Post('me/upload')
   @ApiAuth({
     summary: 'Upload general media (photosets, artwork, character covers)',
@@ -223,6 +233,7 @@ export class CosplayerUserController {
 
   // =================== CHARACTERS ===================
 
+  @CheckPolicies(checkPolicy(CosplayerProfilePolicy, AppActions.Read))
   @Get('me/characters')
   @ApiAuth({
     type: CosplayerCharacterResDto,
@@ -232,6 +243,7 @@ export class CosplayerUserController {
     return this.cosplayerService.getCharactersByUserId(userId);
   }
 
+  @CheckPolicies(checkPolicy(CosplayerProfilePolicy, AppActions.Update))
   @Post('me/characters')
   @ApiAuth({
     type: CosplayerCharacterResDto,
@@ -245,6 +257,9 @@ export class CosplayerUserController {
     return this.cosplayerService.addCharacter(userId, dto);
   }
 
+  @CheckPolicies(
+    checkPolicy(CosplayerCharacterPolicy, AppActions.Update, { param: 'id' }),
+  )
   @Patch('me/characters/:id')
   @ApiAuth({
     type: CosplayerCharacterResDto,
@@ -259,6 +274,9 @@ export class CosplayerUserController {
     return this.cosplayerService.updateCharacter(userId, characterId, dto);
   }
 
+  @CheckPolicies(
+    checkPolicy(CosplayerCharacterPolicy, AppActions.Delete, { param: 'id' }),
+  )
   @Delete('me/characters/:id')
   @ApiAuth({
     summary: 'Delete a showcased cosplay character',

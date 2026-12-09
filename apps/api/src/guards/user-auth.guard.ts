@@ -1,5 +1,3 @@
-import { UserEntity } from '../api/user/entities/user.entity';
-import { IS_AUTH_OPTIONAL, IS_PUBLIC } from '../common/constants/app.constant';
 import {
   ExecutionContext,
   Injectable,
@@ -8,6 +6,8 @@ import {
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import { ClsService } from 'nestjs-cls';
+import { UserEntity } from '../api/user/entities/user.entity';
+import { IS_AUTH_OPTIONAL, IS_PUBLIC } from '../common/constants/app.constant';
 
 @Injectable()
 export class UserAuthGuard extends AuthGuard('user-jwt') {
@@ -64,6 +64,7 @@ export class UserAuthGuard extends AuthGuard('user-jwt') {
 
     const req = context.switchToHttp().getRequest();
     req.user = user;
+    req.authorizationActor = { type: 'user', user };
 
     this.cls.set('user', user);
     this.cls.set('userType', UserEntity.name);

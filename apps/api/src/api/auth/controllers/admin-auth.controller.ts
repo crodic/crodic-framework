@@ -1,48 +1,44 @@
-import { AdminUserResDto } from '../../admin-user/dto/admin-user.res.dto';
-import { ChangePasswordResDto } from '../../admin-user/dto/change-password.res.dto';
-import { UpdateMeReqDto } from '../../admin-user/dto/update-me.req.dto';
-import { AutoIncrementID } from '../../../common/types/common.type';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+  Res,
+  UploadedFiles,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { ESessionUserType } from '../../../common/constants/entity.enum';
+import { AutoIncrementID } from '../../../common/types/common.type';
 import { CurrentUser } from '../../../decorators/current-user.decorator';
 import {
   ApiAuth,
   ApiAuthOptional,
   ApiPublic,
 } from '../../../decorators/http.decorators';
-import { CheckPolicies } from '../../../decorators/policies.decorator';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
 import { SkipPolicies } from '../../../decorators/skip-policies.decorator';
 import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
 import { PoliciesGuard } from '../../../guards/policies.guard';
-import { AppAbility } from '../../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../../utils/permissions.constant';
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  Delete,
-  FileTypeValidator,
-  Get,
-  MaxFileSizeValidator,
-  Param,
-  ParseFilePipe,
-  Post,
-  Put,
-  Query,
-  Req,
-  Res,
-  UploadedFile,
-  UploadedFiles,
-  UseGuards,
-  UseInterceptors,
-} from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import {
-  FileFieldsInterceptor,
-  FileInterceptor,
-} from '@nestjs/platform-express';
-import { ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { SkipThrottle, Throttle } from '@nestjs/throttler';
-import type { Response } from 'express';
+import { AppActions } from '../../../utils/permissions.constant';
+import { AdminUserPolicy } from '../../admin-user/admin-user.policy';
+import { AdminUserResDto } from '../../admin-user/dto/admin-user.res.dto';
+import { ChangePasswordResDto } from '../../admin-user/dto/change-password.res.dto';
+import { UpdateMeReqDto } from '../../admin-user/dto/update-me.req.dto';
 import { AdminUserLoginReqDto } from '../dto/admin-users/admin-user-login.req.dto';
 import { AdminUserLoginResDto } from '../dto/admin-users/admin-user-login.res.dto';
 import { AdminUserRegisterReqDto } from '../dto/admin-users/admin-user-register.req.dto';
@@ -142,9 +138,7 @@ export class AdminAuthenticationController {
     type: RegisterResDto,
     summary: 'Admin Register API',
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.Admin),
-  )
+  @CheckPolicies(checkPolicy(AdminUserPolicy, AppActions.Create))
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('register')
   async register(
@@ -197,6 +191,7 @@ export class AdminAuthenticationController {
     }
   }
 
+  @SkipPolicies()
   @ApiAuth({
     type: SessionResDto,
     summary: 'List current admin sessions',
@@ -210,6 +205,7 @@ export class AdminAuthenticationController {
     );
   }
 
+  @SkipPolicies()
   @ApiAuth({ summary: 'Revoke all current admin sessions' })
   @SkipThrottle()
   @Delete('sessions')
@@ -220,6 +216,7 @@ export class AdminAuthenticationController {
     );
   }
 
+  @SkipPolicies()
   @ApiAuth({ summary: 'Revoke one current admin session' })
   @SkipThrottle()
   @Delete('sessions/:id')
@@ -282,6 +279,7 @@ export class AdminAuthenticationController {
     return this.adminAccountRecoveryService.resetPassword(token, dto);
   }
 
+  @SkipPolicies()
   @ApiAuth({
     type: AdminUserResDto,
     summary: 'Get current user',
@@ -294,6 +292,7 @@ export class AdminAuthenticationController {
     return await this.adminAuthService.me(userId);
   }
 
+  @SkipPolicies()
   @ApiAuth({
     type: TwoFactorStatusResDto,
     summary: 'Get current admin two-factor status',
@@ -306,6 +305,7 @@ export class AdminAuthenticationController {
     return this.adminTwoFactorService.twoFactorStatus(userToken);
   }
 
+  @SkipPolicies()
   @ApiAuth({
     type: EnableTwoFactorResDto,
     summary: 'Start current admin two-factor setup',
@@ -319,6 +319,7 @@ export class AdminAuthenticationController {
     return this.adminTwoFactorService.enableTwoFactor(userToken, dto);
   }
 
+  @SkipPolicies()
   @ApiAuth({
     type: VerifyTwoFactorSetupResDto,
     summary: 'Verify and enable current admin two-factor setup',
@@ -332,6 +333,7 @@ export class AdminAuthenticationController {
     return this.adminTwoFactorService.verifyTwoFactorSetup(userToken, dto);
   }
 
+  @SkipPolicies()
   @ApiAuth({
     type: DisableTwoFactorResDto,
     summary: 'Disable current admin two-factor authentication',
@@ -345,6 +347,7 @@ export class AdminAuthenticationController {
     return this.adminTwoFactorService.disableTwoFactor(userToken, dto);
   }
 
+  @SkipPolicies()
   @ApiAuth({
     type: GenerateBackupCodesResDto,
     summary: 'Generate new current admin two-factor backup codes',
@@ -361,6 +364,7 @@ export class AdminAuthenticationController {
     );
   }
 
+  @SkipPolicies()
   @ApiConsumes('multipart/form-data')
   @ApiAuth({
     type: AdminUserResDto,
@@ -393,6 +397,7 @@ export class AdminAuthenticationController {
     return await this.adminAuthService.updateMe(userId, reqDto, image);
   }
 
+  @SkipPolicies()
   @ApiAuth({
     type: ChangePasswordResDto,
     summary: 'Change password',
@@ -411,6 +416,7 @@ export class AdminAuthenticationController {
     );
   }
 
+  @SkipPolicies()
   @ApiAuth({
     summary: 'Schedule current admin account for deletion (soft delete)',
     statusCode: 204,

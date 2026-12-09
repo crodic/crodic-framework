@@ -1,12 +1,4 @@
 import {
-  AllowedFilter,
-  QueryBuilder,
-  QueryParams,
-} from '../../../common/query-builder';
-import { Paginated } from '../../../common/dto/offset-pagination/paginated.dto';
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { slugifyAscii } from '../../../common/utils/slug.util';
-import {
   BadRequestException,
   ForbiddenException,
   Injectable,
@@ -17,19 +9,46 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { Brackets, DataSource, ILike, In, IsNull, Repository } from 'typeorm';
-import { AllConfigType } from '../../../config/config.type';
-import { EEmailLogSource } from '../../../common/constants/entity.enum';
 import { EmailQueueService } from '../../../background/queues/email-queue/email-queue.service';
-import { AdminUserEntity } from '../../admin-user/entities/admin-user.entity';
-import { UserEntity } from '../../user/entities/user.entity';
-import { CosplayerProfileEntity } from '../../cosplayer/entities/cosplayer-profile.entity';
-import { CosplayerCharacterEntity } from '../../cosplayer/entities/cosplayer-character.entity';
+import { EEmailLogSource } from '../../../common/constants/entity.enum';
+import { Paginated } from '../../../common/dto/offset-pagination/paginated.dto';
 import {
-  EAlbumCategory,
-  EMediaType,
-  EPostStatus,
-  EPostType,
-} from '../constants/post.constant';
+  AllowedFilter,
+  QueryBuilder,
+  QueryParams,
+} from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { slugifyAscii } from '../../../common/utils/slug.util';
+import { AllConfigType } from '../../../config/config.type';
+import { RedisService } from '../../../redis/redis.service';
+import { AdminUserEntity } from '../../admin-user/entities/admin-user.entity';
+import { CharacterService } from '../../character/services/character.service';
+import { CollectionItemEntity } from '../../collection/entities/collection-item.entity';
+import {
+  COSPLAYER_EXP_ACTION,
+  COSPLAYER_EXP_DAILY_CAPS,
+  COSPLAYER_EXP_POINTS,
+} from '../../cosplayer/constants/cosplayer-level.constant';
+import { CosplayerCharacterEntity } from '../../cosplayer/entities/cosplayer-character.entity';
+import { CosplayerProfileEntity } from '../../cosplayer/entities/cosplayer-profile.entity';
+import { CosplayerLevelService } from '../../cosplayer/services/cosplayer-level.service';
+import {
+  ENotificationCategory,
+  ENotificationType,
+} from '../../notification/constants/notification.constant';
+import { NotificationEntity } from '../../notification/entities/notification.entity';
+import { SeriesService } from '../../series/services/series.service';
+import { SettingKeys } from '../../settings/enums/setting-keys';
+import { SettingsService } from '../../settings/settings.service';
+import {
+  ETagCategory,
+  ETaggableEntityType,
+} from '../../tag/constants/tag.constant';
+import { EntityTagEntity } from '../../tag/entities/entity-tag.entity';
+import { EntityTaggingService } from '../../tag/services/entity-tagging.service';
+import { TagService } from '../../tag/services/tag.service';
+import { UserEntity } from '../../user/entities/user.entity';
+import { EMediaType, EPostStatus, EPostType } from '../constants/post.constant';
 import {
   CreatePostCommentReqDto,
   CreatePostReqDto,
@@ -41,36 +60,13 @@ import {
   PostMediaResDto,
   PostSummaryResDto,
 } from '../dto/post-res.dto';
+import { PostCharacterEntity } from '../entities/post-character.entity';
 import { PostCommentLikeEntity } from '../entities/post-comment-like.entity';
 import { PostCommentEntity } from '../entities/post-comment.entity';
 import { PostLikeEntity } from '../entities/post-like.entity';
 import { PostMediaEntity } from '../entities/post-media.entity';
-import { PostCharacterEntity } from '../entities/post-character.entity';
 import { PostEntity } from '../entities/post.entity';
-import { CollectionItemEntity } from '../../collection/entities/collection-item.entity';
-import {
-  ETagCategory,
-  ETaggableEntityType,
-} from '../../tag/constants/tag.constant';
-import { EntityTagEntity } from '../../tag/entities/entity-tag.entity';
-import { EntityTaggingService } from '../../tag/services/entity-tagging.service';
-import { TagService } from '../../tag/services/tag.service';
-import { SeriesService } from '../../series/services/series.service';
-import { CharacterService } from '../../character/services/character.service';
-import {
-  COSPLAYER_EXP_ACTION,
-  COSPLAYER_EXP_DAILY_CAPS,
-  COSPLAYER_EXP_POINTS,
-} from '../../cosplayer/constants/cosplayer-level.constant';
-import { CosplayerLevelService } from '../../cosplayer/services/cosplayer-level.service';
-import {
-  ENotificationCategory,
-  ENotificationType,
-} from '../../notification/constants/notification.constant';
-import { NotificationEntity } from '../../notification/entities/notification.entity';
-import { SettingsService } from '../../settings/settings.service';
-import { SettingKeys } from '../../settings/enums/setting-keys';
-import { RedisService } from '../../../redis/redis.service';
+import { PostPolicy } from '../post.policy';
 
 @Injectable()
 export class PostService {
@@ -559,6 +555,8 @@ export class PostService {
     ) {
       throw new NotFoundException(`Post "${slugOrId}" not found`);
     }
+
+    PostPolicy.assertReadable(post, currentUserId);
 
     if (incrementView) {
       const resolvedViewerKey =
@@ -1821,9 +1819,7 @@ export class PostService {
     postId: AutoIncrementID,
   ): Promise<{ liked: boolean; likesCount: number }> {
     const post = await this.postRepo.findOne({ where: { id: postId } });
-    if (!post) {
-      throw new NotFoundException(`Post #${postId} not found`);
-    }
+    PostPolicy.assertReadable(post, userId);
 
     return await this.dataSource.transaction(async (em) => {
       const existing = await em.findOne(PostLikeEntity, {
@@ -1939,6 +1935,11 @@ export class PostService {
       resolvedPostId = (post ? post.id : '0') as unknown as AutoIncrementID;
     }
 
+    const visiblePost = await this.postRepo.findOne({
+      where: { id: resolvedPostId },
+    });
+    PostPolicy.assertReadable(visiblePost, currentUserId);
+
     const baseQb = this.commentRepo
       .createQueryBuilder('comment')
       .leftJoinAndSelect('comment.author', 'author')
@@ -2001,9 +2002,7 @@ export class PostService {
     dto: CreatePostCommentReqDto,
   ): Promise<PostCommentResDto> {
     const post = await this.postRepo.findOne({ where: { id: postId } });
-    if (!post) {
-      throw new NotFoundException(`Post #${postId} not found`);
-    }
+    PostPolicy.assertReadable(post, userId);
 
     const comment = this.commentRepo.create({
       postId,
@@ -2100,6 +2099,9 @@ export class PostService {
     if (!comment) {
       throw new NotFoundException(`Comment #${commentId} not found`);
     }
+
+    const post = await this.postRepo.findOne({ where: { id: comment.postId } });
+    PostPolicy.assertReadable(post, userId);
 
     return await this.dataSource.transaction(async (em) => {
       const existing = await em.findOne(PostCommentLikeEntity, {

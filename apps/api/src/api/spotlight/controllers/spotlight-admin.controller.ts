@@ -1,11 +1,3 @@
-import { AllowedFilter, QueryParams } from '../../../common/query-builder';
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { ApiAuth } from '../../../decorators/http.decorators';
-import { CheckPolicies } from '../../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../../guards/policies.guard';
-import { AppAbility } from '../../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -20,12 +12,23 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
+import { AllowedFilter, QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { AppActions } from '../../../utils/permissions.constant';
 import {
   CreateSpotlightBannerReqDto,
   UpdateSpotlightBannerReqDto,
 } from '../dto/spotlight-req.dto';
 import { SpotlightBannerAdminResDto } from '../dto/spotlight-res.dto';
 import { SpotlightService } from '../services/spotlight.service';
+import { SpotlightPolicy } from '../spotlight.policy';
 
 @ApiTags('Admin Spotlight Banners Management')
 @Controller({ path: 'admin/spotlight-banners', version: '1' })
@@ -44,9 +47,7 @@ export class SpotlightAdminController {
       defaultSort: 'sortOrder',
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Spotlight),
-  )
+  @CheckPolicies(checkPolicy(SpotlightPolicy, AppActions.Read))
   findAll(@Query() query: QueryParams) {
     return this.spotlightService.findAllAdmin(query);
   }
@@ -57,9 +58,7 @@ export class SpotlightAdminController {
     summary: 'Create a new spotlight hero banner',
     statusCode: HttpStatus.CREATED,
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.Spotlight),
-  )
+  @CheckPolicies(checkPolicy(SpotlightPolicy, AppActions.Create))
   create(@Body() dto: CreateSpotlightBannerReqDto) {
     return this.spotlightService.createBanner(dto);
   }
@@ -70,9 +69,7 @@ export class SpotlightAdminController {
     summary: 'Get spotlight banner by ID',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Spotlight),
-  )
+  @CheckPolicies(checkPolicy(SpotlightPolicy, AppActions.Read, { param: 'id' }))
   findOne(@Param('id') id: AutoIncrementID) {
     return this.spotlightService.findById(id);
   }
@@ -83,8 +80,8 @@ export class SpotlightAdminController {
     summary: 'Update spotlight banner details',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Spotlight),
+  @CheckPolicies(
+    checkPolicy(SpotlightPolicy, AppActions.Update, { param: 'id' }),
   )
   update(
     @Param('id') id: AutoIncrementID,
@@ -99,8 +96,8 @@ export class SpotlightAdminController {
     summary: 'Toggle spotlight banner active state',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Spotlight),
+  @CheckPolicies(
+    checkPolicy(SpotlightPolicy, AppActions.Update, { param: 'id' }),
   )
   toggle(@Param('id') id: AutoIncrementID) {
     return this.spotlightService.toggleBanner(id);
@@ -112,8 +109,8 @@ export class SpotlightAdminController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.Spotlight),
+  @CheckPolicies(
+    checkPolicy(SpotlightPolicy, AppActions.Delete, { param: 'id' }),
   )
   remove(@Param('id') id: AutoIncrementID) {
     return this.spotlightService.deleteBanner(id);

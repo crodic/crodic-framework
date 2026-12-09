@@ -1,8 +1,3 @@
-import { AllowedFilter, QueryParams } from '../../../common/query-builder';
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { CurrentUser } from '../../../decorators/current-user.decorator';
-import { ApiAuth } from '../../../decorators/http.decorators';
-import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import {
   Controller,
   Delete,
@@ -14,18 +9,31 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
+import { AllowedFilter, QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { CurrentUser } from '../../../decorators/current-user.decorator';
+import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { UserAuthGuard } from '../../../guards/user-auth.guard';
+import { AppActions } from '../../../utils/permissions.constant';
 import {
   NotificationResDto,
   UnreadCountResDto,
 } from '../dto/notification-res.dto';
+import { NotificationPolicy } from '../notification.policy';
 import { NotificationService } from '../services/notification.service';
 
 @ApiTags('User Notifications Inbox')
 @Controller({ path: 'notifications', version: '1' })
-@UseGuards(UserAuthGuard)
+@UseGuards(UserAuthGuard, PoliciesGuard)
 export class NotificationUserController {
   constructor(private readonly notificationService: NotificationService) {}
 
+  @CheckPolicies(checkPolicy(NotificationPolicy, AppActions.Read))
   @Get()
   @ApiAuth({
     type: NotificationResDto,
@@ -49,6 +57,7 @@ export class NotificationUserController {
     return this.notificationService.getMyNotifications(userId, query);
   }
 
+  @CheckPolicies(checkPolicy(NotificationPolicy, AppActions.Read))
   @Get('unread-count')
   @ApiAuth({
     type: UnreadCountResDto,
@@ -58,6 +67,9 @@ export class NotificationUserController {
     return this.notificationService.getUnreadCount(userId);
   }
 
+  @CheckPolicies(
+    checkPolicy(NotificationPolicy, AppActions.Update, { param: 'id' }),
+  )
   @Patch(':id/read')
   @ApiAuth({
     summary: 'Mark a notification as read',
@@ -71,6 +83,7 @@ export class NotificationUserController {
     await this.notificationService.markAsRead(userId, notificationId);
   }
 
+  @CheckPolicies(checkPolicy(NotificationPolicy, AppActions.Update))
   @Patch('read-all')
   @ApiAuth({
     summary: 'Mark all notifications as read',
@@ -80,6 +93,9 @@ export class NotificationUserController {
     await this.notificationService.markAllAsRead(userId);
   }
 
+  @CheckPolicies(
+    checkPolicy(NotificationPolicy, AppActions.Delete, { param: 'id' }),
+  )
   @Delete(':id')
   @ApiAuth({
     summary: 'Delete a notification',

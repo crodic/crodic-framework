@@ -1,9 +1,10 @@
-import { CaslAbilityFactory } from '../../shared/casl/ability.factory';
+import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
+import { ClsService } from 'nestjs-cls';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { CaslAbilityFactory } from '../../shared/casl/ability.factory';
 import { AdminRoleController } from './admin-role.controller';
 import { AdminRoleService } from './admin-role.service';
-import { ClsService } from 'nestjs-cls';
-import { Reflector } from '@nestjs/core';
 
 describe('AdminRoleController', () => {
   let controller: AdminRoleController;
@@ -37,7 +38,10 @@ describe('AdminRoleController', () => {
         Reflector,
         CaslAbilityFactory,
       ],
-    }).compile();
+    })
+      .overrideGuard(PoliciesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<AdminRoleController>(AdminRoleController);
   });

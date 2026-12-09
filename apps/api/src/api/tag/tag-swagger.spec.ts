@@ -1,8 +1,8 @@
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { Test } from '@nestjs/testing';
 import { AdminAuthGuard } from '../../guards/admin-auth.guard';
 import { PoliciesGuard } from '../../guards/policies.guard';
 import { UserAuthGuard } from '../../guards/user-auth.guard';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { Test } from '@nestjs/testing';
 import { TagAdminController } from './controllers/tag-admin.controller';
 import { TagCategoryAdminController } from './controllers/tag-category-admin.controller';
 import { TagCategoryPublicController } from './controllers/tag-category-public.controller';
@@ -10,10 +10,10 @@ import { TagEncyclopediaAdminController } from './controllers/tag-encyclopedia-a
 import { TagPublicController } from './controllers/tag-public.controller';
 import { TagUserController } from './controllers/tag-user.controller';
 import { TagQueryFilterHelper } from './helpers/tag-query-filter.helper';
+import { EntityTagAccessGuard } from './policies/entity-tag-access.guard';
 import { EntityTaggingService } from './services/entity-tagging.service';
 import { TagAutocompleteService } from './services/tag-autocomplete.service';
 import { TagCategoryService } from './services/tag-category.service';
-import { TagCacheService } from './services/tag-cache.service';
 import { TagEncyclopediaService } from './services/tag-encyclopedia.service';
 import { TagHierarchyService } from './services/tag-hierarchy.service';
 import { TagMuteService } from './services/tag-mute.service';
@@ -48,6 +48,8 @@ describe('Tag System OpenAPI / Swagger Schema Generation', () => {
       .overrideGuard(PoliciesGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(UserAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(EntityTagAccessGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

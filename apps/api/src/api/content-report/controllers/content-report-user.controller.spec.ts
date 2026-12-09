@@ -1,12 +1,13 @@
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import { Test, TestingModule } from '@nestjs/testing';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import {
   EReportStatus,
   EReportTargetType,
 } from '../constants/content-report.constant';
-import { ContentReportUserController } from './content-report-user.controller';
 import { ContentReportService } from '../services/content-report.service';
+import { ContentReportUserController } from './content-report-user.controller';
 
 const id = (val: string) => val as unknown as AutoIncrementID;
 
@@ -29,6 +30,8 @@ describe('ContentReportUserController', () => {
       providers: [{ provide: ContentReportService, useValue: service }],
     })
       .overrideGuard(UserAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(PoliciesGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

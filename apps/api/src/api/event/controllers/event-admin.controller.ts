@@ -1,12 +1,3 @@
-import { AllowedFilter, QueryParams } from '../../../common/query-builder';
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { CurrentUser } from '../../../decorators/current-user.decorator';
-import { ApiAuth } from '../../../decorators/http.decorators';
-import { CheckPolicies } from '../../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../../guards/policies.guard';
-import { AppAbility } from '../../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -21,6 +12,17 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
+import { AllowedFilter, QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { CurrentUser } from '../../../decorators/current-user.decorator';
+import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { AppActions } from '../../../utils/permissions.constant';
 import {
   CreateEventReqDto,
   UpdateEventReqDto,
@@ -31,6 +33,7 @@ import {
   EventParticipantResDto,
   EventSummaryResDto,
 } from '../dto/event-res.dto';
+import { EventPolicy } from '../event.policy';
 import { EventService } from '../services/event.service';
 
 @ApiTags('Admin Events & Conventions Management')
@@ -59,9 +62,7 @@ export class EventAdminController {
       defaultSort: '-startAt',
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Event),
-  )
+  @CheckPolicies(checkPolicy(EventPolicy, AppActions.Read))
   findAll(@Query() query: QueryParams) {
     return this.eventService.findAll(query);
   }
@@ -72,9 +73,7 @@ export class EventAdminController {
     summary: 'Create a new cosplay event/convention as admin',
     statusCode: HttpStatus.CREATED,
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.Event),
-  )
+  @CheckPolicies(checkPolicy(EventPolicy, AppActions.Create))
   create(
     @CurrentUser('id') adminId: AutoIncrementID,
     @Body() dto: CreateEventReqDto,
@@ -85,9 +84,7 @@ export class EventAdminController {
   @Get(':id')
   @ApiAuth({ type: EventDetailResDto, summary: 'Get event details by ID' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Event),
-  )
+  @CheckPolicies(checkPolicy(EventPolicy, AppActions.Read, { param: 'id' }))
   findOne(@Param('id') id: AutoIncrementID) {
     return this.eventService.findById(id);
   }
@@ -107,9 +104,7 @@ export class EventAdminController {
     },
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Event),
-  )
+  @CheckPolicies(checkPolicy(EventPolicy, AppActions.Read, { param: 'id' }))
   getParticipants(
     @Param('id') id: AutoIncrementID,
     @Query() query: QueryParams,
@@ -120,9 +115,7 @@ export class EventAdminController {
   @Put(':id')
   @ApiAuth({ type: EventDetailResDto, summary: 'Update event details' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Event),
-  )
+  @CheckPolicies(checkPolicy(EventPolicy, AppActions.Update, { param: 'id' }))
   update(@Param('id') id: AutoIncrementID, @Body() dto: UpdateEventReqDto) {
     return this.eventService.updateEvent(id, dto);
   }
@@ -133,9 +126,7 @@ export class EventAdminController {
     summary: 'Update event status, featured and recruitment flags',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Publish, AppSubjects.Event),
-  )
+  @CheckPolicies(checkPolicy(EventPolicy, AppActions.Publish, { param: 'id' }))
   updateStatus(
     @Param('id') id: AutoIncrementID,
     @Body() dto: UpdateEventStatusReqDto,
@@ -149,9 +140,7 @@ export class EventAdminController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.Event),
-  )
+  @CheckPolicies(checkPolicy(EventPolicy, AppActions.Delete, { param: 'id' }))
   remove(@Param('id') id: AutoIncrementID) {
     return this.eventService.deleteEvent(id);
   }

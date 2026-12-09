@@ -1,9 +1,11 @@
-import { AllowedFilter, QueryParams } from '../../../common/query-builder';
-import { CurrentUser } from '../../../decorators/current-user.decorator';
-import { ApiAuthOptional } from '../../../decorators/http.decorators';
-import { AutoIncrementID } from '../../../common/types/common.type';
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
+import { AllowedFilter, QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { CurrentUser } from '../../../decorators/current-user.decorator';
+import { ApiAuthOptional } from '../../../decorators/http.decorators';
+import { SkipPolicies } from '../../../decorators/skip-policies.decorator';
+import { PoliciesGuard } from '../../../guards/policies.guard';
 import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import {
   EventDetailResDto,
@@ -14,10 +16,11 @@ import { EventService } from '../services/event.service';
 
 @ApiTags('Public Events & Festivals')
 @Controller({ path: 'public/events', version: '1' })
-@UseGuards(UserAuthGuard)
+@UseGuards(UserAuthGuard, PoliciesGuard)
 export class EventPublicController {
   constructor(private readonly eventService: EventService) {}
 
+  @SkipPolicies()
   @Get()
   @ApiAuthOptional({
     type: EventSummaryResDto,
@@ -47,6 +50,7 @@ export class EventPublicController {
     });
   }
 
+  @SkipPolicies()
   @Get(':slug/participants')
   @ApiAuthOptional({
     type: EventParticipantResDto,
@@ -66,6 +70,7 @@ export class EventPublicController {
     return this.eventService.getPublicParticipants(slug, query);
   }
 
+  @SkipPolicies()
   @Get(':slug')
   @ApiAuthOptional({
     type: EventDetailResDto,

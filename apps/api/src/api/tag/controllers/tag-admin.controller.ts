@@ -1,12 +1,3 @@
-import { AllowedFilter, QueryParams } from '../../../common/query-builder';
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { CurrentUser } from '../../../decorators/current-user.decorator';
-import { ApiAuth } from '../../../decorators/http.decorators';
-import { CheckPolicies } from '../../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../../guards/policies.guard';
-import { AppAbility } from '../../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -20,6 +11,17 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { AllowedFilter, QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { CurrentUser } from '../../../decorators/current-user.decorator';
+import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { AppActions } from '../../../utils/permissions.constant';
 import {
   ETaggableEntityType,
   ETagRelationType,
@@ -38,6 +40,7 @@ import {
   TagDetailResDto,
   TagSummaryResDto,
 } from '../dto/tag-res.dto';
+import { TagPolicy } from '../policies/tag.policy';
 import { EntityTaggingService } from '../services/entity-tagging.service';
 import { TagHierarchyService } from '../services/tag-hierarchy.service';
 import { TagQueueService } from '../services/tag-queue.service';
@@ -85,9 +88,7 @@ export class TagAdminController {
       defaultSort: '-usageCount',
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Tag),
-  )
+  @CheckPolicies(checkPolicy(TagPolicy, AppActions.Read))
   findAll(@Query() query: QueryParams, @Query('locale') locale?: string) {
     return this.tagService.findAll(query, locale || 'en', false);
   }
@@ -110,9 +111,7 @@ export class TagAdminController {
       defaultSort: '-createdAt',
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Tag),
-  )
+  @CheckPolicies(checkPolicy(TagPolicy, AppActions.Read))
   listAuditLogs(@Query() query: QueryParams) {
     return this.entityTaggingService.listRecentGlobalLogs(query);
   }
@@ -122,9 +121,7 @@ export class TagAdminController {
     type: TagDetailResDto,
     summary: 'Create a canonical tag with translations and aliases',
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.Tag),
-  )
+  @CheckPolicies(checkPolicy(TagPolicy, AppActions.Create))
   create(
     @Body() dto: CreateTagReqDto,
     @CurrentUser('id') adminId: AutoIncrementID,
@@ -138,9 +135,7 @@ export class TagAdminController {
     summary: 'Get tag details including translations, aliases, and DAG graph',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Tag),
-  )
+  @CheckPolicies(checkPolicy(TagPolicy, AppActions.Read, { param: 'id' }))
   findOne(@Param('id') id: AutoIncrementID, @Query('locale') locale?: string) {
     return this.tagService.findOneById(id, locale || 'en');
   }
@@ -151,9 +146,7 @@ export class TagAdminController {
     summary: 'Update tag metadata and aliases',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Tag),
-  )
+  @CheckPolicies(checkPolicy(TagPolicy, AppActions.Update, { param: 'id' }))
   update(@Param('id') id: AutoIncrementID, @Body() dto: UpdateTagReqDto) {
     return this.tagService.update(id, dto);
   }
@@ -161,18 +154,14 @@ export class TagAdminController {
   @Delete(':id')
   @ApiAuth({ summary: 'Soft-delete a non-system tag' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.Tag),
-  )
+  @CheckPolicies(checkPolicy(TagPolicy, AppActions.Delete, { param: 'id' }))
   remove(@Param('id') id: AutoIncrementID) {
     return this.tagService.remove(id);
   }
 
   @Delete()
   @ApiAuth({ summary: 'Bulk soft-delete non-system tags' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.Tag),
-  )
+  @CheckPolicies(checkPolicy(TagPolicy, AppActions.Delete, { bodyIds: 'ids' }))
   removeMany(@Body() body: { ids: AutoIncrementID[] }) {
     return this.tagService.removeMany(body.ids || []);
   }
@@ -183,9 +172,7 @@ export class TagAdminController {
     summary: 'Link a child, related, or disambiguation tag in the DAG',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Tag),
-  )
+  @CheckPolicies(checkPolicy(TagPolicy, AppActions.Update, { param: 'id' }))
   async addRelation(
     @Param('id') id: AutoIncrementID,
     @Body() dto: AddTagRelationReqDto,
@@ -207,9 +194,7 @@ export class TagAdminController {
   @ApiParam({ name: 'id', type: 'String' })
   @ApiParam({ name: 'targetTagId', type: 'String' })
   @ApiQuery({ name: 'relationType', enum: ETagRelationType, required: false })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Tag),
-  )
+  @CheckPolicies(checkPolicy(TagPolicy, AppActions.Update, { param: 'id' }))
   async removeRelation(
     @Param('id') id: AutoIncrementID,
     @Param('targetTagId') targetTagId: AutoIncrementID,
@@ -230,9 +215,7 @@ export class TagAdminController {
   })
   @ApiParam({ name: 'id', type: 'String' })
   @ApiParam({ name: 'targetTagId', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Tag),
-  )
+  @CheckPolicies(checkPolicy(TagPolicy, AppActions.Update, { param: 'id' }))
   previewMerge(
     @Param('id') id: AutoIncrementID,
     @Param('targetTagId') targetTagId: AutoIncrementID,
@@ -246,9 +229,7 @@ export class TagAdminController {
     summary: 'Merge source tag into target canonical tag safely via BullMQ',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Tag),
-  )
+  @CheckPolicies(checkPolicy(TagPolicy, AppActions.Update, { param: 'id' }))
   mergeTag(
     @Param('id') id: AutoIncrementID,
     @Body() dto: MergeTagReqDto,
@@ -268,9 +249,7 @@ export class TagAdminController {
   })
   @ApiParam({ name: 'entityType', enum: ETaggableEntityType })
   @ApiParam({ name: 'entityId', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Tag),
-  )
+  @CheckPolicies(checkPolicy(TagPolicy, AppActions.Update))
   syncEntityTags(
     @Param('entityType', new ParseEnumPipe(ETaggableEntityType))
     entityType: ETaggableEntityType,

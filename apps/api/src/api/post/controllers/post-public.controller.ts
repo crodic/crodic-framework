@@ -1,10 +1,12 @@
-import { AllowedFilter, QueryParams } from '../../../common/query-builder';
-import { CurrentUser } from '../../../decorators/current-user.decorator';
-import { ApiAuthOptional } from '../../../decorators/http.decorators';
-import { AutoIncrementID } from '../../../common/types/common.type';
 import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
+import { AllowedFilter, QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { CurrentUser } from '../../../decorators/current-user.decorator';
+import { ApiAuthOptional } from '../../../decorators/http.decorators';
+import { SkipPolicies } from '../../../decorators/skip-policies.decorator';
+import { PoliciesGuard } from '../../../guards/policies.guard';
 import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import {
   PostCommentResDto,
@@ -15,10 +17,11 @@ import { PostService } from '../services/post.service';
 
 @ApiTags('Public Posts & Studio Feed')
 @Controller({ path: 'public/posts', version: '1' })
-@UseGuards(UserAuthGuard)
+@UseGuards(UserAuthGuard, PoliciesGuard)
 export class PostPublicController {
   constructor(private readonly postService: PostService) {}
 
+  @SkipPolicies()
   @Get()
   @ApiAuthOptional({
     type: PostSummaryResDto,
@@ -62,6 +65,7 @@ export class PostPublicController {
     return this.postService.findAll(query, currentUserId);
   }
 
+  @SkipPolicies()
   @Get(':slug')
   @ApiAuthOptional({
     type: PostDetailResDto,
@@ -97,6 +101,7 @@ export class PostPublicController {
     );
   }
 
+  @SkipPolicies()
   @Get(':id/comments')
   @ApiAuthOptional({
     type: PostCommentResDto,

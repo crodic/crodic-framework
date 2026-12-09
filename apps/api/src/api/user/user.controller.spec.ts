@@ -1,15 +1,16 @@
-import { AutoIncrementID } from '../../common/types/common.type';
-import { CaslAbilityFactory } from '../../shared/casl/ability.factory';
 import { Test, TestingModule } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { AutoIncrementID } from '../../common/types/common.type';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { CaslAbilityFactory } from '../../shared/casl/ability.factory';
 import { CreateUserReqDto } from './dto/create-user.req.dto';
 import { UserResDto } from './dto/user.res.dto';
 import { UserController } from './user.controller';
 import { UserService } from './user.service';
 
-import { ClsService } from 'nestjs-cls';
 import { Reflector } from '@nestjs/core';
+import { ClsService } from 'nestjs-cls';
 
 describe('UserController', () => {
   let controller: UserController;
@@ -36,7 +37,10 @@ describe('UserController', () => {
         Reflector,
         CaslAbilityFactory,
       ],
-    }).compile();
+    })
+      .overrideGuard(PoliciesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<UserController>(UserController);
     service = module.get<UserService>(UserService);

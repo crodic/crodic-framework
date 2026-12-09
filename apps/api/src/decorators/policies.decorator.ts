@@ -1,9 +1,12 @@
 import { SetMetadata } from '@nestjs/common';
 import { AppAbility } from '../shared/casl/ability.factory';
+import { AuthorizationContext } from '../shared/casl/authorization.type';
+import { EntityPolicyHandler } from '../shared/casl/policy-handler';
+export { checkPolicy } from '../shared/casl/policy-handler';
 
-export interface PolicyHandler {
-  (ability: AppAbility): boolean;
-}
+export type PolicyHandler =
+  | ((ability: AppAbility, context: AuthorizationContext) => boolean)
+  | EntityPolicyHandler;
 
 export const CHECK_POLICIES_KEY = 'check_policies';
 export const CHECK_ANY_POLICIES_KEY = 'check_any_policies';

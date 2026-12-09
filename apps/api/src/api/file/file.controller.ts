@@ -1,13 +1,3 @@
-import { AutoIncrementID } from '../../common/types/common.type';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth, ApiPublic } from '../../decorators/http.decorators';
-import { CheckPolicies } from '../../decorators/policies.decorator';
-import { FilesystemService } from '../../filesystem/filesystem.service';
-import { AdminAuthGuard } from '../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../guards/policies.guard';
-import { ParseUploadSessionIdPipe } from '../../pipes/upload-session-id.pipe';
-import { AppAbility } from '../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -38,9 +28,20 @@ import {
   Paginated,
   QueryParams,
 } from '../../common/query-builder';
+import { AutoIncrementID } from '../../common/types/common.type';
+import { CurrentUser } from '../../decorators/current-user.decorator';
+import { ApiAuth, ApiPublic } from '../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../decorators/policies.decorator';
+import { FilesystemService } from '../../filesystem/filesystem.service';
+import { AdminAuthGuard } from '../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { ParseUploadSessionIdPipe } from '../../pipes/upload-session-id.pipe';
+import { AppActions } from '../../utils/permissions.constant';
 import {
   FILE_UPLOAD_CHUNK_SIZE,
-  FILE_UPLOAD_MAX_SIZE,
   FILE_UPLOAD_SINGLE_MAX_SIZE,
   memoryStorageConfig,
 } from './config/file.config';
@@ -61,7 +62,9 @@ import { SortableImageListResDto } from './dto/sortable-image.dto';
 import { UpdateFileDto } from './dto/update-file.dto';
 import { UploadSingleImageDto } from './dto/upload.dto';
 import { FileChunkUploadService } from './file-chunk-upload.service';
+import { FileFolderPolicy } from './file-folder.policy';
 import { FileFolderService } from './file-folder.service';
+import { FilePolicy } from './file.policy';
 import { FileService } from './file.service';
 import { SortableImageCacheService } from './sortable-image-cache.service';
 
@@ -80,9 +83,7 @@ export class FileController {
 
   @Get('disks')
   @ApiAuth({ summary: 'Get configured storage disks' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.File),
-  )
+  @CheckPolicies(checkPolicy(FilePolicy, AppActions.Read))
   getDisks() {
     return this.storage?.getAvailableDisks() ?? [];
   }
@@ -92,9 +93,7 @@ export class FileController {
     type: FileStorageStatsResDto,
     summary: 'Get storage stats grouped by file category',
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.File),
-  )
+  @CheckPolicies(checkPolicy(FilePolicy, AppActions.Read))
   getStats(@Query('folder') folder?: string) {
     return this.fileService.getStorageStats(folder);
   }
@@ -135,36 +134,28 @@ export class FileController {
       ],
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.File),
-  )
+  @CheckPolicies(checkPolicy(FilePolicy, AppActions.Read))
   findAll(@Query() query: QueryParams): Promise<Paginated<FileResDto>> {
     return this.fileService.findAll(query);
   }
 
   @Get('folders')
   @ApiAuth({ type: FileFolderResDto, summary: 'Get file folders' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.File),
-  )
+  @CheckPolicies(checkPolicy(FileFolderPolicy, AppActions.Read))
   listFolders(): Promise<FileFolderResDto[]> {
     return this.fileFolderService.listFolders();
   }
 
   @Post('folders')
   @ApiAuth({ type: FileFolderResDto, summary: 'Create logical folder' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.File),
-  )
+  @CheckPolicies(checkPolicy(FileFolderPolicy, AppActions.Create))
   createFolder(@Body() dto: CreateFolderDto): Promise<FileFolderResDto> {
     return this.fileFolderService.createFolder(dto.folder, dto.color);
   }
 
   @Put('folders/:folder')
   @ApiAuth({ type: FileFolderResDto, summary: 'Rename folder' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.File),
-  )
+  @CheckPolicies(checkPolicy(FileFolderPolicy, AppActions.Update))
   renameFolder(
     @Param('folder') folder: string,
     @Body() dto: RenameFolderDto,
@@ -174,9 +165,7 @@ export class FileController {
 
   @Delete('folders/:folder')
   @ApiAuth({ summary: 'Delete empty logical folder' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.File),
-  )
+  @CheckPolicies(checkPolicy(FileFolderPolicy, AppActions.Delete))
   deleteFolder(
     @Param('folder') folder: string,
     @Query('deleteFiles') deleteFiles?: string,
@@ -222,9 +211,7 @@ export class FileController {
       },
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.File),
-  )
+  @CheckPolicies(checkPolicy(FilePolicy, AppActions.Create))
   async upload(
     @UploadedFile() file: Express.Multer.File,
     @Body('folder') folder?: string,
@@ -246,9 +233,7 @@ export class FileController {
 
   @Post('uploads/sessions')
   @ApiAuth({ summary: 'Create chunk upload session' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.File),
-  )
+  @CheckPolicies(checkPolicy(FilePolicy, AppActions.Create))
   createUploadSession(@Body() dto: CreateChunkUploadSessionDto) {
     return this.fileChunkUploadService.createUploadSession(dto);
   }
@@ -271,9 +256,7 @@ export class FileController {
       },
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.File),
-  )
+  @CheckPolicies(checkPolicy(FilePolicy, AppActions.Create))
   uploadChunk(
     @Param('sessionId', ParseUploadSessionIdPipe) sessionId: string,
     @UploadedFile() chunk: Express.Multer.File,
@@ -284,9 +267,7 @@ export class FileController {
 
   @Post('uploads/:sessionId/complete')
   @ApiAuth({ type: FileResDto, summary: 'Complete chunk upload' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.File),
-  )
+  @CheckPolicies(checkPolicy(FilePolicy, AppActions.Create))
   completeUpload(
     @Param('sessionId', ParseUploadSessionIdPipe) sessionId: string,
     @Body() dto?: CompleteChunkUploadSessionDto,
@@ -301,9 +282,7 @@ export class FileController {
 
   @Delete('uploads/:sessionId')
   @ApiAuth({ summary: 'Abort chunk upload' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.File),
-  )
+  @CheckPolicies(checkPolicy(FilePolicy, AppActions.Create))
   abortUpload(@Param('sessionId', ParseUploadSessionIdPipe) sessionId: string) {
     return this.fileChunkUploadService.abortUploadSession(sessionId);
   }
@@ -321,12 +300,13 @@ export class FileController {
     return this.sortableImageCacheService.findAll(ownerKey);
   }
 
+  @CheckPolicies(checkPolicy(FilePolicy, AppActions.Create))
   @Post('sortable-images/:ownerKey')
-  @ApiPublic({
+  @ApiAuth({
     type: SortableImageListResDto,
     summary: 'Save cached sortable images',
     description:
-      'Public multipart/form-data endpoint. Send items as ordered JSON and append new image files to files in the same order as new items.',
+      'Authenticated multipart/form-data endpoint. Send items as ordered JSON and append new image files to files in the same order as new items.',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -376,8 +356,11 @@ export class FileController {
 
   @Get(':publicId/temporary-url')
   @ApiAuth({ summary: 'Get temporary presigned access URL' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.File),
+  @CheckPolicies(
+    checkPolicy(FilePolicy, AppActions.Read, {
+      param: 'publicId',
+      field: 'public_id',
+    }),
   )
   getTemporaryUrl(
     @Param('publicId') publicId: string,
@@ -389,8 +372,12 @@ export class FileController {
 
   @Get(':publicId')
   @ApiAuth({ type: FileResDto, summary: 'Find file by publicId' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.File),
+  @CheckPolicies(
+    checkPolicy(FilePolicy, AppActions.Read, {
+      param: 'publicId',
+      withDeleted: true,
+      field: 'public_id',
+    }),
   )
   findOne(@Param('publicId') publicId: string): Promise<FileResDto> {
     return this.fileService.findOne(publicId);
@@ -398,8 +385,12 @@ export class FileController {
 
   @Put(':publicId')
   @ApiAuth({ type: FileResDto, summary: 'Update file metadata' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.File),
+  @CheckPolicies(
+    checkPolicy(FilePolicy, AppActions.Update, {
+      param: 'publicId',
+      withDeleted: true,
+      field: 'public_id',
+    }),
   )
   update(
     @Param('publicId') publicId: string,
@@ -414,8 +405,11 @@ export class FileController {
     summary: 'Move file to trash',
     description: 'Soft delete file by publicId',
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.File),
+  @CheckPolicies(
+    checkPolicy(FilePolicy, AppActions.Delete, {
+      param: 'publicId',
+      field: 'public_id',
+    }),
   )
   async delete(
     @Param('publicId') publicId: string,
@@ -429,8 +423,12 @@ export class FileController {
     type: FileResDto,
     summary: 'Restore file from trash',
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.File),
+  @CheckPolicies(
+    checkPolicy(FilePolicy, AppActions.Update, {
+      param: 'publicId',
+      field: 'public_id',
+      withDeleted: true,
+    }),
   )
   async restore(
     @Param('publicId') publicId: string,
@@ -444,8 +442,12 @@ export class FileController {
     summary: 'Permanently delete file',
     description: 'Permanently remove file record and physical storage',
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.File),
+  @CheckPolicies(
+    checkPolicy(FilePolicy, AppActions.Delete, {
+      param: 'publicId',
+      field: 'public_id',
+      withDeleted: true,
+    }),
   )
   async permanentDelete(@Param('publicId') publicId: string) {
     return this.fileService.permanentDelete(publicId);
@@ -455,8 +457,11 @@ export class FileController {
   @ApiAuth({
     summary: 'Bulk move files to trash',
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.File),
+  @CheckPolicies(
+    checkPolicy(FilePolicy, AppActions.Delete, {
+      bodyIds: 'public_ids',
+      field: 'public_id',
+    }),
   )
   async bulkDelete(
     @Body() dto: BulkFileActionDto,
@@ -469,8 +474,12 @@ export class FileController {
   @ApiAuth({
     summary: 'Bulk restore files from trash',
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.File),
+  @CheckPolicies(
+    checkPolicy(FilePolicy, AppActions.Update, {
+      bodyIds: 'public_ids',
+      field: 'public_id',
+      withDeleted: true,
+    }),
   )
   async bulkRestore(
     @Body() dto: BulkFileActionDto,
@@ -483,8 +492,12 @@ export class FileController {
   @ApiAuth({
     summary: 'Bulk permanently delete files',
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.File),
+  @CheckPolicies(
+    checkPolicy(FilePolicy, AppActions.Delete, {
+      bodyIds: 'public_ids',
+      field: 'public_id',
+      withDeleted: true,
+    }),
   )
   async bulkPermanentDelete(@Body() dto: BulkFileActionDto) {
     return this.fileService.bulkPermanentDelete(dto.public_ids);
@@ -520,9 +533,7 @@ export class FileController {
   })
   @UploadSingle('file')
   @ApiResponse({ status: 201, description: 'Uploaded successfully' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.File),
-  )
+  @CheckPolicies(checkPolicy(FilePolicy, AppActions.Create))
   uploadSingle(
     @UploadedFile() file: Express.Multer.File,
     @Body() body: UploadSingleImageDto,
@@ -561,9 +572,7 @@ export class FileController {
   })
   @UploadSingle('file')
   @ApiResponse({ status: 201, description: 'Uploaded successfully' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.File),
-  )
+  @CheckPolicies(checkPolicy(FilePolicy, AppActions.Create))
   uploadFile(@UploadedFile() file: Express.Multer.File) {
     return this.fileService.uploadFile(file, {
       folder: 'docs',

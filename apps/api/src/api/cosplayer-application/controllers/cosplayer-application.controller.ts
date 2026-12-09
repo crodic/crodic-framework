@@ -10,19 +10,27 @@ import { ApiTags } from '@nestjs/swagger';
 import { AutoIncrementID } from '../../../common/types/common.type';
 import { CurrentUser } from '../../../decorators/current-user.decorator';
 import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { PoliciesGuard } from '../../../guards/policies.guard';
 import { UserAuthGuard } from '../../../guards/user-auth.guard';
+import { AppActions } from '../../../utils/permissions.constant';
 import { CosplayerApplicationService } from '../cosplayer-application.service';
-import { CreateCosplayerApplicationReqDto } from '../dto/create-cosplayer-application.req.dto';
 import { CosplayerApplicationResDto } from '../dto/cosplayer-application.res.dto';
+import { CreateCosplayerApplicationReqDto } from '../dto/create-cosplayer-application.req.dto';
+import { MemberApplicationPolicy } from '../member-application.policy';
 
 @ApiTags('Cosplayer Applications (User)')
 @Controller({ path: 'cosplayer-applications', version: '1' })
-@UseGuards(UserAuthGuard)
+@UseGuards(UserAuthGuard, PoliciesGuard)
 export class CosplayerApplicationController {
   constructor(
     private readonly applicationService: CosplayerApplicationService,
   ) {}
 
+  @CheckPolicies(checkPolicy(MemberApplicationPolicy, AppActions.Create))
   @Post()
   @ApiAuth({
     type: CosplayerApplicationResDto,
@@ -36,6 +44,7 @@ export class CosplayerApplicationController {
     return this.applicationService.submit(userId, dto);
   }
 
+  @CheckPolicies(checkPolicy(MemberApplicationPolicy, AppActions.Read))
   @Get('me')
   @ApiAuth({
     type: CosplayerApplicationResDto,

@@ -1,10 +1,3 @@
-import { AutoIncrementID } from '../../common/types/common.type';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { CheckPolicies } from '../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../guards/policies.guard';
-import { AppAbility } from '../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -22,10 +15,21 @@ import {
   Paginated,
   QueryParams,
 } from '../../common/query-builder';
-import { CreateAdminRoleReqDto } from './dto/create-admin-role.req.dto';
-import { AdminRoleResDto } from './dto/admin-role.res.dto';
-import { UpdateAdminRoleReqDto } from './dto/update-admin-role.req.dto';
+import { AutoIncrementID } from '../../common/types/common.type';
+import { ApiAuth } from '../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { AppActions } from '../../utils/permissions.constant';
+import { AdminUserPolicy } from '../admin-user/admin-user.policy';
+import { AdminRolePolicy } from './admin-role.policy';
 import { AdminRoleService } from './admin-role.service';
+import { AdminRoleResDto } from './dto/admin-role.res.dto';
+import { CreateAdminRoleReqDto } from './dto/create-admin-role.req.dto';
+import { UpdateAdminRoleReqDto } from './dto/update-admin-role.req.dto';
 
 @ApiTags('Admin Roles')
 @Controller({ path: ['admin/roles', 'roles'], version: '1' })
@@ -47,18 +51,14 @@ export class AdminRoleController {
       filters: ['name', 'search', AllowedFilter.partial('name')],
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Role),
-  )
+  @CheckPolicies(checkPolicy(AdminRolePolicy, AppActions.Read))
   findAll(@Query() query: QueryParams): Promise<Paginated<AdminRoleResDto>> {
     return this.roleService.findAll(query);
   }
 
   @Post()
   @ApiAuth()
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.Role),
-  )
+  @CheckPolicies(checkPolicy(AdminRolePolicy, AppActions.Create))
   async create(
     @Body() reqDto: CreateAdminRoleReqDto,
   ): Promise<AdminRoleResDto> {
@@ -71,8 +71,8 @@ export class AdminRoleController {
     summary: 'List all admin roles',
   })
   @CheckPolicies(
-    (ability: AppAbility) => ability.can(AppActions.Read, AppSubjects.Role),
-    (ability: AppAbility) => ability.can(AppActions.Read, AppSubjects.Admin),
+    checkPolicy(AdminRolePolicy, AppActions.Read),
+    checkPolicy(AdminUserPolicy, AppActions.Read),
   )
   roleFormOptions(): Promise<AdminRoleResDto[]> {
     return this.roleService.formOptions();
@@ -81,9 +81,7 @@ export class AdminRoleController {
   @Get(':id')
   @ApiAuth({ type: AdminRoleResDto, summary: 'Find admin role by id' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Role),
-  )
+  @CheckPolicies(checkPolicy(AdminRolePolicy, AppActions.Read, { param: 'id' }))
   findOne(@Param('id') id: AutoIncrementID): Promise<AdminRoleResDto> {
     return this.roleService.findOne(id);
   }
@@ -91,8 +89,8 @@ export class AdminRoleController {
   @Put(':id')
   @ApiAuth({ type: AdminRoleResDto, summary: 'Update admin role' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Role),
+  @CheckPolicies(
+    checkPolicy(AdminRolePolicy, AppActions.Update, { param: 'id' }),
   )
   update(
     @Param('id') id: AutoIncrementID,
@@ -106,8 +104,8 @@ export class AdminRoleController {
     summary: 'Delete admin role',
     errorResponses: [400, 401, 403, 404, 500],
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.Role),
+  @CheckPolicies(
+    checkPolicy(AdminRolePolicy, AppActions.Delete, { param: 'id' }),
   )
   @ApiParam({ name: 'id', type: 'String' })
   remove(@Param('id') id: AutoIncrementID): Promise<void> {

@@ -1,11 +1,3 @@
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { AutoIncrementID } from '../../common/types/common.type';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { CheckPolicies } from '../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../guards/policies.guard';
-import { AppAbility } from '../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -24,6 +16,17 @@ import {
   Paginated,
   QueryParams,
 } from '../../common/query-builder';
+import { AutoIncrementID } from '../../common/types/common.type';
+import { CurrentUser } from '../../decorators/current-user.decorator';
+import { ApiAuth } from '../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { AppActions } from '../../utils/permissions.constant';
+import { AdminUserPolicy } from './admin-user.policy';
 import { AdminUserService } from './admin-user.service';
 import { AdminUserResDto } from './dto/admin-user.res.dto';
 import { CreateAdminUserReqDto } from './dto/create-admin-user.req.dto';
@@ -57,9 +60,7 @@ export class AdminUserController {
       ],
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Admin),
-  )
+  @CheckPolicies(checkPolicy(AdminUserPolicy, AppActions.Read))
   findAll(@Query() query: QueryParams): Promise<Paginated<AdminUserResDto>> {
     return this.adminUserService.findAllUser(query);
   }
@@ -72,9 +73,7 @@ export class AdminUserController {
     summary: 'Create user',
     statusCode: HttpStatus.CREATED,
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.Admin),
-  )
+  @CheckPolicies(checkPolicy(AdminUserPolicy, AppActions.Create))
   async createUser(
     @Body() createAdminUserDto: CreateAdminUserReqDto,
   ): Promise<AdminUserResDto> {
@@ -86,8 +85,11 @@ export class AdminUserController {
   @Get(':id')
   @ApiAuth({ type: AdminUserResDto, summary: 'Find user by id' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Admin),
+  @CheckPolicies(
+    checkPolicy(AdminUserPolicy, AppActions.Read, {
+      param: 'id',
+      withDeleted: true,
+    }),
   )
   async findUser(@Param('id') id: AutoIncrementID): Promise<AdminUserResDto> {
     return await this.adminUserService.findOne(id);
@@ -98,8 +100,8 @@ export class AdminUserController {
   @Put(':id')
   @ApiAuth({ type: AdminUserResDto, summary: 'Update user' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Admin),
+  @CheckPolicies(
+    checkPolicy(AdminUserPolicy, AppActions.Update, { param: 'id' }),
   )
   updateUser(
     @Param('id') id: AutoIncrementID,
@@ -116,8 +118,8 @@ export class AdminUserController {
     statusCode: HttpStatus.OK,
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Admin),
+  @CheckPolicies(
+    checkPolicy(AdminUserPolicy, AppActions.Update, { param: 'id' }),
   )
   async resendVerification(
     @Param('id') id: AutoIncrementID,
@@ -133,8 +135,11 @@ export class AdminUserController {
     errorResponses: [400, 401, 403, 404, 500],
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.Admin),
+  @CheckPolicies(
+    checkPolicy(AdminUserPolicy, AppActions.Delete, {
+      param: 'id',
+      withDeleted: true,
+    }),
   )
   hardRemoveUser(
     @Param('id') id: AutoIncrementID,
@@ -149,8 +154,8 @@ export class AdminUserController {
     errorResponses: [400, 401, 403, 404, 500],
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.Admin),
+  @CheckPolicies(
+    checkPolicy(AdminUserPolicy, AppActions.Delete, { param: 'id' }),
   )
   removeUser(@Param('id') id: AutoIncrementID) {
     return this.adminUserService.remove(id);
@@ -166,8 +171,11 @@ export class AdminUserController {
     errorResponses: [400, 401, 403, 404, 409, 500],
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Admin),
+  @CheckPolicies(
+    checkPolicy(AdminUserPolicy, AppActions.Update, {
+      param: 'id',
+      withDeleted: true,
+    }),
   )
   restoreUser(@Param('id') id: AutoIncrementID): Promise<AdminUserResDto> {
     return this.adminUserService.restore(id);

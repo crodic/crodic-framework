@@ -1,8 +1,3 @@
-import { QueryParams } from '../../../common/query-builder';
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { CurrentUser } from '../../../decorators/current-user.decorator';
-import { ApiAuth } from '../../../decorators/http.decorators';
-import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import {
   Controller,
   Get,
@@ -13,19 +8,32 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
+import { QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { CurrentUser } from '../../../decorators/current-user.decorator';
+import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { UserAuthGuard } from '../../../guards/user-auth.guard';
+import { AppActions } from '../../../utils/permissions.constant';
 import {
   FollowStatusResDto,
   FollowToggleResDto,
   FollowUserResDto,
 } from '../dto/social-res.dto';
 import { SocialService } from '../services/social.service';
+import { SocialPolicy } from '../social.policy';
 
 @ApiTags('User Social Follow & Graph')
 @Controller({ path: 'social', version: '1' })
-@UseGuards(UserAuthGuard)
+@UseGuards(UserAuthGuard, PoliciesGuard)
 export class SocialUserController {
   constructor(private readonly socialService: SocialService) {}
 
+  @CheckPolicies(checkPolicy(SocialPolicy, AppActions.Create))
   @Post('follow/:targetUserId')
   @ApiAuth({
     type: FollowToggleResDto,
@@ -40,6 +48,7 @@ export class SocialUserController {
     return this.socialService.toggleFollow(followerId, targetUserId);
   }
 
+  @CheckPolicies(checkPolicy(SocialPolicy, AppActions.Read))
   @Get('following/:targetUserId/check')
   @ApiAuth({
     type: FollowStatusResDto,
@@ -57,6 +66,7 @@ export class SocialUserController {
     return { isFollowing };
   }
 
+  @CheckPolicies(checkPolicy(SocialPolicy, AppActions.Read))
   @Get('users/:userId/followers')
   @ApiAuth({
     type: FollowUserResDto,
@@ -75,6 +85,7 @@ export class SocialUserController {
     return this.socialService.getFollowers(userId, query);
   }
 
+  @CheckPolicies(checkPolicy(SocialPolicy, AppActions.Read))
   @Get('users/:userId/following')
   @ApiAuth({
     type: FollowUserResDto,
