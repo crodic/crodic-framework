@@ -1,8 +1,3 @@
-import { AllowedFilter, QueryParams } from '../../../common/query-builder';
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { CurrentUser } from '../../../decorators/current-user.decorator';
-import { ApiAuth } from '../../../decorators/http.decorators';
-import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import {
   Body,
   Controller,
@@ -15,6 +10,18 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
+import { AllowedFilter, QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { CurrentUser } from '../../../decorators/current-user.decorator';
+import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { UserAuthGuard } from '../../../guards/user-auth.guard';
+import { AppActions } from '../../../utils/permissions.constant';
+import { CollectionPolicy } from '../collection.policy';
 import {
   AddCollectionItemReqDto,
   CreateCollectionReqDto,
@@ -27,10 +34,11 @@ import { CollectionService } from '../services/collection.service';
 
 @ApiTags('User Collections & Bookmarks')
 @Controller({ path: 'collections', version: '1' })
-@UseGuards(UserAuthGuard)
+@UseGuards(UserAuthGuard, PoliciesGuard)
 export class CollectionUserController {
   constructor(private readonly collectionService: CollectionService) {}
 
+  @CheckPolicies(checkPolicy(CollectionPolicy, AppActions.Read))
   @Get()
   @ApiAuth({
     type: CollectionResDto,
@@ -49,6 +57,7 @@ export class CollectionUserController {
     return this.collectionService.getMyCollections(userId, query);
   }
 
+  @CheckPolicies(checkPolicy(CollectionPolicy, AppActions.Create))
   @Post()
   @ApiAuth({
     type: CollectionResDto,
@@ -62,6 +71,7 @@ export class CollectionUserController {
     return this.collectionService.createCollection(userId, dto);
   }
 
+  @CheckPolicies(checkPolicy(CollectionPolicy, AppActions.Read))
   @Get(':id')
   @ApiAuth({
     type: CollectionResDto,
@@ -75,6 +85,9 @@ export class CollectionUserController {
     return this.collectionService.getCollectionDetail(userId, idOrSlug);
   }
 
+  @CheckPolicies(
+    checkPolicy(CollectionPolicy, AppActions.Delete, { param: 'id' }),
+  )
   @Delete(':id')
   @ApiAuth({
     summary: 'Delete a collection',
@@ -88,6 +101,9 @@ export class CollectionUserController {
     await this.collectionService.deleteCollection(userId, collectionId);
   }
 
+  @CheckPolicies(
+    checkPolicy(CollectionPolicy, AppActions.Read, { param: 'id' }),
+  )
   @Get(':id/items')
   @ApiAuth({
     type: CollectionItemResDto,
@@ -100,12 +116,16 @@ export class CollectionUserController {
   })
   @ApiParam({ name: 'id', type: String })
   getItems(
+    @CurrentUser('id') userId: AutoIncrementID,
     @Param('id') collectionId: AutoIncrementID,
     @Query() query: QueryParams,
   ) {
-    return this.collectionService.getItems(collectionId, query);
+    return this.collectionService.getItems(collectionId, query, userId);
   }
 
+  @CheckPolicies(
+    checkPolicy(CollectionPolicy, AppActions.Update, { param: 'id' }),
+  )
   @Post(':id/items')
   @ApiAuth({
     type: CollectionItemResDto,
@@ -121,6 +141,9 @@ export class CollectionUserController {
     return this.collectionService.addItem(userId, collectionId, dto);
   }
 
+  @CheckPolicies(
+    checkPolicy(CollectionPolicy, AppActions.Update, { param: 'id' }),
+  )
   @Delete(':id/items/:itemId')
   @ApiAuth({
     summary: 'Remove an item from a collection',

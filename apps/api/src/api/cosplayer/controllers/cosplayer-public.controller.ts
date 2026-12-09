@@ -1,16 +1,18 @@
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
   AllowedFilter,
   AllowedSort,
   QueryParams,
 } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { CurrentUser } from '../../../decorators/current-user.decorator';
 import {
   ApiAuthOptional,
   ApiPublic,
 } from '../../../decorators/http.decorators';
-import { CurrentUser } from '../../../decorators/current-user.decorator';
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
-import { ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { SkipPolicies } from '../../../decorators/skip-policies.decorator';
+import { PoliciesGuard } from '../../../guards/policies.guard';
 import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import {
   CosplayerCharacterResDto,
@@ -21,7 +23,7 @@ import { CosplayerService } from '../services/cosplayer.service';
 
 @ApiTags('Public Cosplayers')
 @Controller({ path: 'public/cosplayers', version: '1' })
-@UseGuards(UserAuthGuard)
+@UseGuards(UserAuthGuard, PoliciesGuard)
 export class CosplayerPublicController {
   constructor(private readonly cosplayerService: CosplayerService) {}
 
@@ -55,6 +57,7 @@ export class CosplayerPublicController {
     return this.cosplayerService.findAll(query);
   }
 
+  @SkipPolicies()
   @Get('suggested')
   @ApiAuthOptional({
     type: CosplayerSummaryResDto,

@@ -1,5 +1,3 @@
-import { AdminUserEntity } from '../api/admin-user/entities/admin-user.entity';
-import { IS_AUTH_OPTIONAL, IS_PUBLIC } from '../common/constants/app.constant';
 import {
   ExecutionContext,
   Injectable,
@@ -8,6 +6,8 @@ import {
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import { ClsService } from 'nestjs-cls';
+import { AdminUserEntity } from '../api/admin-user/entities/admin-user.entity';
+import { IS_AUTH_OPTIONAL, IS_PUBLIC } from '../common/constants/app.constant';
 
 @Injectable()
 export class AdminAuthGuard extends AuthGuard('admin-jwt') {
@@ -64,6 +64,7 @@ export class AdminAuthGuard extends AuthGuard('admin-jwt') {
 
     const request = context.switchToHttp().getRequest();
     request.user = user;
+    request.authorizationActor = { type: 'admin', user };
 
     this.cls.set('user', user);
     this.cls.set('userType', AdminUserEntity.name);

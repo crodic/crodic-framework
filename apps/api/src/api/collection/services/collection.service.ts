@@ -1,12 +1,4 @@
 import {
-  AllowedFilter,
-  QueryBuilder,
-  QueryParams,
-} from '../../../common/query-builder';
-import { Paginated } from '../../../common/dto/offset-pagination/paginated.dto';
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { slugifyAscii } from '../../../common/utils/slug.util';
-import {
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -14,8 +6,20 @@ import {
 } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, IsNull, Repository } from 'typeorm';
+import { Paginated } from '../../../common/dto/offset-pagination/paginated.dto';
+import {
+  AllowedFilter,
+  QueryBuilder,
+  QueryParams,
+} from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { slugifyAscii } from '../../../common/utils/slug.util';
+import { EPostStatus } from '../../post/constants/post.constant';
+import { PostMediaEntity } from '../../post/entities/post-media.entity';
 import { PostEntity } from '../../post/entities/post.entity';
+import { PostPolicy } from '../../post/post.policy';
 import { UserEntity } from '../../user/entities/user.entity';
+import { CollectionPolicy } from '../collection.policy';
 import {
   AddCollectionItemReqDto,
   CreateCollectionReqDto,
@@ -73,7 +77,14 @@ export class CollectionService {
         )
         .where('item.collectionId IN (:...colIds)', { colIds })
         .andWhere('post.coverImageUrl IS NOT NULL')
-        .andWhere("post.coverImageUrl <> ''");
+        .andWhere("post.coverImageUrl <> ''")
+        .andWhere(
+          '(post.authorId = :viewerId OR (post.isPublic = true AND post.status = :published))',
+          {
+            viewerId: userId,
+            published: EPostStatus.PUBLISHED,
+          },
+        );
 
       const previews = await this.itemRepo
         .createQueryBuilder()
@@ -160,9 +171,7 @@ export class CollectionService {
       throw new NotFoundException(`Collection "${slugOrId}" not found`);
     }
 
-    if (!col.isPublic && String(col.userId) !== String(userId)) {
-      throw new ForbiddenException('This collection is private');
-    }
+    CollectionPolicy.assertReadable(col, userId);
 
     const previewItems = await this.itemRepo.find({
       where: { collectionId: col.id },
@@ -171,6 +180,7 @@ export class CollectionService {
       take: 4,
     });
     const previewThumbnails = previewItems
+      .filter((item) => item.post && PostPolicy.canRead(item.post, userId))
       .map((item) => item.post?.coverImageUrl)
       .filter((url): url is string => Boolean(url));
 
@@ -238,6 +248,17 @@ export class CollectionService {
     const post = await this.postRepo.findOne({ where: { id: dto.postId } });
     if (!post) {
       throw new NotFoundException(`Post #${dto.postId} not found`);
+    }
+
+    PostPolicy.assertReadable(post, userId);
+    if (dto.postMediaId) {
+      const media = await this.dataSource
+        .getRepository(PostMediaEntity)
+        .findOneBy({
+          id: dto.postMediaId,
+          postId: dto.postId,
+        });
+      if (!media) throw new NotFoundException('Post media not found');
     }
 
     return await this.dataSource.transaction(async (em) => {
@@ -309,12 +330,29 @@ export class CollectionService {
   async getItems(
     collectionId: AutoIncrementID,
     query: QueryParams,
+    userId: AutoIncrementID,
   ): Promise<Paginated<CollectionItemResDto>> {
+    const collection = await this.collectionRepo.findOneBy({
+      id: collectionId,
+    });
+    CollectionPolicy.assertReadable(collection, userId);
+
     const baseQb = this.itemRepo
       .createQueryBuilder('item')
       .leftJoinAndSelect('item.post', 'post')
-      .leftJoinAndSelect('item.postMedia', 'postMedia')
-      .where('item.collectionId = :collectionId', { collectionId });
+      .leftJoinAndSelect(
+        'item.postMedia',
+        'postMedia',
+        'postMedia.postId = post.id',
+      )
+      .where('item.collectionId = :collectionId', { collectionId })
+      .andWhere(
+        '(post.authorId = :viewerId OR (post.isPublic = true AND post.status = :published))',
+        {
+          viewerId: userId,
+          published: EPostStatus.PUBLISHED,
+        },
+      );
 
     const paginated = await QueryBuilder.for(baseQb, query)
       .allowedSorts(['createdAt', 'sortOrder'])

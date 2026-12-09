@@ -1,11 +1,3 @@
-import { AutoIncrementID } from '../../common/types/common.type';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { CheckPolicies } from '../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../guards/policies.guard';
-import { AppAbility } from '../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../utils/permissions.constant';
 import {
   Controller,
   Get,
@@ -22,9 +14,20 @@ import {
   Paginated,
   QueryParams,
 } from '../../common/query-builder';
+import { AutoIncrementID } from '../../common/types/common.type';
+import { CurrentUser } from '../../decorators/current-user.decorator';
+import { ApiAuth } from '../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { AppActions } from '../../utils/permissions.constant';
+import { CronJobPolicy } from './cron-job.policy';
 import { CronJobService } from './cron-job.service';
-import { CronJobResDto } from './dto/cron-job.res.dto';
 import { CronJobLogResDto } from './dto/cron-job-log.res.dto';
+import { CronJobResDto } from './dto/cron-job.res.dto';
 import { TriggerCronJobResDto } from './dto/trigger-cron-job.res.dto';
 import { ECronJobTriggerType } from './entities/cron-job-log.entity';
 
@@ -40,9 +43,7 @@ export class CronJobController {
     statusCode: 200,
     summary: 'Get all registered scheduled cron jobs with latest status',
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.CronJob),
-  )
+  @CheckPolicies(checkPolicy(CronJobPolicy, AppActions.Read))
   async getRegisteredJobs(): Promise<CronJobResDto[]> {
     return this.cronJobService.getRegisteredJobs();
   }
@@ -75,9 +76,7 @@ export class CronJobController {
       ],
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.CronJob),
-  )
+  @CheckPolicies(checkPolicy(CronJobPolicy, AppActions.Read))
   async getLogs(
     @Query() query: QueryParams,
   ): Promise<Paginated<CronJobLogResDto>> {
@@ -91,9 +90,7 @@ export class CronJobController {
     summary: 'Get single cron job execution log by ID',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.CronJob),
-  )
+  @CheckPolicies(checkPolicy(CronJobPolicy, AppActions.Read, { param: 'id' }))
   async getLogDetail(
     @Param('id') id: AutoIncrementID,
   ): Promise<CronJobLogResDto> {
@@ -108,9 +105,7 @@ export class CronJobController {
     summary: 'Manually trigger a cron job execution immediately',
   })
   @ApiParam({ name: 'jobKey', type: 'String', example: 'purge-expired-users' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Manage, AppSubjects.CronJob),
-  )
+  @CheckPolicies(checkPolicy(CronJobPolicy, AppActions.Manage))
   async triggerJob(
     @Param('jobKey') jobKey: string,
     @CurrentUser('id') adminId: AutoIncrementID,

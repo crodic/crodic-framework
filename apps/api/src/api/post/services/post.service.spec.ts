@@ -1,9 +1,18 @@
-import { AutoIncrementID } from '../../../common/types/common.type';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import {
+  COSPLAYER_EXP_ACTION,
+  COSPLAYER_EXP_DAILY_CAPS,
+  COSPLAYER_EXP_POINTS,
+} from '../../cosplayer/constants/cosplayer-level.constant';
 import { CosplayerProfileEntity } from '../../cosplayer/entities/cosplayer-profile.entity';
+import { CosplayerLevelService } from '../../cosplayer/services/cosplayer-level.service';
+import { ETaggableEntityType } from '../../tag/constants/tag.constant';
+import { EntityTagEntity } from '../../tag/entities/entity-tag.entity';
+import { EntityTaggingService } from '../../tag/services/entity-tagging.service';
 import { UserEntity } from '../../user/entities/user.entity';
 import {
   EAlbumCategory,
@@ -16,15 +25,6 @@ import { PostCommentEntity } from '../entities/post-comment.entity';
 import { PostLikeEntity } from '../entities/post-like.entity';
 import { PostMediaEntity } from '../entities/post-media.entity';
 import { PostEntity } from '../entities/post.entity';
-import { EntityTagEntity } from '../../tag/entities/entity-tag.entity';
-import { ETaggableEntityType } from '../../tag/constants/tag.constant';
-import { EntityTaggingService } from '../../tag/services/entity-tagging.service';
-import { CosplayerLevelService } from '../../cosplayer/services/cosplayer-level.service';
-import {
-  COSPLAYER_EXP_ACTION,
-  COSPLAYER_EXP_DAILY_CAPS,
-  COSPLAYER_EXP_POINTS,
-} from '../../cosplayer/constants/cosplayer-level.constant';
 import { PostService } from './post.service';
 
 const id = (val: string) => val as unknown as AutoIncrementID;
@@ -194,6 +194,8 @@ describe('PostService', () => {
   describe('findBySlug', () => {
     it('returns post detail with media', async () => {
       postRepo.findOne.mockResolvedValue({
+        isPublic: true,
+        status: EPostStatus.PUBLISHED,
         id: id('1'),
         slug: 'acheron',
         authorId: id('100'),
@@ -233,6 +235,8 @@ describe('PostService', () => {
 
     it('falls back to numeric id when slug lookup returns null', async () => {
       postRepo.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce({
+        isPublic: true,
+        status: EPostStatus.PUBLISHED,
         id: id('42'),
         slug: 'bronya-a1b2c3',
         authorId: id('100'),
@@ -327,7 +331,12 @@ describe('PostService', () => {
 
   describe('delete', () => {
     it('throws ForbiddenException if not post author', async () => {
-      postRepo.findOne.mockResolvedValue({ id: id('1'), authorId: id('999') });
+      postRepo.findOne.mockResolvedValue({
+        isPublic: true,
+        status: EPostStatus.PUBLISHED,
+        id: id('1'),
+        authorId: id('999'),
+      });
 
       await expect(service.delete(id('100'), id('1'))).rejects.toThrow(
         ForbiddenException,
@@ -335,7 +344,12 @@ describe('PostService', () => {
     });
 
     it('soft deletes post and decrements albumsCount in transaction', async () => {
-      postRepo.findOne.mockResolvedValue({ id: id('1'), authorId: id('100') });
+      postRepo.findOne.mockResolvedValue({
+        isPublic: true,
+        status: EPostStatus.PUBLISHED,
+        id: id('1'),
+        authorId: id('100'),
+      });
 
       await service.delete(id('100'), id('1'));
 
@@ -345,7 +359,12 @@ describe('PostService', () => {
 
   describe('toggleLike', () => {
     it('delegates to transaction and returns like state', async () => {
-      postRepo.findOne.mockResolvedValue({ id: id('1'), authorId: id('100') });
+      postRepo.findOne.mockResolvedValue({
+        isPublic: true,
+        status: EPostStatus.PUBLISHED,
+        id: id('1'),
+        authorId: id('100'),
+      });
 
       const res = await service.toggleLike(id('100'), id('1'));
 
@@ -355,6 +374,8 @@ describe('PostService', () => {
 
     it('awards EXP with typed constants when a verified user likes another user post', async () => {
       postRepo.findOne.mockResolvedValue({
+        isPublic: true,
+        status: EPostStatus.PUBLISHED,
         id: id('1'),
         authorId: id('100'),
         title: 'My Durin Cosplay',
@@ -388,7 +409,11 @@ describe('PostService', () => {
 
   describe('comments', () => {
     it('adds a comment and increments post commentsCount', async () => {
-      postRepo.findOne.mockResolvedValue({ id: id('1') });
+      postRepo.findOne.mockResolvedValue({
+        isPublic: true,
+        status: EPostStatus.PUBLISHED,
+        id: id('1'),
+      });
 
       const res = await service.addComment(id('100'), id('1'), {
         content: 'Tuyệt vời!',
@@ -407,6 +432,8 @@ describe('PostService', () => {
 
     it('resolves slug to numeric postId in findComments before querying comments', async () => {
       postRepo.findOne.mockResolvedValue({
+        isPublic: true,
+        status: EPostStatus.PUBLISHED,
         id: id('77'),
         slug: 'bronya-x9y8z7',
       });
@@ -445,7 +472,11 @@ describe('PostService', () => {
         status: EPostStatus.HIDDEN,
         slug: 'raiden-shogun',
       };
-      postRepo.findOne.mockResolvedValue({ ...mockPost });
+      postRepo.findOne.mockResolvedValue({
+        isPublic: true,
+        status: EPostStatus.PUBLISHED,
+        ...mockPost,
+      });
 
       const notifRepoMock = {
         create: jest.fn().mockImplementation((d) => d),
@@ -476,7 +507,11 @@ describe('PostService', () => {
         title: 'Casual Outfit',
         status: EPostStatus.HIDDEN,
       };
-      postRepo.findOne.mockResolvedValue({ ...mockPost });
+      postRepo.findOne.mockResolvedValue({
+        isPublic: true,
+        status: EPostStatus.PUBLISHED,
+        ...mockPost,
+      });
 
       const notifRepoMock = {
         create: jest.fn().mockImplementation((d) => d),

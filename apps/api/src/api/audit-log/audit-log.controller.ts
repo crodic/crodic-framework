@@ -1,10 +1,3 @@
-import { AutoIncrementID } from '../../common/types/common.type';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { CheckPolicies } from '../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../guards/policies.guard';
-import { AppAbility } from '../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../utils/permissions.constant';
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
 import {
@@ -12,6 +5,16 @@ import {
   Paginated,
   QueryParams,
 } from '../../common/query-builder';
+import { AutoIncrementID } from '../../common/types/common.type';
+import { ApiAuth } from '../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { AppActions } from '../../utils/permissions.constant';
+import { ActivityLogPolicy } from './activity-log.policy';
 import { AuditLogService } from './audit-log.service';
 import { AuditLogResDto } from './dto/audit-log.res.dto';
 
@@ -58,9 +61,7 @@ export class AuditLogController {
       ],
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Log),
-  )
+  @CheckPolicies(checkPolicy(ActivityLogPolicy, AppActions.Read))
   findAll(@Query() query: QueryParams): Promise<Paginated<AuditLogResDto>> {
     return this.auditLogService.findAll(query);
   }
@@ -68,8 +69,8 @@ export class AuditLogController {
   @Get(':id')
   @ApiAuth({ type: AuditLogResDto, summary: 'Find audit log by id' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Log),
+  @CheckPolicies(
+    checkPolicy(ActivityLogPolicy, AppActions.Read, { param: 'id' }),
   )
   async findOne(@Param('id') id: AutoIncrementID): Promise<AuditLogResDto> {
     return await this.auditLogService.findOne(id);

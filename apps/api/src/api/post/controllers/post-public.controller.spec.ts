@@ -1,8 +1,9 @@
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import { Test, TestingModule } from '@nestjs/testing';
-import { PostPublicController } from './post-public.controller';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import { PostService } from '../services/post.service';
+import { PostPublicController } from './post-public.controller';
 
 const id = (val: string) => val as unknown as AutoIncrementID;
 
@@ -24,6 +25,8 @@ describe('PostPublicController', () => {
       providers: [{ provide: PostService, useValue: service }],
     })
       .overrideGuard(UserAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(PoliciesGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

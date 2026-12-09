@@ -1,8 +1,9 @@
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import { Test, TestingModule } from '@nestjs/testing';
-import { EventPublicController } from './event-public.controller';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import { EventService } from '../services/event.service';
+import { EventPublicController } from './event-public.controller';
 
 const id = (val: string) => val as unknown as AutoIncrementID;
 
@@ -25,6 +26,8 @@ describe('EventPublicController', () => {
       providers: [{ provide: EventService, useValue: service }],
     })
       .overrideGuard(UserAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(PoliciesGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

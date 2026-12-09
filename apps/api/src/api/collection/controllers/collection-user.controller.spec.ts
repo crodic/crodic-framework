@@ -1,8 +1,9 @@
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import { Test, TestingModule } from '@nestjs/testing';
-import { CollectionUserController } from './collection-user.controller';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import { CollectionService } from '../services/collection.service';
+import { CollectionUserController } from './collection-user.controller';
 
 const id = (val: string) => val as unknown as AutoIncrementID;
 
@@ -30,6 +31,8 @@ describe('CollectionUserController', () => {
       providers: [{ provide: CollectionService, useValue: service }],
     })
       .overrideGuard(UserAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(PoliciesGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -62,8 +65,8 @@ describe('CollectionUserController', () => {
 
   it('getItems delegates to service', async () => {
     const query: any = {};
-    await controller.getItems(id('1'), query);
-    expect(service.getItems).toHaveBeenCalledWith(id('1'), query);
+    await controller.getItems(id('100'), id('1'), query);
+    expect(service.getItems).toHaveBeenCalledWith(id('1'), query, id('100'));
   });
 
   it('addItem delegates to service', async () => {

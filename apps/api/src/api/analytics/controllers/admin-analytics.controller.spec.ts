@@ -1,7 +1,8 @@
-import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
 import { Test, TestingModule } from '@nestjs/testing';
-import { AdminAnalyticsController } from './admin-analytics.controller';
+import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../../guards/policies.guard';
 import { AdminAnalyticsService } from '../services/admin-analytics.service';
+import { AdminAnalyticsController } from './admin-analytics.controller';
 
 describe('AdminAnalyticsController', () => {
   let controller: AdminAnalyticsController;
@@ -31,6 +32,8 @@ describe('AdminAnalyticsController', () => {
       providers: [{ provide: AdminAnalyticsService, useValue: service }],
     })
       .overrideGuard(AdminAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(PoliciesGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

@@ -1,9 +1,11 @@
 import {
   BadRequestException,
   ForbiddenException,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { createHmac } from 'node:crypto';
+import { FileEntity } from '../entities/file.entity';
 import { FileStorageAccessGuard } from './file-storage-access.guard';
 
 describe('FileStorageAccessGuard', () => {
@@ -67,6 +69,42 @@ describe('FileStorageAccessGuard', () => {
     expect(request.headers.authorization).toBe('Bearer existing-token');
   });
 
+  describe('private file authorization', () => {
+    const file = { id: '5', createdByAdminId: '10' } as FileEntity;
+    const context = {
+      switchToHttp: () => ({ getRequest: () => ({ mediaFile: file }) }),
+    } as any;
+    const guard = new FileStorageAccessGuard(
+      {} as any,
+      { isActive: () => false } as any,
+    );
+
+    it('rejects a member even when its ID matches the admin file owner', () => {
+      expect(() =>
+        guard.handleRequest(null, { id: '10' }, null, context),
+      ).toThrow(NotFoundException);
+    });
+
+    it('allows the actual admin owner and admins with read:FILE', () => {
+      expect(() =>
+        guard.handleRequest(null, { id: '10', roles: [] }, null, context),
+      ).not.toThrow();
+      const admin = {
+        id: '20',
+        roles: [{ permissionEntities: [{ key: 'read:FILE' }] }],
+      };
+      expect(() =>
+        guard.handleRequest(null, admin, null, context),
+      ).not.toThrow();
+    });
+
+    it('rejects unrelated admins without file permission', () => {
+      expect(() =>
+        guard.handleRequest(null, { id: '20', roles: [] }, null, context),
+      ).toThrow(NotFoundException);
+    });
+  });
+
   describe('temporary signed URLs', () => {
     const publicId = 'test_pub_123';
     const secret = 'test-secret-key-32';
@@ -119,6 +157,7 @@ describe('FileStorageAccessGuard', () => {
 
       await expect(guard.canActivate(context)).rejects.toThrow(
         ForbiddenException,
+        NotFoundException,
       );
     });
 

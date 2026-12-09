@@ -1,12 +1,3 @@
-import { AutoIncrementID } from '../../common/types/common.type';
-import { EWhiteLabelTarget } from '../../common/constants/entity.enum';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth, ApiPublic } from '../../decorators/http.decorators';
-import { CheckPolicies } from '../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../guards/policies.guard';
-import { AppAbility } from '../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../utils/permissions.constant';
 import {
   BadRequestException,
   Body,
@@ -24,11 +15,22 @@ import {
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { EWhiteLabelTarget } from '../../common/constants/entity.enum';
 import {
   AllowedFilter,
   Paginated,
   QueryParams,
 } from '../../common/query-builder';
+import { AutoIncrementID } from '../../common/types/common.type';
+import { CurrentUser } from '../../decorators/current-user.decorator';
+import { ApiAuth, ApiPublic } from '../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { AppActions } from '../../utils/permissions.constant';
 import {
   WHITE_LABEL_MAX_FILE_SIZE,
   whiteLabelUploadOptions,
@@ -37,6 +39,7 @@ import { ActiveWhiteLabelResDto } from './dto/active-white-label.res.dto';
 import { CreateWhiteLabelReqDto } from './dto/create-white-label.req.dto';
 import { UpdateWhiteLabelReqDto } from './dto/update-white-label.req.dto';
 import { WhiteLabelResDto } from './dto/white-label.res.dto';
+import { WhiteLabelPolicy } from './white-label.policy';
 import {
   WhiteLabelService,
   WhiteLabelUploadFiles,
@@ -128,9 +131,7 @@ export class WhiteLabelController {
       ],
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.WhiteLabel),
-  )
+  @CheckPolicies(checkPolicy(WhiteLabelPolicy, AppActions.Read))
   findAll(@Query() query: QueryParams): Promise<Paginated<WhiteLabelResDto>> {
     return this.whiteLabelService.findAll(query);
   }
@@ -142,8 +143,8 @@ export class WhiteLabelController {
     summary: 'Find white label profile by ID',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.WhiteLabel),
+  @CheckPolicies(
+    checkPolicy(WhiteLabelPolicy, AppActions.Read, { param: 'id' }),
   )
   findOne(@Param('id') id: AutoIncrementID): Promise<WhiteLabelResDto> {
     return this.whiteLabelService.findOne(id);
@@ -165,9 +166,7 @@ export class WhiteLabelController {
       whiteLabelUploadOptions,
     ),
   )
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.WhiteLabel),
-  )
+  @CheckPolicies(checkPolicy(WhiteLabelPolicy, AppActions.Create))
   create(
     @Body() dto: CreateWhiteLabelReqDto,
     @UploadedFiles() files: WhiteLabelUploadFiles = {},
@@ -194,8 +193,8 @@ export class WhiteLabelController {
       whiteLabelUploadOptions,
     ),
   )
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.WhiteLabel),
+  @CheckPolicies(
+    checkPolicy(WhiteLabelPolicy, AppActions.Update, { param: 'id' }),
   )
   update(
     @Param('id') id: AutoIncrementID,
@@ -214,8 +213,8 @@ export class WhiteLabelController {
     summary: 'Activate white label profile for target',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Publish, AppSubjects.WhiteLabel),
+  @CheckPolicies(
+    checkPolicy(WhiteLabelPolicy, AppActions.Publish, { param: 'id' }),
   )
   activate(
     @Param('id') id: AutoIncrementID,
@@ -231,8 +230,8 @@ export class WhiteLabelController {
     summary: 'Deactivate white label profile',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Publish, AppSubjects.WhiteLabel),
+  @CheckPolicies(
+    checkPolicy(WhiteLabelPolicy, AppActions.Publish, { param: 'id' }),
   )
   deactivate(
     @Param('id') id: AutoIncrementID,
@@ -248,9 +247,7 @@ export class WhiteLabelController {
     summary: 'Duplicate white label profile',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.WhiteLabel),
-  )
+  @CheckPolicies(checkPolicy(WhiteLabelPolicy, AppActions.Create))
   duplicate(
     @Param('id') id: AutoIncrementID,
     @CurrentUser('id') adminId?: AutoIncrementID,
@@ -262,8 +259,8 @@ export class WhiteLabelController {
   @UseGuards(AdminAuthGuard, PoliciesGuard)
   @ApiAuth({ summary: 'Delete white label profile' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.WhiteLabel),
+  @CheckPolicies(
+    checkPolicy(WhiteLabelPolicy, AppActions.Delete, { param: 'id' }),
   )
   remove(@Param('id') id: AutoIncrementID): Promise<void> {
     return this.whiteLabelService.remove(id);

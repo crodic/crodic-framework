@@ -1,7 +1,26 @@
-import { UserChangePasswordResDto } from '../../user/dto/user-change-password.res.dto';
-import { UserResDto } from '../../user/dto/user.res.dto';
-import { AutoIncrementID } from '../../../common/types/common.type';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+  Query,
+  Request,
+  Res,
+  UploadedFiles,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { ESessionUserType } from '../../../common/constants/entity.enum';
+import { AutoIncrementID } from '../../../common/types/common.type';
 import { CurrentUser } from '../../../decorators/current-user.decorator';
 import {
   ApiAuth,
@@ -10,41 +29,15 @@ import {
 } from '../../../decorators/http.decorators';
 import { SkipPolicies } from '../../../decorators/skip-policies.decorator';
 import { GoogleOAuthGuard } from '../../../guards/google-oauth.guard';
+import { PoliciesGuard } from '../../../guards/policies.guard';
 import { UserAuthGuard } from '../../../guards/user-auth.guard';
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  Delete,
-  FileTypeValidator,
-  Get,
-  MaxFileSizeValidator,
-  Param,
-  ParseFilePipe,
-  Post,
-  Put,
-  Query,
-  Request,
-  Res,
-  UploadedFile,
-  UploadedFiles,
-  UseGuards,
-  UseInterceptors,
-} from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import {
-  FileFieldsInterceptor,
-  FileInterceptor,
-} from '@nestjs/platform-express';
-import { ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { SkipThrottle, Throttle } from '@nestjs/throttler';
-import type { Response } from 'express';
+import { UserChangePasswordResDto } from '../../user/dto/user-change-password.res.dto';
+import { UserResDto } from '../../user/dto/user.res.dto';
 import { ChangePasswordReqDto } from '../dto/change-password.req.dto';
 import { ForgotPasswordReqDto } from '../dto/forgot-password.req.dto';
 import { ForgotPasswordResDto } from '../dto/forgot-password.res.dto';
 import { RefreshReqDto } from '../dto/refresh.req.dto';
 import { RefreshResDto } from '../dto/refresh.res.dto';
-import { RegisterResDto } from '../dto/register.res.dto';
 import { ResendEmailVerifyReqDto } from '../dto/resend-email-verify.req.dto';
 import { ResendEmailVerifyResDto } from '../dto/resend-email-verify.res.dto';
 import { ResetPasswordReqDto } from '../dto/reset-password.req.dto';
@@ -70,7 +63,7 @@ import { clearAuthCookies, setAuthCookies } from '../utils/auth-cookie.util';
   path: 'user/auth',
   version: '1',
 })
-@UseGuards(UserAuthGuard, ProdOnlyThrottleGuard)
+@UseGuards(UserAuthGuard, PoliciesGuard, ProdOnlyThrottleGuard)
 export class UserAuthenticationController {
   constructor(
     private readonly userAuthService: UserAuthService,
@@ -171,6 +164,7 @@ export class UserAuthenticationController {
     }
   }
 
+  @SkipPolicies()
   @ApiAuth({
     type: SessionResDto,
     summary: 'List current user sessions',
@@ -184,6 +178,7 @@ export class UserAuthenticationController {
     );
   }
 
+  @SkipPolicies()
   @ApiAuth({ summary: 'Revoke all current user sessions' })
   @SkipThrottle()
   @Delete('sessions')
@@ -194,6 +189,7 @@ export class UserAuthenticationController {
     );
   }
 
+  @SkipPolicies()
   @ApiAuth({ summary: 'Revoke one current user session' })
   @SkipThrottle()
   @Delete('sessions/:id')
@@ -309,6 +305,7 @@ export class UserAuthenticationController {
     return this.userAuthService.exchangeSocialLogin(dto);
   }
 
+  @SkipPolicies()
   @ApiAuth({
     type: SocialLinkUrlResDto,
     summary: 'Create Google link account URL',
@@ -321,6 +318,7 @@ export class UserAuthenticationController {
     return this.userAuthService.createGoogleLinkUrl(userToken);
   }
 
+  @SkipPolicies()
   @ApiAuth({
     type: SocialAccountResDto,
     summary: 'List linked social accounts',
@@ -333,6 +331,7 @@ export class UserAuthenticationController {
     return this.userAuthService.listSocialAccounts(userToken);
   }
 
+  @SkipPolicies()
   @ApiAuth({
     type: UserChangePasswordResDto,
     summary: 'Change password',
@@ -351,6 +350,7 @@ export class UserAuthenticationController {
     );
   }
 
+  @SkipPolicies()
   @ApiAuth({
     type: UserChangePasswordResDto,
     summary: 'Setup initial password for social-login users',
@@ -365,6 +365,7 @@ export class UserAuthenticationController {
     return this.userAuthService.setupInitialPassword(userId, reqDto);
   }
 
+  @SkipPolicies()
   @ApiAuth({
     type: UserResDto,
     summary: 'Get current user',
@@ -377,6 +378,7 @@ export class UserAuthenticationController {
     return await this.userAuthService.me(userToken);
   }
 
+  @SkipPolicies()
   @Put('me')
   @ApiAuth({
     type: UserResDto,

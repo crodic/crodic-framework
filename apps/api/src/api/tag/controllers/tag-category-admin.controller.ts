@@ -1,11 +1,3 @@
-import { AllowedFilter, QueryParams } from '../../../common/query-builder';
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { ApiAuth } from '../../../decorators/http.decorators';
-import { CheckPolicies } from '../../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../../guards/policies.guard';
-import { AppAbility } from '../../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -18,11 +10,22 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
+import { AllowedFilter, QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { AppActions } from '../../../utils/permissions.constant';
 import {
   CreateTagCategoryReqDto,
   UpdateTagCategoryReqDto,
 } from '../dto/tag-category-req.dto';
 import { TagCategoryResDto } from '../dto/tag-category-res.dto';
+import { TagCategoryPolicy } from '../policies/tag-category.policy';
 import { TagCategoryService } from '../services/tag-category.service';
 
 @ApiTags('Admin Tag Categories')
@@ -49,9 +52,7 @@ export class TagCategoryAdminController {
       defaultSort: 'sortOrder',
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Tag),
-  )
+  @CheckPolicies(checkPolicy(TagCategoryPolicy, AppActions.Read))
   findAll(@Query() query: QueryParams) {
     return this.tagCategoryService.findAll(query);
   }
@@ -62,8 +63,8 @@ export class TagCategoryAdminController {
     summary: 'Get tag category by ID',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Tag),
+  @CheckPolicies(
+    checkPolicy(TagCategoryPolicy, AppActions.Read, { param: 'id' }),
   )
   findOne(@Param('id') id: AutoIncrementID) {
     return this.tagCategoryService.findById(id);
@@ -74,9 +75,7 @@ export class TagCategoryAdminController {
     type: TagCategoryResDto,
     summary: 'Create a new tag category',
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.Tag),
-  )
+  @CheckPolicies(checkPolicy(TagCategoryPolicy, AppActions.Create))
   create(@Body() dto: CreateTagCategoryReqDto) {
     return this.tagCategoryService.create(dto);
   }
@@ -87,8 +86,8 @@ export class TagCategoryAdminController {
     summary: 'Update tag category metadata',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Tag),
+  @CheckPolicies(
+    checkPolicy(TagCategoryPolicy, AppActions.Update, { param: 'id' }),
   )
   update(
     @Param('id') id: AutoIncrementID,
@@ -100,8 +99,8 @@ export class TagCategoryAdminController {
   @Delete(':id')
   @ApiAuth({ summary: 'Soft-delete a non-system tag category' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.Tag),
+  @CheckPolicies(
+    checkPolicy(TagCategoryPolicy, AppActions.Delete, { param: 'id' }),
   )
   delete(@Param('id') id: AutoIncrementID) {
     return this.tagCategoryService.delete(id);

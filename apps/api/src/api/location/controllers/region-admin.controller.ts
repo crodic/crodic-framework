@@ -1,10 +1,3 @@
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { ApiAuth } from '../../../decorators/http.decorators';
-import { CheckPolicies } from '../../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../../guards/policies.guard';
-import { AppAbility } from '../../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -18,8 +11,18 @@ import {
 } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
 import { Paginated, QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { AppActions } from '../../../utils/permissions.constant';
 import { CreateRegionReqDto, UpdateRegionReqDto } from '../dto/region.req.dto';
 import { RegionResDto } from '../dto/region.res.dto';
+import { RegionPolicy } from '../policies/region.policy';
 import { RegionService } from '../services/region.service';
 
 @ApiTags('Regions')
@@ -39,18 +42,14 @@ export class RegionAdminController {
       filters: ['name'],
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(RegionPolicy, AppActions.Read))
   findAll(@Query() query: QueryParams): Promise<Paginated<RegionResDto>> {
     return this.regionService.findAll(query);
   }
 
   @Post()
   @ApiAuth({ type: RegionResDto, summary: 'Create region' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(RegionPolicy, AppActions.Create))
   create(@Body() dto: CreateRegionReqDto): Promise<RegionResDto> {
     return this.regionService.create(dto);
   }
@@ -58,9 +57,7 @@ export class RegionAdminController {
   @Get(':id')
   @ApiAuth({ type: RegionResDto, summary: 'Find region by id' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(RegionPolicy, AppActions.Read, { param: 'id' }))
   findOne(@Param('id') id: AutoIncrementID): Promise<RegionResDto> {
     return this.regionService.findOne(id);
   }
@@ -68,9 +65,7 @@ export class RegionAdminController {
   @Put(':id')
   @ApiAuth({ type: RegionResDto, summary: 'Update region' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(RegionPolicy, AppActions.Update, { param: 'id' }))
   update(
     @Param('id') id: AutoIncrementID,
     @Body() dto: UpdateRegionReqDto,
@@ -81,9 +76,7 @@ export class RegionAdminController {
   @Delete(':id')
   @ApiAuth({ summary: 'Delete region' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(RegionPolicy, AppActions.Delete, { param: 'id' }))
   remove(@Param('id') id: AutoIncrementID): Promise<{ message: string }> {
     return this.regionService.remove(id);
   }

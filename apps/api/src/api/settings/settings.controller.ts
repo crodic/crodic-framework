@@ -1,12 +1,3 @@
-import { ApiAuth } from '../../decorators/http.decorators';
-import { CheckPolicies } from '../../decorators/policies.decorator';
-import { FilesystemService } from '../../filesystem/filesystem.service';
-import { AdminAuthGuard } from '../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../guards/policies.guard';
-import { SettingKeyValidationPipe } from '../../pipes/setting-key-validation.pipe';
-import { AppAbility } from '../../shared/casl/ability.factory';
-import { getPackageVersion } from '../../utils/app-version.util';
-import { AppActions, AppSubjects } from '../../utils/permissions.constant';
 import {
   BadRequestException,
   Body,
@@ -25,6 +16,17 @@ import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { plainToInstance } from 'class-transformer';
 import { extname } from 'path';
 import { v4 as uuidv4 } from 'uuid';
+import { ApiAuth, ApiPublic } from '../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../decorators/policies.decorator';
+import { FilesystemService } from '../../filesystem/filesystem.service';
+import { AdminAuthGuard } from '../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { SettingKeyValidationPipe } from '../../pipes/setting-key-validation.pipe';
+import { getPackageVersion } from '../../utils/app-version.util';
+import { AppActions } from '../../utils/permissions.constant';
 import {
   WEBSITE_MAX_FILE_SIZE,
   websiteUploadOptions,
@@ -34,6 +36,7 @@ import { UpdateKosumeSettingReqDto } from './dto/update-kosume-setting.req.dto';
 import { UpdateWebsiteSettingReqDto } from './dto/update-website-setting.req.dto';
 import { WebsiteSettingResDto } from './dto/website-setting.res.dto';
 import { SettingKeys } from './enums/setting-keys';
+import { SettingPolicy } from './setting.policy';
 import { SettingsService } from './settings.service';
 import { ValidSettingKey } from './validations/valid-setting-key.validate';
 
@@ -50,14 +53,13 @@ export class SettingsController {
     private readonly storage: FilesystemService,
   ) {}
 
+  @UseGuards(AdminAuthGuard, PoliciesGuard)
   @Get('platform/kosume')
   @ApiAuth({
     summary: 'Get platform business and moderation settings',
     type: KosumeSettingResDto,
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Setting),
-  )
+  @CheckPolicies(checkPolicy(SettingPolicy, AppActions.Read))
   async getKosumeSettings(): Promise<KosumeSettingResDto> {
     const defaultSettings: KosumeSettingResDto = {
       max_photos_per_album: 50,
@@ -78,14 +80,13 @@ export class SettingsController {
     return { ...defaultSettings, ...(setting || {}) };
   }
 
+  @UseGuards(AdminAuthGuard, PoliciesGuard)
   @Put('platform/kosume')
   @ApiAuth({
     summary: 'Update platform business and moderation settings',
     type: KosumeSettingResDto,
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Setting),
-  )
+  @CheckPolicies(checkPolicy(SettingPolicy, AppActions.Update))
   async updateKosumeSettings(
     @Body() dto: UpdateKosumeSettingReqDto,
   ): Promise<KosumeSettingResDto> {
@@ -98,6 +99,7 @@ export class SettingsController {
     return updated;
   }
 
+  @ApiPublic({ summary: 'Get public website settings' })
   @Get(':key')
   async getSettingByKey(
     @Param('key', SettingKeyValidationPipe) key: string,
@@ -206,9 +208,7 @@ export class SettingsController {
     ),
   )
   @UseGuards(AdminAuthGuard, PoliciesGuard)
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Setting),
-  )
+  @CheckPolicies(checkPolicy(SettingPolicy, AppActions.Update))
   async updateWebsiteSetting(
     @Param('key', SettingKeyValidationPipe) key: string,
     @Body() dto: UpdateWebsiteSettingReqDto,

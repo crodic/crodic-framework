@@ -1,10 +1,3 @@
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { ApiAuth } from '../../../decorators/http.decorators';
-import { CheckPolicies } from '../../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../../guards/policies.guard';
-import { AppAbility } from '../../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -18,12 +11,22 @@ import {
 } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
 import { Paginated, QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { AppActions } from '../../../utils/permissions.constant';
 import {
   CreateCountryReqDto,
   UpdateCountryReqDto,
 } from '../dto/country.req.dto';
 import { CountryResDto } from '../dto/country.res.dto';
 import { StateResDto } from '../dto/state.res.dto';
+import { CountryPolicy } from '../policies/country.policy';
 import { CountryService } from '../services/country.service';
 
 @ApiTags('Countries')
@@ -53,18 +56,14 @@ export class CountryAdminController {
       filters: ['regionId', 'iso2', 'iso3', 'name'],
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(CountryPolicy, AppActions.Read))
   findAll(@Query() query: QueryParams): Promise<Paginated<CountryResDto>> {
     return this.countryService.findAll(query);
   }
 
   @Post()
   @ApiAuth({ type: CountryResDto, summary: 'Create country' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(CountryPolicy, AppActions.Create))
   create(@Body() dto: CreateCountryReqDto): Promise<CountryResDto> {
     return this.countryService.create(dto);
   }
@@ -72,9 +71,7 @@ export class CountryAdminController {
   @Get(':id')
   @ApiAuth({ type: CountryResDto, summary: 'Find country by id' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(CountryPolicy, AppActions.Read, { param: 'id' }))
   findOne(@Param('id') id: AutoIncrementID): Promise<CountryResDto> {
     return this.countryService.findOne(id);
   }
@@ -82,9 +79,7 @@ export class CountryAdminController {
   @Get(':id/states')
   @ApiAuth({ type: StateResDto, summary: 'Get states of country' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(CountryPolicy, AppActions.Read, { param: 'id' }))
   findStates(@Param('id') id: AutoIncrementID): Promise<StateResDto[]> {
     return this.countryService.findStatesByCountry(id);
   }
@@ -92,9 +87,7 @@ export class CountryAdminController {
   @Put(':id')
   @ApiAuth({ type: CountryResDto, summary: 'Update country' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(CountryPolicy, AppActions.Update, { param: 'id' }))
   update(
     @Param('id') id: AutoIncrementID,
     @Body() dto: UpdateCountryReqDto,
@@ -105,9 +98,7 @@ export class CountryAdminController {
   @Delete(':id')
   @ApiAuth({ summary: 'Delete country' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.Location),
-  )
+  @CheckPolicies(checkPolicy(CountryPolicy, AppActions.Delete, { param: 'id' }))
   remove(@Param('id') id: AutoIncrementID): Promise<{ message: string }> {
     return this.countryService.remove(id);
   }

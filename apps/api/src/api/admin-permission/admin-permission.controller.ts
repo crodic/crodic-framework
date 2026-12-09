@@ -1,10 +1,3 @@
-import { AutoIncrementID } from '../../common/types/common.type';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { CheckAnyPolicies } from '../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../guards/policies.guard';
-import { AppAbility } from '../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -20,9 +13,19 @@ import {
   Paginated,
   QueryParams,
 } from '../../common/query-builder';
+import { AutoIncrementID } from '../../common/types/common.type';
+import { ApiAuth } from '../../decorators/http.decorators';
+import {
+  CheckAnyPolicies,
+  checkPolicy,
+} from '../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { AppActions } from '../../utils/permissions.constant';
+import { AdminPermissionPolicy } from './admin-permission.policy';
+import { AdminPermissionService } from './admin-permission.service';
 import { AdminPermissionResDto } from './dto/admin-permission.res.dto';
 import { UpdatePermissionReqDto } from './dto/update-permission.req.dto';
-import { AdminPermissionService } from './admin-permission.service';
 
 @ApiTags('Admin Permissions')
 @Controller({ path: ['admin/permissions', 'permissions'], version: '1' })
@@ -50,8 +53,8 @@ export class AdminPermissionController {
     },
   })
   @CheckAnyPolicies(
-    (ability: AppAbility) => ability.can(AppActions.Read, AppSubjects.Role),
-    (ability: AppAbility) => ability.can(AppActions.Update, AppSubjects.Role),
+    checkPolicy(AdminPermissionPolicy, AppActions.Read),
+    checkPolicy(AdminPermissionPolicy, AppActions.Update),
   )
   findAll(
     @Query() query: QueryParams,
@@ -65,9 +68,9 @@ export class AdminPermissionController {
     summary: 'List all admin permissions',
   })
   @CheckAnyPolicies(
-    (ability: AppAbility) => ability.can(AppActions.Read, AppSubjects.Role),
-    (ability: AppAbility) => ability.can(AppActions.Create, AppSubjects.Role),
-    (ability: AppAbility) => ability.can(AppActions.Update, AppSubjects.Role),
+    checkPolicy(AdminPermissionPolicy, AppActions.Read),
+    checkPolicy(AdminPermissionPolicy, AppActions.Create),
+    checkPolicy(AdminPermissionPolicy, AppActions.Update),
   )
   formOptions(): Promise<AdminPermissionResDto[]> {
     return this.permissionService.formOptions();
@@ -80,8 +83,8 @@ export class AdminPermissionController {
   })
   @ApiParam({ name: 'id', type: 'String' })
   @CheckAnyPolicies(
-    (ability: AppAbility) => ability.can(AppActions.Read, AppSubjects.Role),
-    (ability: AppAbility) => ability.can(AppActions.Update, AppSubjects.Role),
+    checkPolicy(AdminPermissionPolicy, AppActions.Read, { param: 'id' }),
+    checkPolicy(AdminPermissionPolicy, AppActions.Update, { param: 'id' }),
   )
   findOne(@Param('id') id: AutoIncrementID): Promise<AdminPermissionResDto> {
     return this.permissionService.findOne(id);
@@ -93,8 +96,8 @@ export class AdminPermissionController {
     summary: 'Update admin permission metadata',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckAnyPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Role),
+  @CheckAnyPolicies(
+    checkPolicy(AdminPermissionPolicy, AppActions.Update, { param: 'id' }),
   )
   update(
     @Param('id') id: AutoIncrementID,

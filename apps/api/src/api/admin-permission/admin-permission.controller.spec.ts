@@ -1,9 +1,10 @@
-import { CaslAbilityFactory } from '../../shared/casl/ability.factory';
+import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
+import { ClsService } from 'nestjs-cls';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { CaslAbilityFactory } from '../../shared/casl/ability.factory';
 import { AdminPermissionController } from './admin-permission.controller';
 import { AdminPermissionService } from './admin-permission.service';
-import { ClsService } from 'nestjs-cls';
-import { Reflector } from '@nestjs/core';
 
 describe('AdminPermissionController', () => {
   let controller: AdminPermissionController;
@@ -35,7 +36,10 @@ describe('AdminPermissionController', () => {
         Reflector,
         CaslAbilityFactory,
       ],
-    }).compile();
+    })
+      .overrideGuard(PoliciesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<AdminPermissionController>(
       AdminPermissionController,

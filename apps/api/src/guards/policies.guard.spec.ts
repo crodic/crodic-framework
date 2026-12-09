@@ -1,102 +1,247 @@
+import {
+  ExecutionContext,
+  InternalServerErrorException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { AdminPermissionEntity } from '../api/admin-permission/entities/admin-permission.entity';
 import { AdminRoleEntity } from '../api/admin-role/entities/admin-role.entity';
 import { AdminUserEntity } from '../api/admin-user/entities/admin-user.entity';
+import { UserEntity } from '../api/user/entities/user.entity';
+import { AutoIncrementID } from '../common/types/common.type';
+import { AuthOptional } from '../decorators/auth-optional.decorator';
 import {
-  CHECK_ANY_POLICIES_KEY,
-  CHECK_POLICIES_KEY,
+  CheckAnyPolicies,
+  CheckPolicies,
 } from '../decorators/policies.decorator';
+import { Public } from '../decorators/public.decorator';
+import { SkipPolicies } from '../decorators/skip-policies.decorator';
 import { CaslAbilityFactory } from '../shared/casl/ability.factory';
+import {
+  AuthorizationActor,
+  AuthorizationRequest,
+} from '../shared/casl/authorization.type';
 import { AppActions, AppSubjects } from '../utils/permissions.constant';
-import { ExecutionContext, InternalServerErrorException } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
 import { PoliciesGuard } from './policies.guard';
+
+class Routes {
+  @Public()
+  publicRoute() {}
+
+  @SkipPolicies()
+  selfService() {}
+
+  @AuthOptional()
+  @SkipPolicies()
+  optionalSelfService() {}
+
+  @CheckPolicies((ability) => ability.can(AppActions.Read, AppSubjects.Role))
+  readRoles() {}
+
+  @AuthOptional()
+  @CheckPolicies((ability) => ability.can(AppActions.Read, AppSubjects.Role))
+  optionalReadRoles() {}
+
+  @AuthOptional()
+  optionalWithoutPolicy() {}
+
+  withoutPolicy() {}
+
+  @CheckPolicies()
+  emptyAll() {}
+
+  @CheckAnyPolicies()
+  emptyAny() {}
+
+  @CheckPolicies(() => true)
+  @CheckAnyPolicies(() => true)
+  conflictingPolicies() {}
+
+  @SkipPolicies()
+  @CheckPolicies(() => true)
+  skipWithPolicy() {}
+
+  @AuthOptional()
+  @CheckPolicies({ handle: async () => false })
+  optionalAsyncDeny() {}
+
+  @CheckPolicies({ handle: async () => false }, { handle: async () => true })
+  asyncAll() {}
+
+  @CheckAnyPolicies({ handle: async () => false }, { handle: async () => true })
+  asyncAny() {}
+}
+
+@CheckPolicies(() => true)
+class InheritedRoutes {
+  inherited() {}
+
+  @CheckPolicies(() => false)
+  override() {}
+}
+
+const adminActor = (permissions: string[] = []): AuthorizationActor => ({
+  type: 'admin',
+  user: new AdminUserEntity({
+    id: '1' as AutoIncrementID,
+    roles: [
+      new AdminRoleEntity({
+        permissionEntities: permissions.map(
+          (key) => new AdminPermissionEntity({ key }),
+        ),
+      }),
+    ],
+  }),
+});
+
+function executionContext(
+  method: keyof Routes,
+  actor?: AuthorizationActor,
+): { context: ExecutionContext; request: AuthorizationRequest } {
+  const request = { authorizationActor: actor } as AuthorizationRequest;
+  const context = {
+    getHandler: () => Routes.prototype[method],
+    getClass: () => Routes,
+    switchToHttp: () => ({ getRequest: () => request }),
+  } as unknown as ExecutionContext;
+  return { context, request };
+}
 
 describe('PoliciesGuard', () => {
   let guard: PoliciesGuard;
-  let reflector: Reflector;
-  let caslFactory: CaslAbilityFactory;
-
   beforeEach(() => {
-    reflector = new Reflector();
-    caslFactory = new CaslAbilityFactory();
-    guard = new PoliciesGuard(reflector, caslFactory);
+    guard = new PoliciesGuard(new Reflector(), new CaslAbilityFactory());
   });
 
-  const createMockContext = (user: AdminUserEntity): ExecutionContext => {
-    const request = { user };
-    return {
-      getHandler: jest.fn(),
-      getClass: jest.fn(),
-      switchToHttp: jest.fn(() => ({
-        getRequest: jest.fn(() => request),
-      })),
-    } as unknown as ExecutionContext;
-  };
-
-  it('allows access if route is public', () => {
-    jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
-      if (key === 'isPublic') return true;
-      return false;
-    });
-
-    const context = createMockContext(new AdminUserEntity());
+  it('allows a public guest without creating an authenticated context', () => {
+    const { context, request } = executionContext('publicRoute');
     expect(guard.canActivate(context)).toBe(true);
+    expect(request.authorization).toBeUndefined();
   });
 
-  it('allows access if policies are satisfied', () => {
-    const user = new AdminUserEntity({
-      roles: [
-        new AdminRoleEntity({
-          permissionEntities: [
-            new AdminPermissionEntity({
-              key: `${AppActions.Read}:${AppSubjects.Role}`,
-            }),
-          ],
-        }),
-      ],
-    });
+  it.each(['publicRoute', 'selfService', 'optionalSelfService'] as const)(
+    'creates the authenticated context before bypassing %s',
+    (method) => {
+      const actor = adminActor();
+      const { context, request } = executionContext(method, actor);
+      expect(guard.canActivate(context)).toBe(true);
+      expect(request.authorization?.actor).toBe(actor);
+      expect(
+        request.authorization?.ability.can(AppActions.Read, AppSubjects.Role),
+      ).toBe(false);
+    },
+  );
 
-    jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
-      if (key === CHECK_POLICIES_KEY) {
-        return [
-          (ability: any) => ability.can(AppActions.Read, AppSubjects.Role),
-        ];
-      }
-      return false;
-    });
+  it('does not let SkipPolicies bypass required authentication', () => {
+    const { context } = executionContext('selfService');
+    expect(() => guard.canActivate(context)).toThrow(UnauthorizedException);
+  });
 
-    const context = createMockContext(user);
+  it('allows a guest only when optional authentication explicitly skips policies', () => {
+    const { context, request } = executionContext('optionalSelfService');
     expect(guard.canActivate(context)).toBe(true);
+    expect(request.authorization).toBeUndefined();
   });
 
-  it('denies access if policy check fails', () => {
-    const user = new AdminUserEntity({ roles: [] });
+  it.each([
+    'withoutPolicy',
+    'optionalWithoutPolicy',
+    'emptyAll',
+    'emptyAny',
+    'conflictingPolicies',
+    'skipWithPolicy',
+  ] as const)(
+    'rejects invalid policy configuration on %s even for super admins',
+    (method) => {
+      const { context } = executionContext(method, adminActor(['manage:all']));
+      expect(() => guard.canActivate(context)).toThrow(
+        InternalServerErrorException,
+      );
+    },
+  );
 
-    jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
-      if (key === CHECK_POLICIES_KEY) {
-        return [
-          (ability: any) => ability.can(AppActions.Read, AppSubjects.Role),
-        ];
-      }
-      return false;
-    });
-
-    const context = createMockContext(user);
-    expect(guard.canActivate(context)).toBe(false);
-  });
-
-  it('throws InternalServerErrorException if both CheckPolicies and CheckAnyPolicies are used', () => {
-    const user = new AdminUserEntity();
-
-    jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
-      if (key === CHECK_POLICIES_KEY) return [() => true];
-      if (key === CHECK_ANY_POLICIES_KEY) return [() => true];
-      return false;
-    });
-
-    const context = createMockContext(user);
+  it('rejects an optional guest route that forgot its authorization declaration', () => {
+    const { context } = executionContext('optionalWithoutPolicy');
     expect(() => guard.canActivate(context)).toThrow(
       InternalServerErrorException,
     );
+  });
+
+  it.each(['readRoles', 'optionalReadRoles'] as const)(
+    'requires an authenticated actor when a policy is declared on %s',
+    (method) => {
+      const { context } = executionContext(method);
+      expect(() => guard.canActivate(context)).toThrow(UnauthorizedException);
+    },
+  );
+
+  it.each(['readRoles', 'optionalReadRoles'] as const)(
+    'enforces role permissions on %s',
+    (method) => {
+      expect(
+        guard.canActivate(executionContext(method, adminActor()).context),
+      ).toBe(false);
+      expect(
+        guard.canActivate(
+          executionContext(method, adminActor(['read:ROLE'])).context,
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it('awaits an auth-optional policy instead of bypassing it', async () => {
+    const { context } = executionContext('optionalAsyncDeny', adminActor());
+    await expect(guard.canActivate(context)).resolves.toBe(false);
+  });
+
+  it.each([
+    ['asyncAll', false],
+    ['asyncAny', true],
+  ] as const)(
+    'awaits record policy results for %s',
+    async (method, allowed) => {
+      const { context } = executionContext(method, adminActor());
+      await expect(guard.canActivate(context)).resolves.toBe(allowed);
+    },
+  );
+
+  it('creates a member context without inheriting admin grants', () => {
+    const user = new UserEntity({ id: '1' as AutoIncrementID });
+    const { context, request } = executionContext('selfService', {
+      type: 'user',
+      user,
+    });
+    expect(guard.canActivate(context)).toBe(true);
+    expect(request.authorization?.ability.can(AppActions.Update, user)).toBe(
+      true,
+    );
+    expect(
+      request.authorization?.ability.can(AppActions.Manage, AppSubjects.All),
+    ).toBe(false);
+  });
+
+  it('does not reuse a stale authorization context for an anonymous request', () => {
+    const { context, request } = executionContext('optionalSelfService');
+    const actor = adminActor(['manage:all']);
+    request.authorization = {
+      actor,
+      ability: new CaslAbilityFactory().createForActor(actor),
+    };
+    expect(guard.canActivate(context)).toBe(true);
+    expect(request.authorization).toBeUndefined();
+  });
+
+  it('inherits class policies while allowing method metadata to override them', () => {
+    for (const [method, expected] of [
+      ['inherited', true],
+      ['override', false],
+    ] as const) {
+      const { context } = executionContext('withoutPolicy', adminActor());
+      jest.spyOn(context, 'getClass').mockReturnValue(InheritedRoutes);
+      jest
+        .spyOn(context, 'getHandler')
+        .mockReturnValue(InheritedRoutes.prototype[method]);
+      expect(guard.canActivate(context)).toBe(expected);
+    }
   });
 });

@@ -1,11 +1,3 @@
-import { AutoIncrementID } from '../../common/types/common.type';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth, ApiPublic } from '../../decorators/http.decorators';
-import { CheckPolicies } from '../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../guards/policies.guard';
-import { AppAbility } from '../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -23,6 +15,17 @@ import {
   Paginated,
   QueryParams,
 } from '../../common/query-builder';
+import { AutoIncrementID } from '../../common/types/common.type';
+import { CurrentUser } from '../../decorators/current-user.decorator';
+import { ApiAuth, ApiPublic } from '../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { AppActions } from '../../utils/permissions.constant';
+import { CmsPagePolicy } from './cms-page.policy';
 import { CmsPageService } from './cms-page.service';
 import { CmsPageResDto } from './dto/cms-page.res.dto';
 import { CreateCmsPageReqDto } from './dto/create-cms-page.req.dto';
@@ -45,18 +48,14 @@ export class CmsPageAdminController {
       filters: ['status', 'search', AllowedFilter.exact('status')],
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Page),
-  )
+  @CheckPolicies(checkPolicy(CmsPagePolicy, AppActions.Read))
   findAll(@Query() query: QueryParams): Promise<Paginated<CmsPageResDto>> {
     return this.cmsPageService.findAll(query);
   }
 
   @Post()
   @ApiAuth({ type: CmsPageResDto, summary: 'Create CMS page' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.Page),
-  )
+  @CheckPolicies(checkPolicy(CmsPagePolicy, AppActions.Create))
   create(
     @Body() dto: CreateCmsPageReqDto,
     @CurrentUser('id') adminId: AutoIncrementID,
@@ -67,9 +66,7 @@ export class CmsPageAdminController {
   @Get(':id')
   @ApiAuth({ type: CmsPageResDto, summary: 'Find CMS page by id' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.Page),
-  )
+  @CheckPolicies(checkPolicy(CmsPagePolicy, AppActions.Read, { param: 'id' }))
   findOne(@Param('id') id: AutoIncrementID): Promise<CmsPageResDto> {
     return this.cmsPageService.findOne(id);
   }
@@ -77,9 +74,7 @@ export class CmsPageAdminController {
   @Put(':id')
   @ApiAuth({ type: CmsPageResDto, summary: 'Update CMS page' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.Page),
-  )
+  @CheckPolicies(checkPolicy(CmsPagePolicy, AppActions.Update, { param: 'id' }))
   update(
     @Param('id') id: AutoIncrementID,
     @Body() dto: UpdateCmsPageReqDto,
@@ -91,9 +86,7 @@ export class CmsPageAdminController {
   @Delete(':id')
   @ApiAuth({ summary: 'Delete CMS page' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.Page),
-  )
+  @CheckPolicies(checkPolicy(CmsPagePolicy, AppActions.Delete, { param: 'id' }))
   remove(@Param('id') id: AutoIncrementID): Promise<{ message: string }> {
     return this.cmsPageService.remove(id);
   }

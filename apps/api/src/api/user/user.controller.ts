@@ -1,10 +1,3 @@
-import { AutoIncrementID } from '../../common/types/common.type';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { CheckPolicies } from '../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../guards/policies.guard';
-import { AppAbility } from '../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -24,6 +17,15 @@ import {
   Paginated,
   QueryParams,
 } from '../../common/query-builder';
+import { AutoIncrementID } from '../../common/types/common.type';
+import { ApiAuth } from '../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../guards/policies.guard';
+import { AppActions } from '../../utils/permissions.constant';
 import { CosplayerCharacterResDto } from '../cosplayer/dto/cosplayer-res.dto';
 import { CreateUserReqDto } from './dto/create-user.req.dto';
 import {
@@ -32,6 +34,7 @@ import {
   UpdateUserReqDto,
 } from './dto/update-user.req.dto';
 import { UserResDto } from './dto/user.res.dto';
+import { UserPolicy } from './user.policy';
 import { UserService } from './user.service';
 
 @ApiTags('Users')
@@ -76,9 +79,7 @@ Response includes paginated data, metadata, and navigation links.`,
       ],
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.User),
-  )
+  @CheckPolicies(checkPolicy(UserPolicy, AppActions.Read))
   findAll(@Query() query: QueryParams): Promise<Paginated<UserResDto>> {
     return this.userService.findAllUser(query);
   }
@@ -89,9 +90,7 @@ Response includes paginated data, metadata, and navigation links.`,
     summary: 'Create user',
     statusCode: HttpStatus.CREATED,
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Create, AppSubjects.User),
-  )
+  @CheckPolicies(checkPolicy(UserPolicy, AppActions.Create))
   async createUser(
     @Body() createUserDto: CreateUserReqDto,
   ): Promise<UserResDto> {
@@ -101,8 +100,11 @@ Response includes paginated data, metadata, and navigation links.`,
   @Get(':id')
   @ApiAuth({ type: UserResDto, summary: 'Find user by id' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.User),
+  @CheckPolicies(
+    checkPolicy(UserPolicy, AppActions.Read, {
+      param: 'id',
+      withDeleted: true,
+    }),
   )
   async findUser(@Param('id') id: AutoIncrementID): Promise<UserResDto> {
     return await this.userService.findOne(id);
@@ -132,9 +134,7 @@ Response includes paginated data, metadata, and navigation links.`,
     },
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.User),
-  )
+  @CheckPolicies(checkPolicy(UserPolicy, AppActions.Read, { param: 'id' }))
   findUserCharacters(
     @Param('id') id: AutoIncrementID,
     @Query() query: QueryParams,
@@ -145,9 +145,7 @@ Response includes paginated data, metadata, and navigation links.`,
   @Put(':id')
   @ApiAuth({ type: UserResDto, summary: 'Update user' })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.User),
-  )
+  @CheckPolicies(checkPolicy(UserPolicy, AppActions.Update, { param: 'id' }))
   updateUser(
     @Param('id') id: AutoIncrementID,
     @Body() reqDto: UpdateUserReqDto,
@@ -161,9 +159,7 @@ Response includes paginated data, metadata, and navigation links.`,
     summary: 'Toggle email verification status for user',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.User),
-  )
+  @CheckPolicies(checkPolicy(UserPolicy, AppActions.Update, { param: 'id' }))
   toggleVerify(@Param('id') id: AutoIncrementID): Promise<UserResDto> {
     return this.userService.toggleVerify(id);
   }
@@ -175,9 +171,7 @@ Response includes paginated data, metadata, and navigation links.`,
       'Toggle cosplayer verified badge (isVerified) for cosplayer profile',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.User),
-  )
+  @CheckPolicies(checkPolicy(UserPolicy, AppActions.Update, { param: 'id' }))
   toggleCosplayerVerify(@Param('id') id: AutoIncrementID): Promise<UserResDto> {
     return this.userService.toggleCosplayerVerify(id);
   }
@@ -188,9 +182,7 @@ Response includes paginated data, metadata, and navigation links.`,
     summary: 'Admin adjust cosplayer EXP or set cosplayer level',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.User),
-  )
+  @CheckPolicies(checkPolicy(UserPolicy, AppActions.Update, { param: 'id' }))
   adjustCosplayerLevel(
     @Param('id') id: AutoIncrementID,
     @Body() dto: AdjustCosplayerLevelReqDto,
@@ -204,9 +196,7 @@ Response includes paginated data, metadata, and navigation links.`,
     summary: 'Approve or reject a user request to become a Cosplayer',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.User),
-  )
+  @CheckPolicies(checkPolicy(UserPolicy, AppActions.Update, { param: 'id' }))
   handleCosplayerRequest(
     @Param('id') id: AutoIncrementID,
     @Body() dto: HandleCosplayerRequestReqDto,
@@ -220,8 +210,11 @@ Response includes paginated data, metadata, and navigation links.`,
     errorResponses: [400, 401, 403, 404, 500],
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.User),
+  @CheckPolicies(
+    checkPolicy(UserPolicy, AppActions.Delete, {
+      param: 'id',
+      withDeleted: true,
+    }),
   )
   hardRemoveUser(@Param('id') id: AutoIncrementID) {
     return this.userService.hardRemove(id);
@@ -233,9 +226,7 @@ Response includes paginated data, metadata, and navigation links.`,
     errorResponses: [400, 401, 403, 404, 500],
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Delete, AppSubjects.User),
-  )
+  @CheckPolicies(checkPolicy(UserPolicy, AppActions.Delete, { param: 'id' }))
   removeUser(@Param('id') id: AutoIncrementID, @Query('hard') hard?: string) {
     if (hard === 'true' || hard === '1') {
       return this.userService.hardRemove(id);
@@ -251,8 +242,11 @@ Response includes paginated data, metadata, and navigation links.`,
     errorResponses: [400, 401, 403, 404, 409, 500],
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.User),
+  @CheckPolicies(
+    checkPolicy(UserPolicy, AppActions.Update, {
+      param: 'id',
+      withDeleted: true,
+    }),
   )
   restoreUser(@Param('id') id: AutoIncrementID): Promise<UserResDto> {
     return this.userService.restore(id);

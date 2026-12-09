@@ -13,14 +13,17 @@ import { Paginated, QueryParams } from '../../../common/query-builder';
 import { AutoIncrementID } from '../../../common/types/common.type';
 import { CurrentUser } from '../../../decorators/current-user.decorator';
 import { ApiAuth } from '../../../decorators/http.decorators';
-import { CheckPolicies } from '../../../decorators/policies.decorator';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
 import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
 import { PoliciesGuard } from '../../../guards/policies.guard';
-import { AppAbility } from '../../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../../utils/permissions.constant';
+import { AppActions } from '../../../utils/permissions.constant';
+import { CosplayerApplicationPolicy } from '../cosplayer-application.policy';
 import { CosplayerApplicationService } from '../cosplayer-application.service';
-import { ReviewCosplayerApplicationReqDto } from '../dto/review-cosplayer-application.req.dto';
 import { CosplayerApplicationResDto } from '../dto/cosplayer-application.res.dto';
+import { ReviewCosplayerApplicationReqDto } from '../dto/review-cosplayer-application.req.dto';
 
 @ApiTags('Cosplayer Applications (Admin)')
 @Controller({ path: 'admin/cosplayer-applications', version: '1' })
@@ -41,9 +44,7 @@ export class AdminCosplayerApplicationController {
       filters: ['status', 'createdAt', 'stageName', 'bio'],
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.User),
-  )
+  @CheckPolicies(checkPolicy(CosplayerApplicationPolicy, AppActions.Read))
   findAll(
     @Query() query: QueryParams,
   ): Promise<Paginated<CosplayerApplicationResDto>> {
@@ -56,8 +57,8 @@ export class AdminCosplayerApplicationController {
     summary: 'Find cosplayer application by id',
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.User),
+  @CheckPolicies(
+    checkPolicy(CosplayerApplicationPolicy, AppActions.Read, { param: 'id' }),
   )
   findOne(
     @Param('id') id: AutoIncrementID,
@@ -72,8 +73,8 @@ export class AdminCosplayerApplicationController {
     statusCode: HttpStatus.OK,
   })
   @ApiParam({ name: 'id', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.User),
+  @CheckPolicies(
+    checkPolicy(CosplayerApplicationPolicy, AppActions.Update, { param: 'id' }),
   )
   review(
     @Param('id') id: AutoIncrementID,

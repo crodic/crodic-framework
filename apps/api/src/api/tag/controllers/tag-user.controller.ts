@@ -1,8 +1,3 @@
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { AuthOptional } from '../../../decorators/auth-optional.decorator';
-import { CurrentUser } from '../../../decorators/current-user.decorator';
-import { ApiAuth, ApiPublic } from '../../../decorators/http.decorators';
-import { UserAuthGuard } from '../../../guards/user-auth.guard';
 import {
   Body,
   Controller,
@@ -17,6 +12,17 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { AuthOptional } from '../../../decorators/auth-optional.decorator';
+import { CurrentUser } from '../../../decorators/current-user.decorator';
+import { ApiAuth, ApiPublic } from '../../../decorators/http.decorators';
+import {
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { UserAuthGuard } from '../../../guards/user-auth.guard';
+import { AppActions } from '../../../utils/permissions.constant';
 import { ETaggableEntityType } from '../constants/tag.constant';
 import {
   AttachEntityTagReqDto,
@@ -30,13 +36,19 @@ import {
   MutedTagItemResDto,
   TagEncyclopediaResDto,
 } from '../dto/tag-res.dto';
+import { EncyclopediaContributionPolicy } from '../policies/encyclopedia-contribution.policy';
+import {
+  EntityTagAccessGuard,
+  RequireEntityTagOwner,
+} from '../policies/entity-tag-access.guard';
+import { TagContributionPolicy } from '../policies/tag-contribution.policy';
 import { EntityTaggingService } from '../services/entity-tagging.service';
 import { TagEncyclopediaService } from '../services/tag-encyclopedia.service';
 import { TagMuteService } from '../services/tag-mute.service';
 
 @ApiTags('Collaborative Entity Tagging & User Tag Preferences')
 @Controller({ version: '1' })
-@UseGuards(UserAuthGuard)
+@UseGuards(UserAuthGuard, EntityTagAccessGuard, PoliciesGuard)
 export class TagUserController {
   constructor(
     private readonly entityTaggingService: EntityTaggingService,
@@ -67,6 +79,7 @@ export class TagUserController {
     );
   }
 
+  @CheckPolicies(checkPolicy(TagContributionPolicy, AppActions.Update))
   @Post('entity-tags/:entityType/:entityId')
   @ApiAuth({
     type: EntityTagListResDto,
@@ -91,6 +104,7 @@ export class TagUserController {
     );
   }
 
+  @CheckPolicies(checkPolicy(TagContributionPolicy, AppActions.Update))
   @Delete('entity-tags/:entityType/:entityId/:tagId')
   @ApiAuth({
     type: EntityTagListResDto,
@@ -116,6 +130,8 @@ export class TagUserController {
     );
   }
 
+  @CheckPolicies(checkPolicy(TagContributionPolicy, AppActions.Update))
+  @RequireEntityTagOwner()
   @Patch('entity-tags/:entityType/:entityId/governance')
   @ApiAuth({
     type: EntityTagListResDto,
@@ -156,6 +172,7 @@ export class TagUserController {
     return this.entityTaggingService.listLogs(entityType, entityId);
   }
 
+  @CheckPolicies(checkPolicy(TagContributionPolicy, AppActions.Read))
   @Get('user/muted-tags')
   @ApiAuth({
     type: MutedTagItemResDto,
@@ -168,6 +185,7 @@ export class TagUserController {
     return this.tagMuteService.listUserMutedTags(userId, locale || 'en');
   }
 
+  @CheckPolicies(checkPolicy(TagContributionPolicy, AppActions.Update))
   @Post('user/muted-tags')
   @ApiAuth({
     type: MutedTagItemResDto,
@@ -181,6 +199,7 @@ export class TagUserController {
     return this.tagMuteService.upsertMutedTag(userId, dto, locale || 'en');
   }
 
+  @CheckPolicies(checkPolicy(TagContributionPolicy, AppActions.Update))
   @Delete('user/muted-tags/:tagId')
   @ApiAuth({ summary: 'Unmute a previously muted NG tag' })
   @ApiParam({ name: 'tagId', type: 'String' })
@@ -191,6 +210,7 @@ export class TagUserController {
     return this.tagMuteService.removeMutedTag(userId, tagId);
   }
 
+  @CheckPolicies(checkPolicy(EncyclopediaContributionPolicy, AppActions.Update))
   @Put('user/tags/:tagId/encyclopedia')
   @ApiAuth({
     type: TagEncyclopediaResDto,

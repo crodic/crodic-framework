@@ -1,12 +1,3 @@
-import { AllowedFilter, QueryParams } from '../../../common/query-builder';
-import { AutoIncrementID } from '../../../common/types/common.type';
-import { CurrentUser } from '../../../decorators/current-user.decorator';
-import { ApiAuth } from '../../../decorators/http.decorators';
-import { CheckPolicies } from '../../../decorators/policies.decorator';
-import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
-import { PoliciesGuard } from '../../../guards/policies.guard';
-import { AppAbility } from '../../../shared/casl/ability.factory';
-import { AppActions, AppSubjects } from '../../../utils/permissions.constant';
 import {
   Body,
   Controller,
@@ -19,8 +10,21 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
+import { AllowedFilter, QueryParams } from '../../../common/query-builder';
+import { AutoIncrementID } from '../../../common/types/common.type';
+import { CurrentUser } from '../../../decorators/current-user.decorator';
+import { ApiAuth } from '../../../decorators/http.decorators';
+import {
+  CheckAnyPolicies,
+  CheckPolicies,
+  checkPolicy,
+} from '../../../decorators/policies.decorator';
+import { AdminAuthGuard } from '../../../guards/admin-auth.guard';
+import { PoliciesGuard } from '../../../guards/policies.guard';
+import { AppActions } from '../../../utils/permissions.constant';
 import { UpsertTagEncyclopediaReqDto } from '../dto/tag-req.dto';
 import { TagEncyclopediaResDto } from '../dto/tag-res.dto';
+import { TagEncyclopediaPolicy } from '../policies/tag-encyclopedia.policy';
 import { TagEncyclopediaService } from '../services/tag-encyclopedia.service';
 
 @ApiTags('Admin Tag Encyclopedias')
@@ -45,9 +49,7 @@ export class TagEncyclopediaAdminController {
       defaultSort: '-updatedAt',
     },
   })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.TagEncyclopedia),
-  )
+  @CheckPolicies(checkPolicy(TagEncyclopediaPolicy, AppActions.Read))
   findAll(@Query() query: QueryParams, @Query('locale') locale?: string) {
     return this.encyclopediaService.findAllAdmin(query, locale || 'en');
   }
@@ -58,9 +60,7 @@ export class TagEncyclopediaAdminController {
     summary: 'Get encyclopedia wiki article and revisions by tag ID and locale',
   })
   @ApiParam({ name: 'tagId', type: 'String' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Read, AppSubjects.TagEncyclopedia),
-  )
+  @CheckPolicies(checkPolicy(TagEncyclopediaPolicy, AppActions.Read))
   findByTag(
     @Param('tagId') tagId: AutoIncrementID,
     @Query('locale') locale?: string,
@@ -74,10 +74,9 @@ export class TagEncyclopediaAdminController {
     summary: 'Create or update localized encyclopedia article as administrator',
   })
   @ApiParam({ name: 'tagId', type: 'String' })
-  @CheckPolicies(
-    (ability: AppAbility) =>
-      ability.can(AppActions.Update, AppSubjects.TagEncyclopedia) ||
-      ability.can(AppActions.Create, AppSubjects.TagEncyclopedia),
+  @CheckAnyPolicies(
+    checkPolicy(TagEncyclopediaPolicy, AppActions.Update),
+    checkPolicy(TagEncyclopediaPolicy, AppActions.Create),
   )
   upsertByTag(
     @Param('tagId') tagId: AutoIncrementID,
@@ -94,8 +93,8 @@ export class TagEncyclopediaAdminController {
   })
   @ApiParam({ name: 'id', type: 'String' })
   @ApiParam({ name: 'revisionNumber', type: 'Number' })
-  @CheckPolicies((ability: AppAbility) =>
-    ability.can(AppActions.Update, AppSubjects.TagEncyclopedia),
+  @CheckPolicies(
+    checkPolicy(TagEncyclopediaPolicy, AppActions.Update, { param: 'id' }),
   )
   rollback(
     @Param('id') id: AutoIncrementID,

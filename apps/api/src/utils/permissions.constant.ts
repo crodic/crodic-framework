@@ -24,6 +24,12 @@ export enum AppSubjects {
   Ranking = 'RANKING',
   CronJob = 'CRON_JOB',
 
+  Collection = 'COLLECTION',
+  Notification = 'NOTIFICATION',
+  Social = 'SOCIAL',
+  Comment = 'COMMENT',
+  Analytics = 'ANALYTICS',
+
   All = 'all',
 }
 
@@ -52,6 +58,13 @@ const permissionMeta = (
 });
 
 export const ALL_PERMISSIONS = [
+  permissionMeta(
+    AppActions.Read,
+    AppSubjects.Analytics,
+    'Analytics',
+    'View analytics',
+    'View consolidated platform metrics and distributions.',
+  ),
   // Admin
   permissionMeta(
     AppActions.Read,

@@ -1,9 +1,13 @@
+import { FilePolicy } from '../file.policy';
+import { CaslAbilityFactory } from '../../../shared/casl/ability.factory';
+import { AuthorizationActor } from '../../../shared/casl/authorization.type';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { FilesystemService } from '../../../filesystem/filesystem.service';
 import {
   BadRequestException,
   ExecutionContext,
   ForbiddenException,
+  NotFoundException,
   Injectable,
   Optional,
   UnauthorizedException,
@@ -82,7 +86,12 @@ export class FileStorageAccessGuard extends AuthGuard([
     // 2. Direct access without temporary link:
     const file = await this.fileRepository.findOne({
       where: { public_id: publicId },
-      select: { id: true, disk: true, visibility: true },
+      select: {
+        id: true,
+        disk: true,
+        visibility: true,
+        createdByAdminId: true,
+      },
     });
 
     const isPrivate =
@@ -95,6 +104,7 @@ export class FileStorageAccessGuard extends AuthGuard([
       return true;
     }
 
+    request.mediaFile = file;
     this.applyMediaQueryToken(request);
 
     if (this.cls.isActive()) {
@@ -112,6 +122,22 @@ export class FileStorageAccessGuard extends AuthGuard([
     }
 
     const request = context.switchToHttp().getRequest();
+    const file: FileEntity | undefined = request.mediaFile;
+    if (file) {
+      const actor: AuthorizationActor = Array.isArray(user.roles)
+        ? { type: 'admin', user }
+        : { type: 'user', user };
+      try {
+        new FilePolicy().authorizePrivateRead(
+          { actor, ability: new CaslAbilityFactory().createForActor(actor) },
+          file,
+        );
+      } catch (error) {
+        if (error instanceof ForbiddenException)
+          throw new NotFoundException('File not found');
+        throw error;
+      }
+    }
     request.user = user;
 
     if (this.cls.isActive()) {
