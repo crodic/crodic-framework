@@ -8,20 +8,13 @@ import {
 } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { RestQueryBuilder } from '@repo/query-builder'
-import {
-  parseAsArrayOf,
-  parseAsInteger,
-  parseAsString,
-  useQueryState,
-  useQueryStates,
-} from 'nuqs'
+import { parseAsString, useQueryState } from 'nuqs'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import { normalizeDate, sortParser } from '@/lib/utils'
 import { useDataTable } from '@/hooks/use-data-table'
-import useGetFilterParams from '@/hooks/use-get-filter-params'
 import { getFilesTableColumns } from './columns'
 import type { FileViewType } from './components/files-sub-sidebar'
 import {
@@ -43,24 +36,7 @@ import {
   useInfiniteDataFileOverview,
 } from './queries'
 import { ColumnKey, type FileSchema, type FolderSchema } from './schema'
-
-export const fileFilterParsers = {
-  [ColumnKey.originalName]: parseAsString,
-  [ColumnKey.resourceType]: parseAsString,
-  [ColumnKey.mime]: parseAsString,
-  [ColumnKey.status]: parseAsString,
-  [ColumnKey.createdAt]: parseAsArrayOf(parseAsInteger, ','),
-} as const
-
-export const fileAllowedSorts = [
-  ColumnKey.originalName,
-  ColumnKey.folder,
-  ColumnKey.resourceType,
-  ColumnKey.mime,
-  ColumnKey.status,
-  ColumnKey.size,
-  ColumnKey.createdAt,
-]
+import { useFileQueryParams } from './use-file-query-params'
 
 type FileDialogsState = {
   uploadOpen: boolean
@@ -282,19 +258,15 @@ export function useFileManagerCore() {
   )
 
   // --- Query Params & Pagination ---
-  const [, setSearch] = useQueryState('search', parseAsString.withDefault(''))
-  const [, setFilterQuery] = useQueryStates(fileFilterParsers)
-
   const {
     page,
     perPage,
     sorting: sort,
     filter,
     search,
-  } = useGetFilterParams<FileSchema, typeof fileFilterParsers>({
-    allowedSorts: fileAllowedSorts,
-    filterParsers: fileFilterParsers,
-  })
+    setSearch,
+    setFilterQuery,
+  } = useFileQueryParams()
 
   const createdFrom = normalizeDate(filter.createdAt?.[0])
   const createdTo = normalizeDate(filter.createdAt?.[1])
@@ -677,33 +649,29 @@ export function useFileManagerCore() {
       table.setPageIndex(0)
 
       if (!category || category === 'all') {
-        void setFilterQuery((current) => ({
-          ...current,
+        void setFilterQuery({
           [ColumnKey.resourceType]: null,
           [ColumnKey.mime]: null,
-        }))
+        })
       } else if (category === 'audio') {
-        void setFilterQuery((current) => ({
-          ...current,
+        void setFilterQuery({
           [ColumnKey.resourceType]: 'audio',
           [ColumnKey.mime]: null,
-        }))
+        })
       } else if (
         category === 'document' ||
         category === 'archive' ||
         category === 'raw'
       ) {
-        void setFilterQuery((current) => ({
-          ...current,
+        void setFilterQuery({
           [ColumnKey.resourceType]: 'raw',
           [ColumnKey.mime]: null,
-        }))
+        })
       } else {
-        void setFilterQuery((current) => ({
-          ...current,
+        void setFilterQuery({
           [ColumnKey.resourceType]: category,
           [ColumnKey.mime]: null,
-        }))
+        })
       }
     },
     [table, setFilterQuery]

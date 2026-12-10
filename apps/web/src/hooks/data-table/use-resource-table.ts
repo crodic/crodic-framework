@@ -13,6 +13,7 @@ import {
   getSortingStateParser,
 } from '@/lib/data-table-parsers'
 import type { ColumnFilterItem, FilterVariant } from '@/lib/data-table-types'
+import type { InferParsers } from '@/lib/data-table-types'
 import {
   getDataTableColumnId,
   getDataTableLeafColumnDefs,
@@ -24,7 +25,6 @@ import {
   type RestQueryParams as QueryParams,
 } from '@/lib/query-builder'
 import { useDataTable, type UseDataTableProps } from '@/hooks/use-data-table'
-import type { InferParsers } from '@/hooks/use-get-filter-params'
 
 type FilterParsers = Record<string, SingleParser<any>>
 export type ResourceQueryBuilderFn<TParsers extends FilterParsers> = (

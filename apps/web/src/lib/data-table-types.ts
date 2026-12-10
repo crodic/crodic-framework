@@ -4,6 +4,7 @@ import type {
   Row,
   RowData,
 } from '@tanstack/react-table'
+import type { SingleParser } from 'nuqs'
 import type { DataTableFeatures } from '@/lib/data-table-features'
 import type {
   FILTER_OPERATORS,
@@ -134,4 +135,10 @@ export type DataTableColumnConfigsQuery<
 export interface DataTableRowAction<TData extends RowData> {
   row: Row<DataTableFeatures, TData>
   variant: 'update' | 'delete'
+}
+
+/** API value types derived from scalar parsers, independent of URL state hooks. */
+export type InferParser<T> = T extends SingleParser<infer R> ? R : never
+export type InferParsers<T extends Record<string, SingleParser<any>>> = {
+  [K in keyof T]?: InferParser<T[K]>
 }
