@@ -1,4 +1,9 @@
 import {
+  discoveryAffinity,
+  loadDiscoveryInterests,
+  postMatchesInterest,
+} from '../../../common/discovery/discovery';
+import {
   AllowedFilter,
   AllowedSort,
   QueryBuilder,
@@ -142,14 +147,44 @@ export class CosplayerService {
       );
     }
 
-    qb.orderBy('profile.isVerified', 'DESC')
+    const interests = await loadDiscoveryInterests(
+      this.dataSource,
+      currentUserId,
+    );
+    const affinity = discoveryAffinity(
+      interests,
+      (parameter) =>
+        `EXISTS (SELECT 1 FROM posts candidate
+        WHERE candidate.author_id = profile.user_id
+          AND candidate.deleted_at IS NULL AND candidate.is_public = true
+          AND candidate.status = 'published'
+          AND ${postMatchesInterest('candidate', parameter)})`,
+    );
+    qb.addSelect(affinity.score, 'discovery_affinity')
+      .addSelect(affinity.reason, 'discovery_reason')
+      .setParameters(affinity.parameters)
+      .orderBy('discovery_affinity', 'DESC')
+      .addOrderBy('profile.isVerified', 'DESC')
       .addOrderBy('profile.rankingScore', 'DESC')
       .addOrderBy('profile.totalLikesCount', 'DESC')
       .addOrderBy('profile.albumsCount', 'DESC')
-      .take(limit);
+      .addOrderBy('profile.id', 'ASC')
+      .take(
+        Number.isFinite(limit)
+          ? Math.max(1, Math.min(24, Math.floor(limit)))
+          : 4,
+      );
 
-    const profiles = await qb.getMany();
-    return this.attachFrameVisuals(profiles.map((p) => this.toSummaryDto(p)));
+    const { entities: profiles, raw } = await qb.getRawAndEntities();
+    const reasons = new Map(
+      raw.map((row) => [String(row.profile_id), row.discovery_reason]),
+    );
+    return this.attachFrameVisuals(
+      profiles.map((profile) => ({
+        ...this.toSummaryDto(profile),
+        recommendationTag: reasons.get(String(profile.id)) || undefined,
+      })),
+    );
   }
 
   /**

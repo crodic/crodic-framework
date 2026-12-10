@@ -27,7 +27,9 @@ import { useTranslations } from "next-intl";
 import { getPosts } from "@/services/posts";
 import { useAuthStore } from "@/store/use-auth-store";
 import { getCosplayers } from "@/services/cosplayer";
-import { CreatorStrip } from "@/components/cosplayer/creator-strip";
+import { RecommendedCosplayers } from "./recommended-cosplayers";
+import { TrendingTagsBar } from "@/components/feed/trending-tags-bar";
+import { useProfile } from "@/hooks/use-profile";
 
 export function ExploreFeed() {
   const t = useTranslations("Explore");
@@ -59,6 +61,7 @@ export function ExploreFeed() {
   const isHydrating = useAuthStore((state) => state.isHydrating);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
+  const { data: currentUser } = useProfile();
   const effectiveSearch = searchQuery;
 
   const {
@@ -71,11 +74,18 @@ export function ExploreFeed() {
     isFetchingNextPage: loadingMorePosts,
     isFetchNextPageError: postsNextPageError,
   } = useInfiniteQuery({
-    queryKey: ["explore-posts", effectiveSearch, activeTab, isAuthenticated],
+    queryKey: [
+      "explore-posts",
+      effectiveSearch,
+      activeTab,
+      isAuthenticated,
+      currentUser?.id,
+    ],
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
       getPosts({
         search: effectiveSearch || undefined,
+        sort: effectiveSearch ? undefined : "-discovery",
         page: pageParam,
         limit: 24,
         postType: activeTab === "works" ? "photoset,single" : undefined,
@@ -110,7 +120,9 @@ export function ExploreFeed() {
       const page = lastPage.meta?.currentPage ?? 1;
       return page < (lastPage.meta?.totalPages ?? 1) ? page + 1 : undefined;
     },
-    enabled: activeTab === "cosplayers" || activeTab === "all",
+    enabled:
+      activeTab === "cosplayers" ||
+      (activeTab === "all" && Boolean(searchQuery)),
   });
 
   const filteredItems = useMemo(() => {
@@ -132,6 +144,12 @@ export function ExploreFeed() {
   return (
     <div className="space-y-6">
       <h1 className="page-title">{tNav("explore")}</h1>
+      {activeTab === "all" && !searchQuery && (
+        <>
+          <RecommendedCosplayers />
+          <TrendingTagsBar />
+        </>
+      )}
       {/* Category filters */}
       <div className="space-y-4">
         {/* Category Tabs */}
@@ -180,10 +198,6 @@ export function ExploreFeed() {
             {t("clearSearch")}
           </button>
         </div>
-      )}
-
-      {activeTab === "all" && !searchQuery && (
-        <CreatorStrip cosplayers={cosplayers} isLoading={isLoadingCosplayers} />
       )}
 
       {/* 2. MATCHING COSPLAYERS STRIP */}
@@ -273,7 +287,12 @@ export function ExploreFeed() {
 
       {/* 3. MAIN EXPLORE GRID */}
       {activeTab !== "cosplayers" && (
-        <section>
+        <section className="space-y-4">
+          {!searchQuery && (
+            <h2 className="text-foreground text-lg font-bold text-balance sm:text-xl">
+              {t("discoverWorks")}
+            </h2>
+          )}
           {isLoadingPosts || isHydrating ? (
             <div
               className="grid grid-cols-2 items-start gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4"

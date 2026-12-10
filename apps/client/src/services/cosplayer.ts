@@ -18,6 +18,7 @@ export interface CosplayerCharacterResDto {
 }
 
 export interface CosplayerSummaryResDto {
+  recommendationTag?: string;
   id: string;
   userId: string;
   slug: string;

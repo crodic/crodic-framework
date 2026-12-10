@@ -1348,6 +1348,13 @@
     "deleteCommentConfirmDesc": "Bạn có chắc muốn xóa bình luận này không? Hành động này không thể hoàn tác."
   },
   "Explore": {
+    "recommendedCosplayers": "Cosplayer dành cho bạn",
+    "recommendationsDescription": "Tìm thêm những gương mặt mới cùng gu cosplay.",
+    "recommendationReason": "Vì bạn quan tâm {topic}",
+    "recommendationPopular": "Gương mặt nổi bật để bạn khám phá",
+    "followCreator": "Theo dõi {name}",
+    "followingCreator": "Đang theo dõi…",
+    "discoverWorks": "Tác phẩm để bạn khám phá",
     "loadMore": "Xem thêm",
     "loadingMore": "Đang tải thêm...",
     "title": "Khám Phá Vũ Trụ Cosplay",

@@ -8,7 +8,6 @@ import { ListError } from "@/components/common/list-error";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { CreatePostCard } from "./create-post-card";
-import { TrendingTagsBar } from "./trending-tags-bar";
 import { FeedPostCard } from "./feed-post-card";
 import { getFollowingFeed, type PostSummaryResDto } from "@/services/posts";
 import { useAuthStore } from "@/store/use-auth-store";
@@ -37,9 +36,6 @@ export function FeedView() {
     <div className="mx-auto w-full max-w-[680px] space-y-5">
       {/* 1. Create Post Status Box */}
       <CreatePostCard />
-
-      {/* 2. Trending Tags Bar */}
-      <TrendingTagsBar />
 
       {/* 3. Section Title */}
       <div className="flex items-center justify-between pt-1">

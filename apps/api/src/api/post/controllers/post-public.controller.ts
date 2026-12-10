@@ -48,6 +48,7 @@ export class PostPublicController {
         AllowedFilter.exact('tagId'),
       ],
       sorts: [
+        'discovery',
         'publishedAt',
         'trendingScore',
         'likesCount',

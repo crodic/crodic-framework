@@ -1,4 +1,9 @@
 import {
+  discoveryAffinity,
+  loadDiscoveryInterests,
+  postMatchesInterest,
+} from '../../../common/discovery/discovery';
+import {
   BadRequestException,
   ForbiddenException,
   Injectable,
@@ -14,6 +19,7 @@ import { EEmailLogSource } from '../../../common/constants/entity.enum';
 import { Paginated } from '../../../common/dto/offset-pagination/paginated.dto';
 import {
   AllowedFilter,
+  AllowedSort,
   QueryBuilder,
   QueryParams,
 } from '../../../common/query-builder';
@@ -133,6 +139,13 @@ export class PostService {
       .andWhere('post.status = :publishedStatus', {
         publishedStatus: EPostStatus.PUBLISHED,
       });
+
+    const discoveryRequested = String(query.sort || '')
+      .split(',')
+      .some((sort) => sort.replace(/^-/, '') === 'discovery');
+    const interests = discoveryRequested
+      ? await loadDiscoveryInterests(this.dataSource, currentUserId)
+      : [];
 
     const paginated = await QueryBuilder.for(baseQb, query)
       .allowedFilters([
@@ -270,6 +283,44 @@ export class PostService {
         }),
       ])
       .allowedSorts([
+        AllowedSort.callback('discovery', (qb) => {
+          const affinity = discoveryAffinity(interests, (parameter) =>
+            postMatchesInterest('post', parameter),
+          );
+          const novelty = currentUserId
+            ? `CASE WHEN post.author_id = :discoveryUserId OR EXISTS (
+                SELECT 1 FROM user_follows f WHERE f.follower_id = :discoveryUserId
+                  AND f.following_id = post.author_id) THEN 0.35 ELSE 1 END`
+            : '1';
+          const score = `(${novelty} * (1 + ${affinity.score}) *
+            (1 + LN(1 + GREATEST(0, post.likes_count) * 3
+              + GREATEST(0, post.comments_count) * 5 + GREATEST(0, post.views_count) * 0.05
+              + GREATEST(0, post.trending_score))) /
+            POWER(1 + GREATEST(0, EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP -
+              COALESCE(post.published_at, post.created_at))) / 86400) / 7, 1.2))`;
+          qb.setParameters({
+            ...affinity.parameters,
+            discoveryUserId: currentUserId,
+          });
+          // Keep author ranks stable when TypeORM fetches a page's IDs in a second query.
+          const ranked = qb
+            .clone()
+            .select('post.id', 'post_id')
+            .addSelect(
+              `ROW_NUMBER() OVER (PARTITION BY post.author_id
+              ORDER BY ${score} DESC, post.id DESC)`,
+              'author_rank',
+            );
+          qb.addCommonTableExpression(ranked, 'discovery_ranked')
+            .addSelect(score, 'discovery_score')
+            .addSelect(
+              `(SELECT author_rank FROM discovery_ranked WHERE post_id = post.id)`,
+              'discovery_author_rank',
+            )
+            .orderBy('discovery_author_rank', 'ASC')
+            .addOrderBy('discovery_score', 'DESC')
+            .addOrderBy('post.id', 'DESC');
+        }),
         'publishedAt',
         'trendingScore',
         'likesCount',

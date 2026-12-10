@@ -60,6 +60,7 @@ describe('CosplayerService', () => {
     };
 
     dataSource = {
+      query: jest.fn().mockResolvedValue([]),
       transaction: jest.fn().mockImplementation(async (cb) => {
         const em = {
           findOne: jest
@@ -202,20 +203,28 @@ describe('CosplayerService', () => {
         orderBy: jest.fn().mockReturnThis(),
         addOrderBy: jest.fn().mockReturnThis(),
         take: jest.fn().mockReturnThis(),
-        getMany: jest.fn().mockResolvedValue([
-          {
-            id: id('1'),
-            userId: id('101'),
-            slug: 'enakorin',
-            displayName: 'Enako',
-            roleBadge: 'Cosplayer',
-            isVerified: true,
-            rankingScore: 100,
-            user: { id: id('101'), deletedAt: null },
-          },
-        ]),
+        addSelect: jest.fn().mockReturnThis(),
+        setParameters: jest.fn().mockReturnThis(),
+        getRawAndEntities: jest.fn().mockResolvedValue({
+          raw: [{ profile_id: '1', discovery_reason: 'Genshin Impact' }],
+          entities: [
+            {
+              id: id('1'),
+              userId: id('101'),
+              slug: 'enakorin',
+              displayName: 'Enako',
+              roleBadge: 'Cosplayer',
+              isVerified: true,
+              rankingScore: 100,
+              user: { id: id('101'), deletedAt: null },
+            },
+          ],
+        }),
       };
       profileRepo.createQueryBuilder.mockReturnValue(qbMock);
+      dataSource.query.mockResolvedValue([
+        { id: '42', name: 'Genshin Impact', weight: 5 },
+      ]);
 
       const res = await service.getSuggested(id('100'), 4);
 
@@ -232,6 +241,20 @@ describe('CosplayerService', () => {
       );
       expect(res).toHaveLength(1);
       expect(res[0].displayName).toBe('Enako');
+      expect(res[0].recommendationTag).toBe('Genshin Impact');
+      expect(qbMock.setParameters).toHaveBeenCalledWith({
+        discoveryTag0: '42',
+        discoveryTag0Name: 'Genshin Impact',
+        discoveryTag0Weight: 5,
+      });
+      expect(qbMock.andWhere).toHaveBeenCalledWith(
+        expect.stringContaining('NOT EXISTS'),
+        { currentUserId: id('100') },
+      );
+      await service.getSuggested(undefined, Number.NaN);
+      expect(qbMock.take).toHaveBeenLastCalledWith(4);
+      await service.getSuggested(undefined, 1000);
+      expect(qbMock.take).toHaveBeenLastCalledWith(24);
     });
   });
 
