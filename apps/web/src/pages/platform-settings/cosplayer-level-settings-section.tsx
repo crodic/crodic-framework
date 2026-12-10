@@ -2,15 +2,12 @@ import { useEffect, useMemo } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  getCoreRowModel,
-  useReactTable,
-  type ColumnDef,
-} from '@tanstack/react-table'
+import type { ColumnDef } from '@/types/table'
 import { Crown, Info, Loader2, Save } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
+import { useDataTable } from '@/hooks/use-data-table'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -157,7 +154,7 @@ export function CosplayerLevelSettingsSection() {
           />
         ),
         cell: ({ row }) => {
-          const idx = row.index
+          const idx = row.original.level - 1
           return (
             <FormField
               control={levelForm.control}
@@ -196,7 +193,7 @@ export function CosplayerLevelSettingsSection() {
           />
         ),
         cell: ({ row }) => {
-          const idx = row.index
+          const idx = row.original.level - 1
           return (
             <FormField
               control={levelForm.control}
@@ -224,7 +221,7 @@ export function CosplayerLevelSettingsSection() {
           />
         ),
         cell: ({ row }) => {
-          const idx = row.index
+          const idx = row.original.level - 1
           return (
             <FormField
               control={levelForm.control}
@@ -280,11 +277,17 @@ export function CosplayerLevelSettingsSection() {
     [frames, levelForm, t]
   )
 
-  const table = useReactTable({
+  const { table } = useDataTable({
+    mode: 'client',
     data: levelFields,
     columns,
     getRowId: (row) => String(row.level),
-    getCoreRowModel: getCoreRowModel(),
+    initialState: { pagination: { pageIndex: 0, pageSize: 50 } },
+    queryKeys: {
+      page: 'levelPage',
+      perPage: 'levelPageSize',
+      sort: 'levelSort',
+    },
   })
 
   return (

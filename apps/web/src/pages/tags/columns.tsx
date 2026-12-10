@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { format, formatDistanceToNow } from 'date-fns'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from '@/types/table'
 import { vi } from 'date-fns/locale'
 import type { TFunction } from 'i18next'
 import {
@@ -20,13 +20,14 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
+import { getDataTableSelectColumn } from '@/components/data-table/data-table-select-column'
 import {
   TableRowAction,
   TableRowActions,
@@ -153,32 +154,7 @@ export function getTagsTableColumns({
   onDelete,
 }: TagColumnsOptions): ColumnDef<TagSummary>[] {
   return [
-    {
-      id: 'select',
-      header: ({ table }) => (
-        <Checkbox
-          aria-label={t('tags.actions.selectAll')}
-          className='translate-y-0.5'
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && 'indeterminate')
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          aria-label={t('tags.actions.selectRow')}
-          className='translate-y-0.5'
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-        />
-      ),
-      enableHiding: false,
-      enableSorting: false,
-      size: 40,
-      minSize: 40,
-    },
+    getDataTableSelectColumn<TagSummary>({ size: 32 }),
     {
       id: TagColumnKey.name,
       accessorFn: (row) => row.name,
@@ -362,12 +338,10 @@ export function getTagsTableColumns({
         </span>
       ),
     },
-    {
-      id: 'actions',
-      size: 56,
-      enableSorting: false,
-      enableHiding: false,
-      cell: ({ row }) => {
+    getDataTableActionsColumn<TagSummary>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => {
         const tag = row.original
         return (
           <div
@@ -433,7 +407,9 @@ export function getTagsTableColumns({
           </div>
         )
       },
-    },
+      size: 56,
+      enableHiding: false,
+    }),
   ]
 }
 

@@ -1,7 +1,8 @@
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from '@/types/table'
 import type { TFunction } from 'i18next'
 import { Edit2, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
 import {
   TableRowAction,
@@ -158,9 +159,10 @@ export function getAvatarFrameColumns({
       enableColumnFilter: true,
       enableSorting: true,
     },
-    {
-      id: 'actions',
-      cell: ({ row }) => (
+    getDataTableActionsColumn<AdminAvatarFrameItem>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => (
         <TableRowActions>
           <TableRowAction
             label={t('cosplayerLevels.editFrameAria', 'Edit frame')}
@@ -178,7 +180,6 @@ export function getAvatarFrameColumns({
       ),
       size: 48,
       enableHiding: false,
-      enableSorting: false,
-    },
+    }),
   ]
 }

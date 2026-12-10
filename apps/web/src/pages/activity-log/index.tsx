@@ -4,17 +4,16 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
 import { getActivitiesTableColumns } from './columns'
 import { useDataLogOverview } from './queries'
-import { activityLogActions, type ActivityLogSchema, ColumnKey } from './schema'
+import { activityLogActions, ColumnKey, type ActivityLogSchema } from './schema'
 
 const activitiesFilterParsers = {
   entityId: parseAsString.withDefault(''),
@@ -40,7 +39,7 @@ export function PageActivityLogOverview() {
     []
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof activitiesFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof activitiesFilterParsers> =
     useCallback((builder, filter, search) => {
       builder
         .filter('subjectId', filter.entityId)
@@ -54,7 +53,7 @@ export function PageActivityLogOverview() {
       }
     }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     ActivityLogSchema,
     typeof activitiesFilterParsers
   >({
@@ -63,7 +62,7 @@ export function PageActivityLogOverview() {
     filterParsers: activitiesFilterParsers,
     queryHook: useDataLogOverview,
     buildQuery,
-    initialColumnPinning: { right: ['actions'] },
+    initialColumnPinning: { end: ['actions'] },
     getRowId: (row) => row.id,
   })
 
@@ -86,9 +85,7 @@ export function PageActivityLogOverview() {
           onClickRowAction={handleRowClick}
           isFetching={isFetching}
         >
-          <DataTableToolbar table={table}>
-            <DataTableSortList table={table} />
-          </DataTableToolbar>
+          <DataTableToolbar table={table}></DataTableToolbar>
         </DataTable>
       </Main>
     </>

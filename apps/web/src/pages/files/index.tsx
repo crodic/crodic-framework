@@ -7,7 +7,6 @@ import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -16,15 +15,15 @@ import {
   FileDropzoneOverlay,
   FileGridToolbar,
   FileGridView,
+  FileInspector,
   FilesHeader,
   FilesSubSidebar,
   FolderCardGrid,
   FolderDialog,
-  FileInspector,
-  PreviewDialog,
-  RenameFileDialog,
   MoveFileDialog,
+  PreviewDialog,
   QuickFilterChips,
+  RenameFileDialog,
   ShareUrlDialog,
   StorageCategoryCards,
 } from './components'
@@ -370,9 +369,7 @@ export function PageFileOverview() {
                   onClickRowAction={handleInspectFile}
                   isFetching={isFetching}
                 >
-                  <DataTableToolbar table={table}>
-                    <DataTableSortList table={table} />
-                  </DataTableToolbar>
+                  <DataTableToolbar table={table}></DataTableToolbar>
                 </DataTable>
               </div>
             )}

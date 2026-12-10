@@ -7,13 +7,12 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Button } from '@/components/ui/button'
 import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { getCountriesTableColumns } from '../columns/countries-columns'
 import {
@@ -63,7 +62,7 @@ export function CountriesTab() {
     [regions, handleEdit, handleDelete]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof countryFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof countryFilterParsers> =
     useCallback((builder, filter) => {
       builder
         .filter('name', filter.name)
@@ -71,7 +70,7 @@ export function CountriesTab() {
         .filter('regionId', filter.regionId)
     }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     CountrySchema,
     typeof countryFilterParsers
   >({
@@ -87,7 +86,7 @@ export function CountriesTab() {
     filterParsers: countryFilterParsers,
     queryHook: useCountriesQuery,
     buildQuery,
-    initialColumnPinning: { right: ['actions'] },
+    initialColumnPinning: { end: ['actions'] },
     getRowId: (row) => row.id,
   })
 
@@ -118,7 +117,6 @@ export function CountriesTab() {
             <PlusIcon className='mr-1 size-4' />
             {t('locations.country.createBtn', 'Add Country')}
           </Button>
-          <DataTableSortList table={table} />
         </DataTableToolbar>
       </DataTable>
 

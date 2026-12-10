@@ -1,11 +1,12 @@
 'use client'
 
 import * as React from 'react'
-import type { Table } from '@tanstack/react-table'
+import type { ReactTable, RowData } from '@tanstack/react-table'
+import i18n from '@/i18n'
+import { cn } from 'cn'
 import { Download, FileCode, FileSpreadsheet } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { cn } from '@/lib/utils'
+import type { DataTableFeatures } from '@/lib/data-table-features'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -23,50 +24,79 @@ import {
   type ExportMode,
 } from './data-table-export.helper'
 
-export interface DataTableExportProps<TData> {
-  table: Table<TData>
+export interface DataTableExportProps<TData extends RowData> {
+  table: ReactTable<DataTableFeatures, TData, unknown>
   filename?: string
   align?: 'start' | 'center' | 'end'
   className?: string
   disabled?: boolean
 }
 
-export function DataTableExport<TData>({
+export function DataTableExport<TData extends RowData>({
   table,
   filename = 'table-export',
   align = 'end',
   className,
   disabled = false,
 }: DataTableExportProps<TData>) {
-  const { t } = useTranslation()
+  return (
+    <table.Subscribe
+      selector={(state) => ({
+        filteredCount: table.getFilteredRowModel().rows.length,
+        selectedCount: Object.values(state.rowSelection || {}).filter(Boolean)
+          .length,
+      })}
+    >
+      {({ selectedCount, filteredCount }) => (
+        <DataTableExportContent
+          table={table}
+          filename={filename}
+          align={align}
+          className={className}
+          disabled={disabled}
+          selectedCount={selectedCount}
+          filteredCount={filteredCount}
+        />
+      )}
+    </table.Subscribe>
+  )
+}
 
-  const selectedCount = table.getFilteredSelectedRowModel().rows.length
-  const filteredCount = table.getFilteredRowModel().rows.length
+interface DataTableExportContentProps<TData extends RowData> {
+  table: ReactTable<DataTableFeatures, TData, unknown>
+  filename: string
+  align: 'start' | 'center' | 'end'
+  className?: string
+  disabled: boolean
+  selectedCount: number
+  filteredCount: number
+}
 
+function DataTableExportContent<TData extends RowData>({
+  table,
+  filename,
+  align,
+  className,
+  disabled,
+  selectedCount,
+  filteredCount,
+}: DataTableExportContentProps<TData>) {
   const handleExport = React.useCallback(
     (format: ExportFormat, mode: ExportMode) => {
       try {
         const result = exportTableData(table, {
+          filename,
           format,
           mode,
-          filename,
         })
 
         if (result.rowCount === 0) {
-          toast.warning(
-            t(
-              'dataTable.export.noData',
-              'No data available to export in the selected range'
-            )
-          )
+          toast.warning('No data available to export in the selected range')
           return
         }
 
         toast.success(
-          t('dataTable.export.success', {
-            count: result.rowCount,
-            defaultValue: `Exported ${result.rowCount} records to ${result.filename}`,
-          })
+          `Exported ${result.rowCount} records to ${result.filename}`
         )
       } catch (error) {
         toast.error(
@@ -74,14 +104,14 @@ export function DataTableExport<TData>({
         )
       }
     },
-    [filename, t, table]
+    [filename, table]
   )
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          aria-label={t('dataTable.export.export', 'Export')}
+          aria-label='Export table data'
           variant='outline'
           size='sm'
           className={cn('h-8 font-normal', className)}
@@ -91,7 +121,7 @@ export function DataTableExport<TData>({
             className='text-muted-foreground mr-1.5 size-4'
             aria-hidden='true'
           />
-          <span>{t('dataTable.export.export', 'Export')}</span>
+          <span>{i18n.t('dataTable.export')}</span>
           {selectedCount > 0 && (
             <Badge
               variant='secondary'
@@ -105,7 +135,7 @@ export function DataTableExport<TData>({
       <DropdownMenuContent align={align} className='w-56'>
         <DropdownMenuGroup>
           <DropdownMenuLabel className='text-muted-foreground text-xs font-semibold tracking-wider uppercase'>
-            {t('dataTable.export.exportAsCsv', 'CSV (Excel)')}
+            {i18n.t('dataTable.csv_excel')}
           </DropdownMenuLabel>
           <DropdownMenuItem
             disabled={selectedCount === 0}
@@ -118,10 +148,7 @@ export function DataTableExport<TData>({
                 aria-hidden='true'
               />
               <span>
-                {t('dataTable.export.selectedRows', {
-                  count: selectedCount,
-                  defaultValue: `Selected (${selectedCount})`,
-                })}
+                {i18n.t('dataTable.selected')} ({selectedCount})
               </span>
             </span>
           </DropdownMenuItem>
@@ -134,12 +161,7 @@ export function DataTableExport<TData>({
                 className='text-muted-foreground size-3.5'
                 aria-hidden='true'
               />
-              <span>
-                {t('dataTable.export.filteredRows', {
-                  count: filteredCount,
-                  defaultValue: `All filtered (${filteredCount})`,
-                })}
-              </span>
+              <span>All filtered ({filteredCount})</span>
             </span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
@@ -148,7 +170,7 @@ export function DataTableExport<TData>({
 
         <DropdownMenuGroup>
           <DropdownMenuLabel className='text-muted-foreground text-xs font-semibold tracking-wider uppercase'>
-            {t('dataTable.export.exportAsJson', 'JSON Format')}
+            {i18n.t('dataTable.json_format')}
           </DropdownMenuLabel>
           <DropdownMenuItem
             disabled={selectedCount === 0}
@@ -161,10 +183,7 @@ export function DataTableExport<TData>({
                 aria-hidden='true'
               />
               <span>
-                {t('dataTable.export.selectedRows', {
-                  count: selectedCount,
-                  defaultValue: `Selected (${selectedCount})`,
-                })}
+                {i18n.t('dataTable.selected')} ({selectedCount})
               </span>
             </span>
           </DropdownMenuItem>
@@ -177,12 +196,7 @@ export function DataTableExport<TData>({
                 className='text-muted-foreground size-3.5'
                 aria-hidden='true'
               />
-              <span>
-                {t('dataTable.export.filteredRows', {
-                  count: filteredCount,
-                  defaultValue: `All filtered (${filteredCount})`,
-                })}
-              </span>
+              <span>All filtered ({filteredCount})</span>
             </span>
           </DropdownMenuItem>
         </DropdownMenuGroup>

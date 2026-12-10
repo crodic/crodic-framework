@@ -1,5 +1,5 @@
-import type { ColumnDef } from '@tanstack/react-table'
 import i18n from '@/i18n'
+import type { ColumnDef } from '@/types/table'
 import {
   CalendarDays,
   EditIcon,
@@ -11,6 +11,7 @@ import {
   Users,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
 import {
   TableRowAction,
@@ -235,10 +236,10 @@ export function getEventsTableColumns({
       ),
       enableSorting: false,
     },
-    {
-      id: 'actions',
-      header: () => null,
-      cell: ({ row }) => {
+    getDataTableActionsColumn<Event>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => {
         const event = row.original
         return (
           <TableRowActions>
@@ -274,7 +275,6 @@ export function getEventsTableColumns({
         )
       },
       size: 56,
-      enableSorting: false,
-    },
+    }),
   ]
 }

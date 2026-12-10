@@ -2,16 +2,17 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Edit2Icon, RotateCcw, Trash2Icon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
-import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
-import { HardDeleteAccountButton } from '@/components/common/hard-delete-account-button'
-import { RestoreAlertDialog } from '@/components/common/restore-alert-dialog'
 import {
-  TableRowAction,
-  TableRowActions,
-} from '@/components/data-table/table-row-actions'
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu'
+import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
+import { HardDeleteAccountDialog } from '@/components/common/hard-delete-account-button'
+import { RestoreAlertDialog } from '@/components/common/restore-alert-dialog'
 import { deleteAdmin, restoreAdmin } from './queries'
 import { type AdminSchema } from './schema'
 
@@ -21,6 +22,8 @@ export default function ComponentTableRowActions({
   row: { original: AdminSchema }
 }) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
+  const [isHardDeleteOpen, setIsHardDeleteOpen] = useState(false)
   const id = useAuthStore((s) => s.id)
   const ability = useAuthStore((s) => s.ability)
   const canRestore =
@@ -69,106 +72,74 @@ export default function ComponentTableRowActions({
     restoreAdminMutation.mutate(adminId)
   }
 
-  if (isDeleted) {
-    return (
-      <TableRowActions>
-        {isShowRestoreDialog && (
-          <RestoreAlertDialog
-            open={isShowRestoreDialog}
-            onOpenChange={(open) => setIsShowRestoreDialog(open)}
-            handleRestore={() => handleRestore(row.original.id)}
-            isLoading={restoreAdminMutation.isPending}
-          />
-        )}
-        {canRestore ? (
-          <TableRowAction
-            label={
-              <>
-                {canRestore
-                  ? t('buttons.restore', 'Restore')
-                  : t(
-                      'adminUsers.errors.noPermissionRestore',
-                      'Bạn không có quyền khôi phục quản trị viên này. Vui lòng liên hệ Quản trị viên cấp cao.'
-                    )}
-              </>
-            }
-            icon={
-              <RotateCcw
-                size={16}
-                aria-hidden='true'
-                className='text-primary dark:text-primary'
-              />
-            }
-            onSelect={() => setIsShowRestoreDialog(true)}
-            disabled={restoreAdminMutation.isPending}
-          />
-        ) : (
-          <TableRowAction
-            label={
-              <>
-                {canRestore
-                  ? t('buttons.restore', 'Restore')
-                  : t(
-                      'adminUsers.errors.noPermissionRestore',
-                      'Bạn không có quyền khôi phục quản trị viên này. Vui lòng liên hệ Quản trị viên cấp cao.'
-                    )}
-              </>
-            }
-            icon={
-              <RotateCcw
-                size={16}
-                aria-hidden='true'
-                className='text-muted-foreground'
-              />
-            }
-            disabled={true}
-          />
-        )}
-        <HardDeleteAccountButton
-          id={row.original.id}
-          subject='ADMIN'
-          iconOnly
-        />
-      </TableRowActions>
-    )
-  }
-
+  const isSelf = row.original.id === id
+  const canHardDelete = ability.can('delete', 'ADMIN') && !isSelf
   return (
-    <TableRowActions>
+    <>
+      <DropdownMenuContent align='end'>
+        {isDeleted ? (
+          <>
+            <DropdownMenuItem
+              onSelect={() => setIsShowRestoreDialog(true)}
+              disabled={!canRestore || restoreAdminMutation.isPending}
+            >
+              <RotateCcw className='size-4' aria-hidden='true' />
+              {t('buttons.restore', 'Restore')}
+            </DropdownMenuItem>
+            {canHardDelete && (
+              <DropdownMenuItem
+                variant='destructive'
+                onSelect={() => setIsHardDeleteOpen(true)}
+              >
+                <Trash2Icon className='size-4' aria-hidden='true' />
+                {t('adminUsers.actions.hardDelete')}
+              </DropdownMenuItem>
+            )}
+          </>
+        ) : (
+          <>
+            <DropdownMenuItem
+              onSelect={() => navigate(`/admins/${row.original.id}/edit`)}
+              disabled={isSelf}
+            >
+              <Edit2Icon className='size-4' aria-hidden='true' />
+              {t('buttons.edit')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              variant='destructive'
+              onSelect={() => setIsShowDeleteDialog(true)}
+              disabled={isSelf}
+            >
+              <Trash2Icon className='size-4' aria-hidden='true' />
+              {t('buttons.delete')}
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
       {isShowDeleteDialog && (
         <DeleteAlertDialog
           open={isShowDeleteDialog}
-          onOpenChange={(open) => setIsShowDeleteDialog(open)}
+          onOpenChange={setIsShowDeleteDialog}
           handleDelete={() => handleDelete(row.original.id)}
           isLoading={deleteUserMutation.isPending}
         />
       )}
-      <TableRowAction
-        label={t('adminUsers.actions.edit', 'Edit admin')}
-        icon={
-          <Edit2Icon
-            size={16}
-            aria-hidden='true'
-            className={
-              row.original.id === id ? 'text-primary/50' : 'text-primary'
-            }
-          />
-        }
-        to={`/admins/${row.original.id}/edit`}
-        disabled={row.original.id === id}
-      />
-      <TableRowAction
-        label={t('adminUsers.actions.delete', 'Delete admin')}
-        icon={
-          <Trash2Icon
-            size={16}
-            aria-hidden='true'
-            className='text-destructive'
-          />
-        }
-        onSelect={() => setIsShowDeleteDialog(true)}
-        disabled={row.original.id === id}
-      />
-    </TableRowActions>
+      {isShowRestoreDialog && (
+        <RestoreAlertDialog
+          open={isShowRestoreDialog}
+          onOpenChange={setIsShowRestoreDialog}
+          handleRestore={() => handleRestore(row.original.id)}
+          isLoading={restoreAdminMutation.isPending}
+        />
+      )}
+      {isDeleted && (
+        <HardDeleteAccountDialog
+          id={row.original.id}
+          subject='ADMIN'
+          open={isHardDeleteOpen}
+          onOpenChange={setIsHardDeleteOpen}
+        />
+      )}
+    </>
   )
 }

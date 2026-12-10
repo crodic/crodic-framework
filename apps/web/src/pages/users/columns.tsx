@@ -1,6 +1,6 @@
 import { format } from 'date-fns'
-import type { ColumnDef } from '@tanstack/react-table'
 import i18n from '@/i18n'
+import type { ColumnDef } from '@/types/table'
 import {
   BadgeCheck,
   Calendar,
@@ -10,39 +10,15 @@ import {
   UserRoundCheckIcon,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Checkbox } from '@/components/ui/checkbox'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
+import { getDataTableSelectColumn } from '@/components/data-table/data-table-select-column'
 import { ColumnKey, type UserSchema } from '../users/schema'
 import ComponentTableRowActions from './component-table-row-action'
 
 export function getUsersTableColumns(): ColumnDef<UserSchema>[] {
   return [
-    {
-      id: 'select',
-      header: ({ table }) => (
-        <Checkbox
-          aria-label='Select all'
-          className='translate-y-0.5'
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && 'indeterminate')
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          aria-label='Select row'
-          className='translate-y-0.5'
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-        />
-      ),
-      enableHiding: false,
-      enableSorting: false,
-      size: 40,
-      minSize: 40,
-    },
+    getDataTableSelectColumn<UserSchema>({ size: 32 }),
     {
       id: ColumnKey.id,
       accessorFn: (row) => row.id,
@@ -242,20 +218,12 @@ export function getUsersTableColumns(): ColumnDef<UserSchema>[] {
       ),
       enableColumnFilter: true,
     },
-    {
-      id: 'actions',
-      accessorKey: 'actions',
-      header: ({ column }) => (
-        <DataTableColumnHeader
-          column={column}
-          label={i18n.t('users.table.actions')}
-        />
-      ),
-      cell: ({ row }) => <ComponentTableRowActions row={row} />,
+    getDataTableActionsColumn<UserSchema>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => <ComponentTableRowActions row={row} />,
       size: 40,
-      enableColumnFilter: false,
       enableHiding: false,
-      enableSorting: false,
-    },
+    }),
   ]
 }

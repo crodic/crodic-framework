@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import {
   Dialog,
   DialogContent,
@@ -16,7 +16,6 @@ import {
 } from '@/components/ui/dialog'
 import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { getPostsTableColumns } from '@/pages/posts/columns'
 import { PostDetail } from '@/pages/posts/components/detail'
@@ -86,7 +85,7 @@ export function UserPostsPanel({ userId }: { userId: string }) {
     [featureMutation, handleViewPost]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof userPostsFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof userPostsFilterParsers> =
     useCallback(
       (builder, filter) => {
         builder.filter('authorId', userId)
@@ -108,13 +107,13 @@ export function UserPostsPanel({ userId }: { userId: string }) {
     data = [],
     meta,
     isFetching,
-  } = useRestResourceTable<Post, typeof userPostsFilterParsers>({
+  } = useResourceTable<Post, typeof userPostsFilterParsers>({
     columns,
     filterParsers: userPostsFilterParsers,
     queryHook: useDataAdminPostsOverview,
     buildQuery,
     initialState: {
-      columnPinning: { right: ['actions'] },
+      columnPinning: { start: [], end: ['actions'] },
       columnVisibility: { author: false },
       sorting: [{ id: PostColumnKey.createdAt, desc: true }],
     },
@@ -128,9 +127,7 @@ export function UserPostsPanel({ userId }: { userId: string }) {
         totalRows={meta?.totalItems ?? data.length}
         onClickRowAction={handleViewPost}
       >
-        <DataTableToolbar table={table}>
-          <DataTableSortList table={table} />
-        </DataTableToolbar>
+        <DataTableToolbar table={table}></DataTableToolbar>
       </DataTable>
 
       <Dialog

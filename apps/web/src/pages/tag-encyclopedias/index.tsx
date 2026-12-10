@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { format } from 'date-fns'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from '@/types/table'
 import {
   BookMarkedIcon,
   EyeIcon,
@@ -15,14 +15,13 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/data-table/data-table'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -258,7 +257,7 @@ export function PageTagEncyclopediaOverview() {
     [t]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof wikiFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof wikiFilterParsers> =
     useCallback((builder, filter) => {
       if (filter.search) {
         builder.filter('search', filter.search)
@@ -271,7 +270,7 @@ export function PageTagEncyclopediaOverview() {
       }
     }, [])
 
-  const { table, meta, isFetching } = useRestResourceTable<
+  const { table, meta, isFetching } = useResourceTable<
     TagEncyclopedia,
     typeof wikiFilterParsers
   >({
@@ -342,7 +341,6 @@ export function PageTagEncyclopediaOverview() {
               className='text-muted-foreground size-4'
               aria-hidden='true'
             />
-            <DataTableSortList table={table} />
           </div>
         </DataTableToolbar>
       </DataTable>

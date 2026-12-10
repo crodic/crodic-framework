@@ -1,6 +1,6 @@
 import { format } from 'date-fns'
-import type { ColumnDef } from '@tanstack/react-table'
 import i18n from '@/i18n'
+import type { ColumnDef } from '@/types/table'
 import { FileText, Text, TextIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'

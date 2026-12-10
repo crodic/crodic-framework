@@ -1,5 +1,5 @@
 import { format } from 'date-fns'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from '@/types/table'
 import type { TFunction } from 'i18next'
 import {
   BadgeCheckIcon,
@@ -10,6 +10,7 @@ import {
   TrashIcon,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
 import {
   TableRowAction,
@@ -207,12 +208,10 @@ export function getSeriesTableColumns({
         ),
       enableSorting: true,
     },
-    {
-      id: 'actions',
-      header: () => (
-        <span className='sr-only'>{t('series.table.actions')}</span>
-      ),
-      cell: ({ row }) => {
+    getDataTableActionsColumn<SeriesSummary>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => {
         const item = row.original
         return (
           <TableRowActions>
@@ -246,8 +245,7 @@ export function getSeriesTableColumns({
           </TableRowActions>
         )
       },
-      enablePinning: true,
       size: 140,
-    },
+    }),
   ]
 }

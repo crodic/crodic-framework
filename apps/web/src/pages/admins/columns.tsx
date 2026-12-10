@@ -1,9 +1,10 @@
-import type { ColumnDef } from '@tanstack/react-table'
 import i18n from '@/i18n'
+import type { ColumnDef } from '@/types/table'
 import { CheckSquareIcon, MailIcon, TextIcon, XSquareIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Checkbox } from '@/components/ui/checkbox'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
+import { getDataTableSelectColumn } from '@/components/data-table/data-table-select-column'
 import { type RoleSchema } from '../roles/schema'
 import ComponentTableRowActions from './component-table-row-action'
 import { ColumnKey, type AdminSchema } from './schema'
@@ -14,29 +15,7 @@ export function getAdminsTableColumns({
   roles?: RoleSchema[]
 }): ColumnDef<AdminSchema>[] {
   return [
-    {
-      id: 'select',
-      header: ({ table }) => (
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && 'indeterminate')
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label='Select all'
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label='Select row'
-        />
-      ),
-      size: 32,
-      enableSorting: false,
-      enableHiding: false,
-    },
+    getDataTableSelectColumn<AdminSchema>({ size: 32 }),
     {
       id: ColumnKey.email,
       accessorFn: (row) => row.email,
@@ -165,20 +144,12 @@ export function getAdminsTableColumns({
       enableSorting: false,
       enableColumnFilter: false,
     },
-    {
-      id: 'actions',
-      accessorKey: 'actions',
-      header: ({ column }) => (
-        <DataTableColumnHeader
-          column={column}
-          label={i18n.t('adminUsers.table.action')}
-        />
-      ),
-      cell: ({ row }) => <ComponentTableRowActions row={row} />,
+    getDataTableActionsColumn<AdminSchema>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => <ComponentTableRowActions row={row} />,
       size: 40,
-      enableColumnFilter: false,
       enableHiding: false,
-      enableSorting: false,
-    },
+    }),
   ]
 }

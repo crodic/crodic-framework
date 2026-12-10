@@ -563,7 +563,7 @@ export function useFileManagerCore() {
     columns,
     pageCount: pagedData?.meta.totalPages ?? 0,
     initialState: {
-      columnPinning: { left: ['select'], right: ['actions'] },
+      columnPinning: { start: ['select'], end: ['actions'] },
     },
     getRowId: (row) => row.public_id,
   })

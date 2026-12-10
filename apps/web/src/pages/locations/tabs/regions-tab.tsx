@@ -7,13 +7,12 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Button } from '@/components/ui/button'
 import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { getRegionsTableColumns } from '../columns/regions-columns'
 import { apiDeleteRegion, useRegionsQuery } from '../queries'
@@ -54,12 +53,12 @@ export function RegionsTab() {
     [handleEdit, handleDelete]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof regionFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof regionFilterParsers> =
     useCallback((builder, filter) => {
       builder.filter('name', filter.name)
     }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     RegionSchema,
     typeof regionFilterParsers
   >({
@@ -68,7 +67,7 @@ export function RegionsTab() {
     filterParsers: regionFilterParsers,
     queryHook: useRegionsQuery,
     buildQuery,
-    initialColumnPinning: { right: ['actions'] },
+    initialColumnPinning: { end: ['actions'] },
     getRowId: (row) => row.id,
   })
 
@@ -99,7 +98,6 @@ export function RegionsTab() {
             <PlusIcon className='mr-1 size-4' />
             {t('locations.region.createBtn', 'Add Region')}
           </Button>
-          <DataTableSortList table={table} />
         </DataTableToolbar>
       </DataTable>
 

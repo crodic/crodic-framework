@@ -2,8 +2,8 @@ import z from 'zod'
 import { useQuery } from '@tanstack/react-query'
 import { type ApiMetadata, apiMetadataSchema } from '@/global'
 import type { RestQueryParams } from '@repo/query-builder'
+import { type AsyncSelectResponse } from '@/lib/data-table-types'
 import http from '@/lib/http'
-import { type AsyncSelectResponse } from '@/components/data-table/data-table-async-select-filter'
 import {
   type CityFormSchema,
   type CitySchema,

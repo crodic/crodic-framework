@@ -1,5 +1,4 @@
-import { type ColumnDef } from '@tanstack/react-table'
-import type { QueryKeys } from '@/types/data-table'
+import { type ColumnDef, type RowData } from '@/types/table'
 import {
   parseAsInteger,
   parseAsString,
@@ -7,7 +6,8 @@ import {
   useQueryState,
   useQueryStates,
 } from 'nuqs'
-import { getSortingStateParser } from '@/lib/parsers'
+import { getSortingStateParser } from '@/lib/data-table-parsers'
+import type { DataTableQueryKeys as QueryKeys } from '@/lib/data-table-types'
 
 export type InferParser<T> = T extends SingleParser<infer R> ? R : never
 
@@ -16,7 +16,7 @@ export type InferParsers<T extends Record<string, SingleParser<any>>> = {
 }
 
 interface UseGetFilterParamsProps<
-  TData,
+  TData extends RowData,
   TParsers extends Record<string, SingleParser<any>>,
 > {
   allowedSorts?: string[]
@@ -26,7 +26,7 @@ interface UseGetFilterParamsProps<
 }
 
 export default function useGetFilterParams<
-  TData,
+  TData extends RowData,
   TParsers extends Record<string, SingleParser<any>>,
 >({
   allowedSorts = [],
@@ -46,7 +46,7 @@ export default function useGetFilterParams<
   // sorting
   const [sorting] = useQueryState(
     sortKey,
-    getSortingStateParser<TData>(allowedSorts).withDefault([])
+    getSortingStateParser(allowedSorts).withDefault([])
   )
 
   // filters (TYPE-SAFE)

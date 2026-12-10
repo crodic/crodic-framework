@@ -1,9 +1,17 @@
 'use client'
 
-import type { Column } from '@tanstack/react-table'
-import { ChevronDown, ChevronsUpDown, ChevronUp, EyeOff, X } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
-import { cn } from '@/lib/utils'
+import * as React from 'react'
+import {
+  type Column,
+  type RowData,
+  type SortDirection,
+  type SortingState,
+  Subscribe,
+} from '@tanstack/react-table'
+import i18n from '@/i18n'
+import { cn } from 'cn'
+import { ChevronDown, ChevronUp, ChevronsUpDown, EyeOff } from 'lucide-react'
+import type { DataTableFeatures } from '@/lib/data-table-features'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -13,90 +21,132 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 interface DataTableColumnHeaderProps<
-  TData,
+  TData extends RowData,
   TValue,
 > extends React.ComponentProps<typeof DropdownMenuTrigger> {
-  column: Column<TData, TValue>
+  column: Column<DataTableFeatures, TData, TValue>
   label: string
 }
 
-function SortDirectionIcon({
-  direction,
-}: {
-  direction: false | 'asc' | 'desc'
-}) {
-  if (direction === 'desc') return <ChevronDown />
-  if (direction === 'asc') return <ChevronUp />
-  return <ChevronsUpDown />
-}
-
-export function DataTableColumnHeader<TData, TValue>({
+export function DataTableColumnHeader<TData extends RowData, TValue>({
   column,
   label,
   className,
   ...props
 }: DataTableColumnHeaderProps<TData, TValue>) {
-  const { t } = useTranslation()
-
   if (!column.getCanSort() && !column.getCanHide()) {
     return <div className={cn(className)}>{label}</div>
+  }
+
+  return (
+    <Subscribe
+      source={column.table.store}
+      selector={(state) => ({
+        isVisible: state.columnVisibility[column.id] !== false,
+        sortDirection: getSortDirection(state.sorting, column.id),
+      })}
+    >
+      {(headerState) => (
+        <DataTableColumnHeaderMenu
+          column={column}
+          label={label}
+          className={className}
+          isVisible={headerState.isVisible}
+          sortDirection={headerState.sortDirection}
+          {...props}
+        />
+      )}
+    </Subscribe>
+  )
+}
+
+interface DataTableColumnHeaderMenuProps<
+  TData extends RowData,
+  TValue,
+> extends DataTableColumnHeaderProps<TData, TValue> {
+  isVisible: boolean
+  sortDirection: SortDirection | 'none'
+}
+
+function DataTableColumnHeaderMenu<TData extends RowData, TValue>({
+  column,
+  label,
+  className,
+  isVisible,
+  sortDirection,
+  ...props
+}: DataTableColumnHeaderMenuProps<TData, TValue>) {
+  function onSortDirectionChange(direction: SortDirection) {
+    if (sortDirection === direction) {
+      column.clearSorting()
+      return
+    }
+
+    column.toggleSorting(direction === 'desc', true)
   }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          'hover:bg-accent focus:ring-ring data-[state=open]:bg-accent [&_svg]:text-muted-foreground -ml-1.5 flex h-8 items-center gap-1.5 rounded-md px-2 py-1.5 focus:ring-1 focus:outline-none [&_svg]:size-4 [&_svg]:shrink-0',
+          'hover:bg-accent focus:ring-ring data-[state=open]:bg-accent [&_svg]:text-muted-foreground -ms-1.5 flex h-8 items-center gap-1.5 rounded-md px-2 py-1.5 focus:ring-1 focus:outline-none rtl:flex-row-reverse [&_svg]:size-4 [&_svg]:shrink-0',
           className
         )}
         {...props}
       >
         {label}
-        {column.getCanSort() && (
-          <SortDirectionIcon direction={column.getIsSorted()} />
-        )}
+        {column.getCanSort() &&
+          (sortDirection === 'desc' ? (
+            <ChevronDown />
+          ) : sortDirection === 'asc' ? (
+            <ChevronUp />
+          ) : (
+            <ChevronsUpDown />
+          ))}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align='start' className='w-28'>
+      <DropdownMenuContent
+        align='start'
+        className='data-closed:fill-mode-forwards w-28'
+      >
         {column.getCanSort() && (
           <>
             <DropdownMenuCheckboxItem
               className='[&_svg]:text-muted-foreground relative pr-8 pl-2 [&>span:first-child]:right-2 [&>span:first-child]:left-auto'
-              checked={column.getIsSorted() === 'asc'}
-              onClick={() => column.toggleSorting(false, true)}
+              checked={sortDirection === 'asc'}
+              onClick={() => onSortDirectionChange('asc')}
             >
               <ChevronUp />
-              {t('dataTable.columnHeader.asc')}
+              {i18n.t('dataTable.asc')}
             </DropdownMenuCheckboxItem>
             <DropdownMenuCheckboxItem
               className='[&_svg]:text-muted-foreground relative pr-8 pl-2 [&>span:first-child]:right-2 [&>span:first-child]:left-auto'
-              checked={column.getIsSorted() === 'desc'}
-              onClick={() => column.toggleSorting(true, true)}
+              checked={sortDirection === 'desc'}
+              onClick={() => onSortDirectionChange('desc')}
             >
               <ChevronDown />
-              {t('dataTable.columnHeader.desc')}
+              {i18n.t('dataTable.desc')}
             </DropdownMenuCheckboxItem>
-            {column.getIsSorted() && (
-              <DropdownMenuItem
-                className='[&_svg]:text-muted-foreground pl-2'
-                onClick={() => column.clearSorting()}
-              >
-                <X />
-                {t('dataTable.columnHeader.reset')}
-              </DropdownMenuItem>
-            )}
           </>
         )}
         {column.getCanHide() && (
-          <DropdownMenuCheckboxItem
-            className='[&_svg]:text-muted-foreground relative pr-8 pl-2 [&>span:first-child]:right-2 [&>span:first-child]:left-auto'
-            checked={!column.getIsVisible()}
+          <DropdownMenuItem
+            className='[&_svg]:text-muted-foreground pl-2'
             onClick={() => column.toggleVisibility(false)}
           >
             <EyeOff />
-            {t('dataTable.columnHeader.hide')}
-          </DropdownMenuCheckboxItem>
+            {i18n.t('dataTable.hide')}
+          </DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
+}
+
+function getSortDirection(
+  sorting: SortingState,
+  columnId: string
+): SortDirection | 'none' {
+  const sort = sorting.find((sort) => sort.id === columnId)
+  if (!sort) return 'none'
+  return sort.desc ? 'desc' : 'asc'
 }

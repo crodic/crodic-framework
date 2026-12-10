@@ -5,19 +5,18 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
 import { useDataRoleFormOptions } from '../roles/queries'
 import { getAdminsTableColumns } from './columns'
 import { useDataAdminOverview } from './queries'
-import { type AdminSchema, ColumnKey } from './schema'
+import { ColumnKey, type AdminSchema } from './schema'
 
 const adminsFilterParsers = {
   email: parseAsString,
@@ -38,7 +37,7 @@ export function PageAdminOverview() {
     [rolesData]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof adminsFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof adminsFilterParsers> =
     useCallback((builder, filter, search) => {
       builder
         .filter('email', filter.email)
@@ -56,7 +55,7 @@ export function PageAdminOverview() {
       }
     }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     AdminSchema,
     typeof adminsFilterParsers
   >({
@@ -100,9 +99,7 @@ export function PageAdminOverview() {
         onClickRowAction={handleRowClick}
         isFetching={isFetching}
       >
-        <DataTableToolbar table={table}>
-          <DataTableSortList table={table} />
-        </DataTableToolbar>
+        <DataTableToolbar table={table}></DataTableToolbar>
       </DataTable>
     </Main>
   )

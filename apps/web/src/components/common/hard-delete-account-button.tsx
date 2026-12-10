@@ -9,20 +9,24 @@ import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import { Button } from '@/components/ui/button'
 import { DeleteAlertDialog } from './delete-alert-dialog'
 
-/** Permanent deletion is available from trash with an explicit confirmation. */
-export function HardDeleteAccountButton({
-  id,
-  subject,
-  iconOnly = false,
-  onDeleted,
-}: {
+interface AccountDeletionProps {
   id: string
   subject: 'USER' | 'ADMIN'
-  iconOnly?: boolean
   onDeleted?: () => void
+}
+
+/** Controlled confirmation can live beside a dropdown, outside its unmounted content. */
+export function HardDeleteAccountDialog({
+  id,
+  subject,
+  onDeleted,
+  open,
+  onOpenChange,
+}: AccountDeletionProps & {
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
   const ability = useAuthStore((state) => state.ability)
   const actorId = useAuthStore((state) => state.id)
   const client = useQueryClient()
@@ -32,7 +36,7 @@ export function HardDeleteAccountButton({
     mutationFn: () =>
       http.delete(`/${isAdmin ? 'admin-users' : 'users'}/${id}/permanent`),
     onSuccess: async () => {
-      setOpen(false)
+      onOpenChange(false)
       await client.invalidateQueries({
         queryKey: [isAdmin ? 'admins' : 'users'],
       })
@@ -48,6 +52,37 @@ export function HardDeleteAccountButton({
   )
     return null
   return (
+    <DeleteAlertDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      handleDelete={() => mutation.mutate()}
+      isLoading={mutation.isPending}
+      title={`${prefix}.deleteDialog.hardTitle`}
+      description={`${prefix}.deleteDialog.hardDesc`}
+      confirmText={`${prefix}.deleteDialog.hardConfirm`}
+    />
+  )
+}
+
+/** Permanent deletion is available from trash with an explicit confirmation. */
+export function HardDeleteAccountButton({
+  id,
+  subject,
+  iconOnly = false,
+  onDeleted,
+}: AccountDeletionProps & { iconOnly?: boolean }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const ability = useAuthStore((state) => state.ability)
+  const actorId = useAuthStore((state) => state.id)
+  const isAdmin = subject === 'ADMIN'
+  const prefix = isAdmin ? 'adminUsers' : 'users'
+  if (
+    !ability.can('delete', subject) ||
+    (isAdmin && String(actorId) === String(id))
+  )
+    return null
+  return (
     <>
       <Button
         type='button'
@@ -55,20 +90,17 @@ export function HardDeleteAccountButton({
         size={iconOnly ? 'icon' : 'default'}
         className={iconOnly ? 'text-destructive size-8' : undefined}
         aria-label={t(`${prefix}.actions.hardDelete`)}
-        disabled={mutation.isPending}
         onClick={() => setOpen(true)}
       >
         <Trash2 className='size-4' aria-hidden='true' />
         {!iconOnly && t(`${prefix}.actions.hardDelete`)}
       </Button>
-      <DeleteAlertDialog
+      <HardDeleteAccountDialog
+        id={id}
+        subject={subject}
         open={open}
         onOpenChange={setOpen}
-        handleDelete={() => mutation.mutate()}
-        isLoading={mutation.isPending}
-        title={`${prefix}.deleteDialog.hardTitle`}
-        description={`${prefix}.deleteDialog.hardDesc`}
-        confirmText={`${prefix}.deleteDialog.hardConfirm`}
+        onDeleted={onDeleted}
       />
     </>
   )

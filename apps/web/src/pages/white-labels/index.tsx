@@ -6,12 +6,11 @@ import { useNavigate } from 'react-router'
 import { useAuthStore } from '@/stores/auth-store'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -37,7 +36,7 @@ export function PageWhiteLabelOverview() {
 
   const columns = useMemo(() => defaultColumns, [])
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof whiteLabelFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof whiteLabelFilterParsers> =
     useCallback((builder, filter) => {
       let isActiveValue: boolean | undefined
       if (typeof filter.isActive === 'boolean') {
@@ -55,7 +54,7 @@ export function PageWhiteLabelOverview() {
         .filter('isActive', isActiveValue)
     }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     WhiteLabelSchema,
     typeof whiteLabelFilterParsers
   >({
@@ -69,7 +68,7 @@ export function PageWhiteLabelOverview() {
     queryHook: useDataWhiteLabelOverview,
     buildQuery,
     columns,
-    initialColumnPinning: { right: ['actions'] },
+    initialColumnPinning: { end: ['actions'] },
     getRowId: (row) => row.id,
   })
 
@@ -94,9 +93,7 @@ export function PageWhiteLabelOverview() {
           onClickRowAction={(row) => navigate(`/white-labels/${row.id}/show`)}
           isFetching={isFetching}
         >
-          <DataTableToolbar table={table}>
-            <DataTableSortList table={table} />
-          </DataTableToolbar>
+          <DataTableToolbar table={table}></DataTableToolbar>
         </DataTable>
       </Main>
     </>

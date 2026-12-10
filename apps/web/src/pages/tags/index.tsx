@@ -14,15 +14,14 @@ import { toast } from 'sonner'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -96,7 +95,7 @@ export function PageTagOverview() {
     [navigate, t]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof tagFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof tagFilterParsers> =
     useCallback((builder, filter) => {
       if (filter.name) {
         builder.filter('search', filter.name)
@@ -117,7 +116,7 @@ export function PageTagOverview() {
     data = [],
     meta,
     isFetching,
-  } = useRestResourceTable<TagSummary, typeof tagFilterParsers>({
+  } = useResourceTable<TagSummary, typeof tagFilterParsers>({
     columns,
     allowedSorts: [
       TagColumnKey.name,
@@ -147,7 +146,7 @@ export function PageTagOverview() {
     [navigate, t, i18n.language]
   )
 
-  const buildAuditQuery: RestResourceQueryBuilderFn<typeof auditFilterParsers> =
+  const buildAuditQuery: ResourceQueryBuilderFn<typeof auditFilterParsers> =
     useCallback((builder, filter) => {
       if (filter.action) builder.filter('action', filter.action)
       if (filter.entityType) builder.filter('entityType', filter.entityType)
@@ -160,7 +159,7 @@ export function PageTagOverview() {
     table: auditTable,
     isFetching: isLoadingLogs,
     meta: auditMeta,
-  } = useRestResourceTable<EntityTagLog, typeof auditFilterParsers>({
+  } = useResourceTable<EntityTagLog, typeof auditFilterParsers>({
     columns: auditColumns,
     allowedSorts: ['createdAt', 'action', 'entityType'],
     filterParsers: auditFilterParsers,
@@ -325,9 +324,7 @@ export function PageTagOverview() {
               }
               onClickRowAction={(row) => navigate(`/tags/${row.id}/show`)}
             >
-              <DataTableToolbar table={table}>
-                <DataTableSortList table={table} />
-              </DataTableToolbar>
+              <DataTableToolbar table={table}></DataTableToolbar>
             </DataTable>
           </TabsContent>
 
@@ -344,9 +341,7 @@ export function PageTagOverview() {
                 }
               }}
             >
-              <DataTableToolbar table={auditTable}>
-                <DataTableSortList table={auditTable} />
-              </DataTableToolbar>
+              <DataTableToolbar table={auditTable}></DataTableToolbar>
             </DataTable>
           </TabsContent>
         </Tabs>

@@ -4,11 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -30,7 +29,7 @@ export function PagePermissionOverview() {
   ])
   const columns = useMemo(() => getPermissionsTableColumns(), [])
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof permissionFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof permissionFilterParsers> =
     useCallback((builder, filter, search) => {
       builder.filter('name', filter.name).filter('group', filter.group)
       if (search) {
@@ -38,7 +37,7 @@ export function PagePermissionOverview() {
       }
     }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     PermissionSchema,
     typeof permissionFilterParsers
   >({
@@ -47,7 +46,7 @@ export function PagePermissionOverview() {
     filterParsers: permissionFilterParsers,
     queryHook: useDataPermissionOverview,
     buildQuery,
-    initialColumnPinning: { right: ['actions'] },
+    initialColumnPinning: { end: ['actions'] },
     getRowId: (row) => row.id,
   })
 
@@ -70,9 +69,7 @@ export function PagePermissionOverview() {
           onClickRowAction={handleRowClick}
           isFetching={isFetching}
         >
-          <DataTableToolbar table={table}>
-            <DataTableSortList table={table} />
-          </DataTableToolbar>
+          <DataTableToolbar table={table}></DataTableToolbar>
         </DataTable>
       </Main>
     </>

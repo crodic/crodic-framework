@@ -55,11 +55,7 @@ export default defineConfig(({ mode }) => {
             }
 
             // Editor dependencies
-            if (
-              /\/node_modules\/(@tiptap|prosemirror|reactjs-tiptap-editor)/.test(
-                id
-              )
-            ) {
+            if (/\/node_modules\/(@tiptap|prosemirror)/.test(id)) {
               return 'vendor-editor'
             }
 

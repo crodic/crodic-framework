@@ -1,9 +1,10 @@
-import type { ColumnDef } from '@tanstack/react-table'
 import i18n from '@/i18n'
+import type { ColumnDef } from '@/types/table'
 import { Edit2Icon, GlobeIcon, TextIcon, Trash2Icon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Checkbox } from '@/components/ui/checkbox'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
+import { getDataTableSelectColumn } from '@/components/data-table/data-table-select-column'
 import {
   TableRowAction,
   TableRowActions,
@@ -27,31 +28,7 @@ export function getCountriesTableColumns({
   onDelete,
 }: GetCountriesColumnsProps): ColumnDef<CountrySchema>[] {
   return [
-    {
-      id: 'select',
-      header: ({ table }) => (
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && 'indeterminate')
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label='Select all'
-          className='translate-y-0.5'
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label='Select row'
-          className='translate-y-0.5'
-        />
-      ),
-      size: 40,
-      enableSorting: false,
-      enableHiding: false,
-    },
+    getDataTableSelectColumn<CountrySchema>({ size: 32 }),
     {
       id: CountryColumnKey.name,
       accessorFn: (row) => row.name,
@@ -184,9 +161,10 @@ export function getCountriesTableColumns({
       enableColumnFilter: true,
       enableSorting: false,
     },
-    {
-      id: 'actions',
-      cell: ({ row }) => (
+    getDataTableActionsColumn<CountrySchema>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => (
         <TableRowActions>
           <TableRowAction
             label={<>{i18n.t('buttons.edit', 'Edit')}</>}
@@ -202,8 +180,7 @@ export function getCountriesTableColumns({
         </TableRowActions>
       ),
       size: 50,
-      enableSorting: false,
       enableHiding: false,
-    },
+    }),
   ]
 }

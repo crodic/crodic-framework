@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Table } from '@tanstack/react-table'
+import type { Table } from '@/types/table'
 import {
   ArrowDownUp,
   Check,
@@ -145,7 +145,7 @@ export function FileGridToolbar({
   }
 
   // Sorting
-  const sorting = table.getState().sorting
+  const sorting = table.store.state.sorting
   const currentSort = sorting[0]
 
   const sortOptions = [
@@ -198,7 +198,7 @@ export function FileGridToolbar({
   // Advanced Filters Check
   const hasStatusFilter = currentStatus !== 'all'
   const advancedFilterCount = hasStatusFilter ? 1 : 0
-  const isFiltered = table.getState().columnFilters.length > 0
+  const isFiltered = table.store.state.columnFilters.length > 0
 
   const handleClearAllFilters = () => {
     table.resetColumnFilters()

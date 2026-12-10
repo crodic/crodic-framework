@@ -1,4 +1,5 @@
-import type { Column, Row, Table } from '@tanstack/react-table'
+import type { Column, ReactTable, Row, RowData } from '@tanstack/react-table'
+import type { DataTableFeatures } from '@/lib/data-table-features'
 
 export type ExportMode = 'selected' | 'filtered'
 export type ExportFormat = 'csv' | 'json'
@@ -14,7 +15,19 @@ export const EXCLUDED_COLUMN_IDS = new Set([
 /**
  * Returns a readable title for a table column.
  */
-export function getColumnTitle<TData>(column: Column<TData, unknown>): string {
+export function getColumnTitle<TData extends RowData>(
+  column: Column<DataTableFeatures, TData, unknown>
+): string {
+  if (
+    typeof column.columnDef.meta === 'object' &&
+    column.columnDef.meta !== null &&
+    'label' in column.columnDef.meta &&
+    typeof column.columnDef.meta.label === 'string' &&
+    column.columnDef.meta.label
+  ) {
+    return column.columnDef.meta.label
+  }
+
   if (typeof column.columnDef.header === 'string') {
     return column.columnDef.header
   }
@@ -30,10 +43,10 @@ export function getColumnTitle<TData>(column: Column<TData, unknown>): string {
 /**
  * Filters out selection checkboxes, action buttons, and expander cells.
  */
-export function getExportableColumns<TData>(
-  table: Table<TData>,
+export function getExportableColumns<TData extends RowData>(
+  table: ReactTable<DataTableFeatures, TData, unknown>,
   onlyVisible: boolean = true
-): Column<TData, unknown>[] {
+): Column<DataTableFeatures, TData, unknown>[] {
   const allColumns = onlyVisible
     ? table.getVisibleLeafColumns()
     : table.getAllLeafColumns()
@@ -65,10 +78,10 @@ export function formatCellValue(value: unknown): string {
     return value
       .map((item) =>
         typeof item === 'object' && item !== null
-          ? (item.name ??
-            item.title ??
-            item.label ??
-            item.id ??
+          ? ((item as Record<string, unknown>).name ??
+            (item as Record<string, unknown>).title ??
+            (item as Record<string, unknown>).label ??
+            (item as Record<string, unknown>).id ??
             JSON.stringify(item))
           : String(item)
       )
@@ -113,7 +126,7 @@ export function generateCsvContent(
 }
 
 /**
- * Generates formatted JSON content from headers and rows.
+ * Generates formatted JSON content from records.
  */
 export function generateJsonContent(
   records: Record<string, unknown>[]
@@ -157,8 +170,8 @@ export function createExportFilename(
 /**
  * Core export orchestration: extracts data from TanStack Table and downloads CSV or JSON.
  */
-export function exportTableData<TData>(
-  table: Table<TData>,
+export function exportTableData<TData extends RowData>(
+  table: ReactTable<DataTableFeatures, TData, unknown>,
   options: {
     format: ExportFormat
     mode: ExportMode
@@ -172,9 +185,10 @@ export function exportTableData<TData>(
     filename = 'table-export',
     onlyVisibleColumns = true,
   } = options
-  const targetRows: Row<TData>[] =
+
+  const targetRows: Row<DataTableFeatures, TData>[] =
     mode === 'selected'
-      ? table.getFilteredSelectedRowModel().rows
+      ? table.getFilteredRowModel().rows.filter((row) => row.getIsSelected())
       : table.getFilteredRowModel().rows
 
   const columns = getExportableColumns(table, onlyVisibleColumns)
@@ -190,10 +204,10 @@ export function exportTableData<TData>(
   } else {
     const records = targetRows.map((row) => {
       const record: Record<string, unknown> = {}
-      columns.forEach((column) => {
+      for (const column of columns) {
         const title = getColumnTitle(column)
         record[title] = row.getValue(column.id)
-      })
+      }
       return record
     })
     const json = generateJsonContent(records)

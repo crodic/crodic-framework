@@ -9,9 +9,9 @@ import http from '@/lib/http'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -30,7 +30,6 @@ import {
 } from '@/components/ui/select'
 import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -119,7 +118,7 @@ export function PageSeriesOverview() {
     [approveMutation, navigate, t]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof seriesFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof seriesFilterParsers> =
     useCallback((builder, filter) => {
       if (filter.name) {
         builder.filter('search', filter.name)
@@ -137,13 +136,13 @@ export function PageSeriesOverview() {
     data = [],
     meta,
     isFetching,
-  } = useRestResourceTable<SeriesSummary, typeof seriesFilterParsers>({
+  } = useResourceTable<SeriesSummary, typeof seriesFilterParsers>({
     columns,
     filterParsers: seriesFilterParsers,
     queryHook: useDataAdminSeriesOverview,
     buildQuery,
     initialState: {
-      columnPinning: { right: ['actions'] },
+      columnPinning: { start: [], end: ['actions'] },
       sorting: [{ id: SeriesColumnKey.createdAt, desc: true }],
     },
   })
@@ -168,9 +167,7 @@ export function PageSeriesOverview() {
           totalRows={meta?.totalItems ?? data.length}
           onClickRowAction={(row) => navigate(`/series/${row.id}/show`)}
         >
-          <DataTableToolbar table={table}>
-            <DataTableSortList table={table} />
-          </DataTableToolbar>
+          <DataTableToolbar table={table}></DataTableToolbar>
         </DataTable>
       </div>
 

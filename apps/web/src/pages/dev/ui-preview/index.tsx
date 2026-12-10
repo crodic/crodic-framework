@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from '@/types/table'
 import { useDataTable } from '@/hooks/use-data-table'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -9,11 +9,8 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Switch } from '@/components/ui/switch'
-import {
-  DataTable,
-  DataTableExpandingCell,
-} from '@/components/data-table/data-table'
+import { DataTable } from '@/components/data-table/data-table'
+import { DataTableExpandingCell } from '@/components/data-table/data-table-expand-column'
 import { DataTableViewOptions } from '@/components/data-table/data-table-view-options'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -185,23 +182,11 @@ export function PageUiPreview() {
 
 export function ExpandingDataTableDemo() {
   const [enableExpanding, setEnableExpanding] = useState(true)
-  const [enableVirtualRows, setEnableVirtualRows] = useState(true)
-  const [enableVirtualColumns, setEnableVirtualColumns] = useState(true)
-  const [enableInfinite, setEnableInfinite] = useState(false)
-  const [loadedGroups, setLoadedGroups] = useState(3)
-  const [isLoadingMoreGroups, setIsLoadingMoreGroups] = useState(false)
-  const tableData = useMemo(
-    () =>
-      enableInfinite
-        ? workflowDemoRows.slice(0, loadedGroups)
-        : workflowDemoRows,
-    [enableInfinite, loadedGroups]
-  )
+  const tableData = workflowDemoRows
   const visibleLeafRows = useMemo(
     () => countWorkflowLeafRows(tableData),
     [tableData]
   )
-  const hasMoreGroups = loadedGroups < workflowDemoRows.length
   const columns = useMemo<ColumnDef<WorkflowDemoRow>[]>(
     () => [
       {
@@ -224,10 +209,7 @@ export function ExpandingDataTableDemo() {
         header: 'Gross',
         cell: ({ row }) => row.original.gross ?? '-',
       },
-      {
-        accessorKey: 'owner',
-        header: 'Company',
-      },
+      { accessorKey: 'owner', header: 'Company' },
       {
         accessorKey: 'status',
         header: 'Status',
@@ -237,10 +219,7 @@ export function ExpandingDataTableDemo() {
           </Badge>
         ),
       },
-      {
-        accessorKey: 'lastRun',
-        header: 'Last run',
-      },
+      { accessorKey: 'lastRun', header: 'Last run' },
       {
         accessorKey: 'priority',
         header: 'Priority',
@@ -248,51 +227,22 @@ export function ExpandingDataTableDemo() {
           <Badge variant='outline'>{row.original.priority}</Badge>
         ),
       },
-      {
-        accessorKey: 'region',
-        header: 'Region',
-      },
-      {
-        accessorKey: 'environment',
-        header: 'Environment',
-      },
-      {
-        accessorKey: 'sla',
-        header: 'SLA',
-      },
-      {
-        accessorKey: 'latency',
-        header: 'Latency',
-      },
-      {
-        accessorKey: 'errors',
-        header: 'Errors',
-      },
-      {
-        accessorKey: 'throughput',
-        header: 'Throughput',
-      },
-      {
-        accessorKey: 'storage',
-        header: 'Storage',
-      },
-      {
-        accessorKey: 'cost',
-        header: 'Cost',
-      },
-      {
-        accessorKey: 'release',
-        header: 'Release',
-      },
-      {
-        accessorKey: 'assignee',
-        header: 'Assignee',
-      },
+      { accessorKey: 'region', header: 'Region' },
+      { accessorKey: 'environment', header: 'Environment' },
+      { accessorKey: 'sla', header: 'SLA' },
+      { accessorKey: 'latency', header: 'Latency' },
+      { accessorKey: 'errors', header: 'Errors' },
+      { accessorKey: 'throughput', header: 'Throughput' },
+      { accessorKey: 'storage', header: 'Storage' },
+      { accessorKey: 'cost', header: 'Cost' },
+      { accessorKey: 'release', header: 'Release' },
+      { accessorKey: 'assignee', header: 'Assignee' },
     ],
     []
   )
 
   const { table } = useDataTable({
+    clearOnDefault: true,
     data: tableData,
     columns,
     pageCount: 1,
@@ -326,36 +276,17 @@ export function ExpandingDataTableDemo() {
         <div>
           <CardTitle>DataTable feature playground</CardTitle>
           <CardDescription>
-            Toggle expanding, virtual rows, virtual columns, and mock infinite
-            loading against a larger tree dataset.
+            Toggle expanding on a larger tree dataset.
           </CardDescription>
         </div>
-        <div className='flex min-w-0 flex-wrap gap-2'>
-          <DemoSwitch
-            label='Expanding'
+        <label className='flex w-full items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm sm:w-[180px]'>
+          <span>Expanding</span>
+          <input
+            type='checkbox'
             checked={enableExpanding}
-            onCheckedChange={setEnableExpanding}
+            onChange={(event) => setEnableExpanding(event.target.checked)}
           />
-          <DemoSwitch
-            label='Virtual rows'
-            checked={enableVirtualRows}
-            onCheckedChange={setEnableVirtualRows}
-          />
-          <DemoSwitch
-            label='Virtual columns'
-            checked={enableVirtualColumns}
-            onCheckedChange={setEnableVirtualColumns}
-          />
-          <DemoSwitch
-            label='Infinite mock'
-            checked={enableInfinite}
-            onCheckedChange={(checked) => {
-              setEnableInfinite(checked)
-              setLoadedGroups(checked ? 3 : workflowDemoRows.length)
-              setIsLoadingMoreGroups(false)
-            }}
-          />
-        </div>
+        </label>
         <div className='text-muted-foreground flex flex-wrap gap-2 text-xs'>
           <Badge variant='secondary'>{tableData.length} groups loaded</Badge>
           <Badge variant='secondary'>{visibleLeafRows} workflows</Badge>
@@ -373,61 +304,10 @@ export function ExpandingDataTableDemo() {
           <DataTableViewOptions table={table} />
         </div>
         <div className='max-w-full min-w-0 overflow-hidden'>
-          <DataTable
-            className='min-w-0'
-            table={table}
-            enableVirtualRows={enableVirtualRows}
-            enableVirtualColumns={enableVirtualColumns}
-            virtualHeight={520}
-            hidePagination={enableVirtualRows || enableInfinite}
-            onVirtualEndReached={
-              enableInfinite && hasMoreGroups && !isLoadingMoreGroups
-                ? () => {
-                    setIsLoadingMoreGroups(true)
-                    window.setTimeout(() => {
-                      setLoadedGroups((current) =>
-                        Math.min(current + 1, workflowDemoRows.length)
-                      )
-                      setIsLoadingMoreGroups(false)
-                    }, 250)
-                  }
-                : undefined
-            }
-          />
+          <DataTable className='min-w-0' table={table} />
         </div>
-        {enableInfinite && (
-          <p className='text-muted-foreground mt-2 text-center text-xs'>
-            {getInfiniteStatusMessage(hasMoreGroups, isLoadingMoreGroups)}
-          </p>
-        )}
       </CardContent>
     </Card>
-  )
-}
-
-function getInfiniteStatusMessage(
-  hasMoreGroups: boolean,
-  isLoadingMoreGroups: boolean
-) {
-  if (!hasMoreGroups) return 'All mock groups loaded.'
-  if (isLoadingMoreGroups) return 'Loading more mock groups...'
-  return 'Scroll near the bottom to load more mock groups.'
-}
-
-function DemoSwitch({
-  label,
-  checked,
-  onCheckedChange,
-}: {
-  label: string
-  checked: boolean
-  onCheckedChange: (checked: boolean) => void
-}) {
-  return (
-    <label className='flex w-full items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm sm:w-[180px]'>
-      <span>{label}</span>
-      <Switch checked={checked} onCheckedChange={onCheckedChange} />
-    </label>
   )
 }
 

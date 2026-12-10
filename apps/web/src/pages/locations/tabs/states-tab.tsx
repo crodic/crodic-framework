@@ -7,13 +7,12 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Button } from '@/components/ui/button'
 import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { getStatesTableColumns } from '../columns/states-columns'
 import { apiDeleteState, useStatesQuery } from '../queries'
@@ -54,7 +53,7 @@ export function StatesTab() {
     [handleEdit, handleDelete]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof stateFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof stateFilterParsers> =
     useCallback((builder, filter) => {
       builder
         .filter('name', filter.name)
@@ -62,7 +61,7 @@ export function StatesTab() {
         .filter('iso2', filter.iso2)
     }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     StateSchema,
     typeof stateFilterParsers
   >({
@@ -77,7 +76,7 @@ export function StatesTab() {
     filterParsers: stateFilterParsers,
     queryHook: useStatesQuery,
     buildQuery,
-    initialColumnPinning: { right: ['actions'] },
+    initialColumnPinning: { end: ['actions'] },
     getRowId: (row) => row.id,
   })
 
@@ -108,7 +107,6 @@ export function StatesTab() {
             <PlusIcon className='mr-1 size-4' />
             {t('locations.state.createBtn', 'Add State')}
           </Button>
-          <DataTableSortList table={table} />
         </DataTableToolbar>
       </DataTable>
 

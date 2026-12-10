@@ -1,7 +1,8 @@
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from '@/types/table'
 import { BadgeCheck, Edit2, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
 import {
   TableRowAction,
@@ -125,10 +126,10 @@ export function getSpotlightBannersTableColumns({
       enableColumnFilter: true,
       enableSorting: false,
     },
-    {
-      id: 'actions',
-      header: () => null,
-      cell: ({ row }) => (
+    getDataTableActionsColumn<SpotlightBanner>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => (
         <TableRowActions>
           <TableRowAction
             label={'Actions'}
@@ -144,7 +145,6 @@ export function getSpotlightBannersTableColumns({
         </TableRowActions>
       ),
       size: 90,
-      enableSorting: false,
-    },
+    }),
   ]
 }

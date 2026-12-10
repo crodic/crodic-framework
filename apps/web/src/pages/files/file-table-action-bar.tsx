@@ -1,9 +1,8 @@
-'use client'
-
 import * as React from 'react'
-import type { Table } from '@tanstack/react-table'
+import type { Table } from '@/types/table'
 import { Download, RotateCcw, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { getVisibleSelectedRows } from '@/lib/data-table-utils'
 import {
   ActionBar,
   ActionBarClose,
@@ -24,7 +23,7 @@ interface FilesTableActionBarBarProps {
   disabled?: boolean
 }
 
-export function FilesTableActionBar({
+function FilesTableActionBarContent({
   table,
   onDelete,
   onRestore,
@@ -34,7 +33,7 @@ export function FilesTableActionBar({
   disabled = false,
 }: FilesTableActionBarBarProps) {
   const { t } = useTranslation()
-  const rows = table.getFilteredSelectedRowModel().rows
+  const rows = getVisibleSelectedRows(table)
 
   const onOpenChange = React.useCallback(
     (open: boolean) => {
@@ -105,5 +104,13 @@ export function FilesTableActionBar({
         )}
       </ActionBarGroup>
     </ActionBar>
+  )
+}
+
+export function FilesTableActionBar(props: FilesTableActionBarBarProps) {
+  return (
+    <props.table.Subscribe selector={() => getVisibleSelectedRows(props.table)}>
+      {() => <FilesTableActionBarContent {...props} />}
+    </props.table.Subscribe>
   )
 }

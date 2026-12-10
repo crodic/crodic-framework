@@ -1,36 +1,15 @@
 import { format } from 'date-fns'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from '@/types/table'
 import { Badge } from '@/components/ui/badge'
-import { Checkbox } from '@/components/ui/checkbox'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
+import { getDataTableSelectColumn } from '@/components/data-table/data-table-select-column'
 import ComponentTableRowActions from './component-table-row-action'
 import { ColumnKey, type PermissionSchema } from './schema'
 
 export function getPermissionsTableColumns(): ColumnDef<PermissionSchema>[] {
   return [
-    {
-      id: 'select',
-      header: ({ table }) => (
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && 'indeterminate')
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label='Select all'
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label='Select row'
-        />
-      ),
-      size: 32,
-      enableSorting: false,
-      enableHiding: false,
-    },
+    getDataTableSelectColumn<PermissionSchema>({ size: 32 }),
     {
       id: ColumnKey.name,
       accessorFn: (row) => row.name,
@@ -84,17 +63,12 @@ export function getPermissionsTableColumns(): ColumnDef<PermissionSchema>[] {
       ),
       enableColumnFilter: false,
     },
-    {
-      id: ColumnKey.actions,
-      accessorKey: ColumnKey.actions,
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} label='Actions' />
-      ),
-      cell: ({ row }) => <ComponentTableRowActions row={row} />,
+    getDataTableActionsColumn<PermissionSchema>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => <ComponentTableRowActions row={row} />,
       size: 40,
-      enableColumnFilter: false,
       enableHiding: false,
-      enableSorting: false,
-    },
+    }),
   ]
 }
