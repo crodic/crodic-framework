@@ -36,7 +36,7 @@ const variants = {
 const filterIds = Object.keys(variants) as FilterId[]
 const filterParsers = Object.fromEntries(
   filterIds.map((id) => [id, getColumnFilterParser(id, variants[id])])
-) as { [K in FilterId]: ReturnType<typeof getColumnFilterParser<K>> }
+) as Record<FilterId, ReturnType<typeof getColumnFilterParser<FilterId>>>
 
 export const fileAllowedSorts = [
   ColumnKey.originalName,
@@ -68,7 +68,9 @@ export function useFileQueryParams() {
   )
   const setFilterQuery = useCallback(
     (values: { [K in FilterId]?: FileFilters[K] | null }) => {
-      const next: Partial<Record<FilterId, ColumnFilterItem[] | null>> = {}
+      const next: Partial<
+        Record<FilterId, ColumnFilterItem<FilterId>[] | null>
+      > = {}
       for (const id of filterIds) {
         if (!(id in values)) continue
         const value = values[id]
