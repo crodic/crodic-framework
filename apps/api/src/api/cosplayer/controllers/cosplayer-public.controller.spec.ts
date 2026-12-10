@@ -13,6 +13,7 @@ describe('CosplayerPublicController', () => {
 
   beforeEach(async () => {
     service = {
+      getSuggested: jest.fn().mockResolvedValue([]),
       findAll: jest.fn().mockResolvedValue({ data: [], meta: {} }),
       findBySlugOrHandle: jest.fn().mockResolvedValue({
         id: id('1'),
@@ -46,6 +47,13 @@ describe('CosplayerPublicController', () => {
     const query = { filter: { excludeSelf: 'true' } };
     await controller.findAll(query, id('1'));
     expect(service.findAll).toHaveBeenCalledWith(query, id('1'));
+  });
+
+  it('only includes work previews when explicitly requested', async () => {
+    await controller.getSuggested(id('1'), 4);
+    expect(service.getSuggested).toHaveBeenLastCalledWith(id('1'), 4, false);
+    await controller.getSuggested(id('1'), 4, 'true');
+    expect(service.getSuggested).toHaveBeenLastCalledWith(id('1'), 4, true);
   });
 
   it('findBySlug delegates to service', async () => {

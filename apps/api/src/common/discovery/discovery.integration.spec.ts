@@ -137,12 +137,48 @@ databaseTests('Discovery PostgreSQL integration', () => {
   it('recommends matching new creators with truthful reasons and excludes self/followed/deleted users', async () => {
     const result = await cosplayers.getSuggested(id('1'), 4);
     expect(result[0].userId).toBe('3');
+    expect(result[0].featuredWorks).toBeUndefined();
     expect(result[0].recommendationTag).toBe('Genshin Impact');
     for (const excluded of ['1', '2', '6'])
       expect(result.map((item) => item.userId)).not.toContain(excluded);
     expect(
       result.find((item) => item.userId === '5')?.recommendationTag,
     ).toBeUndefined();
+  });
+  it('includes at most three ranked public works per creator only when requested', async () => {
+    await runner.query('SAVEPOINT featured_works');
+    try {
+      await runner.query(`INSERT INTO posts (id, slug, title, author_id, status, is_public, likes_count, is_featured_work, published_at) VALUES
+        (201, 'work-201', 'Popular one', 3, 'published', true, 500, false, NOW()),
+        (202, 'work-202', 'Popular two', 3, 'published', true, 400, false, NOW()),
+        (203, 'work-203', 'Popular three', 3, 'published', true, 300, false, NOW()),
+        (204, 'work-204', 'Featured work', 3, 'published', true, 1, true, NOW()),
+        (205, 'work-205', 'Private work', 3, 'published', false, 9999, true, NOW()),
+        (206, 'work-206', 'Draft work', 3, 'draft', true, 9999, true, NOW()),
+        (207, 'work-207', 'Deleted work', 3, 'published', true, 9999, true, NOW()),
+        (208, 'work-208', 'Missing cover', 3, 'published', true, 9999, true, NOW())`);
+      await runner.query('UPDATE posts SET deleted_at = NOW() WHERE id = 207');
+      await runner.query(
+        "UPDATE posts SET cover_image_url = '' WHERE id = 208",
+      );
+      const result = await cosplayers.getSuggested(id('1'), 24, true);
+      const works = result.find((item) => item.userId === '3')?.featuredWorks;
+      expect(works?.map((work) => work.id)).toEqual(['204', '201', '202']);
+      expect(works?.[0]).toMatchObject({
+        slug: 'work-204',
+        title: 'Featured work',
+        coverImageUrl: '/test.jpg',
+      });
+      expect(result.find((item) => item.userId === '5')?.featuredWorks).toEqual(
+        [],
+      );
+      expect(
+        result.every((item) => (item.featuredWorks?.length ?? 0) <= 3),
+      ).toBe(true);
+    } finally {
+      await runner.query('ROLLBACK TO SAVEPOINT featured_works');
+      await runner.query('RELEASE SAVEPOINT featured_works');
+    }
   });
   it('ranks unfamiliar matching creators first and diversifies across pages', async () => {
     const first = await posts.findAll(

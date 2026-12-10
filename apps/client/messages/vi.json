@@ -1348,6 +1348,9 @@
     "deleteCommentConfirmDesc": "Bạn có chắc muốn xóa bình luận này không? Hành động này không thể hoàn tác."
   },
   "Explore": {
+    "featuredWorksLabel": "Tác phẩm nổi bật",
+    "noPublicWorks": "Chưa có tác phẩm công khai",
+    "viewCreatorWorks": "Xem tác phẩm của {name}",
     "recommendedCosplayers": "Cosplayer dành cho bạn",
     "recommendationsDescription": "Tìm thêm những gương mặt mới cùng gu cosplay.",
     "recommendationReason": "Vì bạn quan tâm {topic}",

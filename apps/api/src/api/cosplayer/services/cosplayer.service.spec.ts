@@ -242,6 +242,8 @@ describe('CosplayerService', () => {
       expect(res).toHaveLength(1);
       expect(res[0].displayName).toBe('Enako');
       expect(res[0].recommendationTag).toBe('Genshin Impact');
+      expect(dataSource.query).toHaveBeenCalledTimes(1);
+      expect(res[0].featuredWorks).toBeUndefined();
       expect(qbMock.setParameters).toHaveBeenCalledWith({
         discoveryTag0: '42',
         discoveryTag0Name: 'Genshin Impact',

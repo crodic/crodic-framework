@@ -45,7 +45,27 @@ export class CosplayerCharacterResDto {
   updatedAt!: Date;
 }
 
+export class CosplayerFeaturedWorkResDto {
+  @ApiProperty({ type: String })
+  id!: AutoIncrementID;
+
+  @ApiProperty()
+  slug!: string;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty()
+  coverImageUrl!: string;
+}
+
 export class CosplayerSummaryResDto {
+  @ApiPropertyOptional({
+    type: [CosplayerFeaturedWorkResDto],
+    description: 'Up to three public featured works, when requested',
+  })
+  featuredWorks?: CosplayerFeaturedWorkResDto[];
+
   @ApiPropertyOptional({
     description: 'Matching fandom or character inferred from your interactions',
   })

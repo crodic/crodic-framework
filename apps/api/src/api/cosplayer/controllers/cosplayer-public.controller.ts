@@ -69,13 +69,21 @@ export class CosplayerPublicController {
     summary: 'Get smart suggested cosplayers excluding self and followed',
   })
   @ApiQuery({ name: 'limit', required: false, type: Number, example: 4 })
+  @ApiQuery({
+    name: 'includeWorks',
+    required: false,
+    type: Boolean,
+    description: 'Include up to three public featured works per creator',
+  })
   getSuggested(
     @CurrentUser('id') currentUserId?: AutoIncrementID,
     @Query('limit') limit?: number,
+    @Query('includeWorks') includeWorks?: string,
   ) {
     return this.cosplayerService.getSuggested(
       currentUserId,
       limit ? Number(limit) : 4,
+      includeWorks === 'true',
     );
   }
 

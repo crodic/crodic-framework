@@ -17,7 +17,15 @@ export interface CosplayerCharacterResDto {
   updatedAt: string;
 }
 
+export interface CosplayerFeaturedWorkResDto {
+  id: string;
+  slug: string;
+  title: string;
+  coverImageUrl: string;
+}
+
 export interface CosplayerSummaryResDto {
+  featuredWorks?: CosplayerFeaturedWorkResDto[];
   recommendationTag?: string;
   id: string;
   userId: string;
@@ -98,8 +106,12 @@ export const getCosplayers = async (
 
 export const getSuggestedCosplayers = async (query?: {
   limit?: number;
+  includeWorks?: boolean;
 }): Promise<CosplayerSummaryResDto[]> => {
-  const qs = query?.limit ? `?limit=${query.limit}` : "";
+  const params = new URLSearchParams();
+  if (query?.limit !== undefined) params.set("limit", String(query.limit));
+  if (query?.includeWorks) params.set("includeWorks", "true");
+  const qs = params.size ? `?${params.toString()}` : "";
   const { data } = await http.get<CosplayerSummaryResDto[]>(
     `/api/v1/public/cosplayers/suggested${qs}`
   );

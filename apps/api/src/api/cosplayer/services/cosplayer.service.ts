@@ -34,6 +34,7 @@ import {
 import {
   CosplayerCharacterResDto,
   CosplayerDetailResDto,
+  CosplayerFeaturedWorkResDto,
   CosplayerSummaryResDto,
 } from '../dto/cosplayer-res.dto';
 import { applyKosumeWatermark } from '../utils/watermark.util';
@@ -141,6 +142,7 @@ export class CosplayerService {
   async getSuggested(
     currentUserId?: AutoIncrementID,
     limit: number = 4,
+    includeWorks = false,
   ): Promise<CosplayerSummaryResDto[]> {
     const qb = this.profileRepo
       .createQueryBuilder('profile')
@@ -187,10 +189,37 @@ export class CosplayerService {
     const reasons = new Map(
       raw.map((row) => [String(row.profile_id), row.discovery_reason]),
     );
+    const worksByAuthor = new Map<string, CosplayerFeaturedWorkResDto[]>();
+    if (includeWorks && profiles.length > 0) {
+      // Rank all selected creators in one query; never load private or unpublished work.
+      const works: (CosplayerFeaturedWorkResDto & { authorId: string })[] =
+        await this.dataSource.query(
+          `SELECT id::text, author_id::text AS "authorId", slug, title,
+          cover_image_url AS "coverImageUrl"
+        FROM (
+          SELECT p.*, ROW_NUMBER() OVER (PARTITION BY p.author_id
+            ORDER BY p.is_featured_work DESC, p.likes_count DESC,
+              p.comments_count DESC, p.published_at DESC NULLS LAST, p.id DESC) AS work_rank
+          FROM posts p
+          WHERE p.author_id = ANY($1::bigint[]) AND p.deleted_at IS NULL
+            AND p.is_public = true AND p.status = 'published'
+            AND NULLIF(TRIM(p.cover_image_url), '') IS NOT NULL
+        ) ranked WHERE work_rank <= 3 ORDER BY author_id, work_rank`,
+          [profiles.map((profile) => profile.userId)],
+        );
+      for (const { authorId, ...work } of works) {
+        const authorWorks = worksByAuthor.get(authorId) ?? [];
+        authorWorks.push(work);
+        worksByAuthor.set(authorId, authorWorks);
+      }
+    }
     return this.attachFrameVisuals(
       profiles.map((profile) => ({
         ...this.toSummaryDto(profile),
         recommendationTag: reasons.get(String(profile.id)) || undefined,
+        ...(includeWorks
+          ? { featuredWorks: worksByAuthor.get(String(profile.userId)) ?? [] }
+          : {}),
       })),
     );
   }

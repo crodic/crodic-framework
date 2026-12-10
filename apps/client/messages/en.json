@@ -1348,6 +1348,9 @@
     "deleteCommentConfirmDesc": "Are you sure you want to delete this comment? This action cannot be undone."
   },
   "Explore": {
+    "featuredWorksLabel": "Featured works",
+    "noPublicWorks": "No public works yet",
+    "viewCreatorWorks": "View works by {name}",
     "recommendedCosplayers": "Cosplayers for you",
     "recommendationsDescription": "Find new creators who share your cosplay interests.",
     "recommendationReason": "Because you’re interested in {topic}",
