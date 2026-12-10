@@ -27,6 +27,7 @@ import { ModeToggle } from "@/components/mode-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { CreateAlbumModal } from "@/components/studio/create-album-modal";
+import { BetaBadge } from "@/components/common/beta-badge";
 import { WhiteLabelLogo } from "@/lib/white-label";
 import { useAuthStore } from "@/store/use-auth-store";
 import { useProfile, useSignOut } from "@/hooks/use-profile";
@@ -97,15 +98,18 @@ export function AppHeader() {
         {/* Mobile Brand Logo (hidden on desktop where AppSidebar is visible) */}
         <Link
           href="/"
-          className="flex min-w-0 cursor-pointer items-center overflow-hidden text-base font-semibold tracking-tight md:hidden"
+          className="flex min-w-0 cursor-pointer items-center gap-2 overflow-hidden text-base font-semibold tracking-tight md:hidden"
         >
-          <WhiteLabelLogo
-            width={160}
-            height={40}
-            className="h-8 w-auto max-w-full object-contain"
-            textClassName="truncate text-base"
-            showEmblemOnFallback={false}
-          />
+          <span className="min-w-0 overflow-hidden">
+            <WhiteLabelLogo
+              width={160}
+              height={40}
+              className="h-8 w-auto max-w-full object-contain"
+              textClassName="truncate text-base"
+              showEmblemOnFallback={false}
+            />
+          </span>
+          <BetaBadge />
         </Link>
 
         {/* Desktop Search Bar (hidden on mobile) */}

@@ -46,6 +46,11 @@ export class CosplayerCharacterResDto {
 }
 
 export class CosplayerSummaryResDto {
+  @ApiPropertyOptional({
+    description: 'Matching fandom or character inferred from your interactions',
+  })
+  recommendationTag?: string;
+
   @ApiProperty({ type: String, example: '1' })
   id!: AutoIncrementID;
 
