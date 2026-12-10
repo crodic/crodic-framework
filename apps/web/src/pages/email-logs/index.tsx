@@ -4,11 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -30,7 +29,7 @@ export function PageEmailLogOverview() {
   useBreadcrumb([{ title: t('navigation.general.emailLogs', 'Email Logs') }])
   const columns = useMemo(() => getEmailTableColumns(), [])
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof emailLogFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof emailLogFilterParsers> =
     useCallback((builder, filter, search) => {
       builder
         .filter('subject', filter.subject)
@@ -43,7 +42,7 @@ export function PageEmailLogOverview() {
       }
     }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     EmailLogSchema,
     typeof emailLogFilterParsers
   >({
@@ -75,9 +74,7 @@ export function PageEmailLogOverview() {
           onClickRowAction={(email) => navigate(`/email-logs/${email.id}/show`)}
           isFetching={isFetching}
         >
-          <DataTableToolbar table={table}>
-            <DataTableSortList table={table} />
-          </DataTableToolbar>
+          <DataTableToolbar table={table}></DataTableToolbar>
         </DataTable>
       </Main>
     </>

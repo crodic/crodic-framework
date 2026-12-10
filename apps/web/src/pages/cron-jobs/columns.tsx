@@ -1,7 +1,8 @@
 import { format } from 'date-fns'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from '@/types/table'
 import { Eye, Loader2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
 import {
   TableRowAction,
@@ -159,10 +160,10 @@ export function getCronJobLogColumns({
         )
       },
     },
-    {
-      id: 'actions',
-      header: () => <span className='sr-only'>Actions</span>,
-      cell: ({ row }) => (
+    getDataTableActionsColumn<CronJobLogSchema>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => (
         <TableRowActions>
           <TableRowAction
             label={'Actions'}
@@ -173,7 +174,6 @@ export function getCronJobLogColumns({
           />
         </TableRowActions>
       ),
-      enableSorting: false,
-    },
+    }),
   ]
 }

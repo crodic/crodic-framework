@@ -1,9 +1,8 @@
-'use client'
-
 import * as React from 'react'
-import type { Table } from '@tanstack/react-table'
+import type { Table } from '@/types/table'
 import { Download, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { getVisibleSelectedRows } from '@/lib/data-table-utils'
 import { exportTableToCSV } from '@/lib/export'
 import {
   ActionBar,
@@ -19,8 +18,8 @@ interface UserTableActionBarProps {
   table: Table<UserSchema>
 }
 
-export function UsersTableActionBar({ table }: UserTableActionBarProps) {
-  const rows = table.getFilteredSelectedRowModel().rows
+function UsersTableActionBarContent({ table }: UserTableActionBarProps) {
+  const rows = getVisibleSelectedRows(table)
 
   const onOpenChange = React.useCallback(
     (open: boolean) => {
@@ -60,5 +59,13 @@ export function UsersTableActionBar({ table }: UserTableActionBarProps) {
         </ActionBarItem>
       </ActionBarGroup>
     </ActionBar>
+  )
+}
+
+export function UsersTableActionBar(props: UserTableActionBarProps) {
+  return (
+    <props.table.Subscribe selector={() => getVisibleSelectedRows(props.table)}>
+      {() => <UsersTableActionBarContent {...props} />}
+    </props.table.Subscribe>
   )
 }

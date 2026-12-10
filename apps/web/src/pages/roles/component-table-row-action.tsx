@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Edit2Icon, Trash2Icon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
-import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
 import {
-  TableRowAction,
-  TableRowActions,
-} from '@/components/data-table/table-row-actions'
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu'
+import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
 import { apiDeleteRole } from './queries'
 import { isProtectedRole, type RoleSchema } from './schema'
 
@@ -17,6 +18,7 @@ export default function ComponentTableRowActions({
 }: {
   row: { original: RoleSchema }
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [isShowDeleteDialog, setIsShowDeleteDialog] = useState(false)
@@ -45,31 +47,32 @@ export default function ComponentTableRowActions({
   const isProtected = isProtectedRole(row.original)
 
   return (
-    <TableRowActions>
+    <>
+      <DropdownMenuContent align='end'>
+        <DropdownMenuItem
+          onSelect={() => navigate(`/roles/${row.original.id}/edit`)}
+          disabled={isProtected}
+        >
+          <Edit2Icon className='size-4' aria-hidden='true' />
+          {t('buttons.edit')}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          variant='destructive'
+          onSelect={() => setIsShowDeleteDialog(true)}
+          disabled={isProtected}
+        >
+          <Trash2Icon className='size-4' aria-hidden='true' />
+          {t('buttons.delete')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
       {isShowDeleteDialog && (
         <DeleteAlertDialog
           open={isShowDeleteDialog}
-          onOpenChange={(open) => setIsShowDeleteDialog(open)}
+          onOpenChange={setIsShowDeleteDialog}
           handleDelete={handleDelete}
           isLoading={deleteRoleMutation.isPending}
         />
       )}
-      <TableRowAction
-        label={'Edit role'}
-        icon={<Edit2Icon className='text-primary size-4' aria-hidden='true' />}
-        onSelect={() => {
-          navigate(`/roles/${row.original.id}/edit`)
-        }}
-        disabled={isProtected}
-      />
-      <TableRowAction
-        label={'Delete role'}
-        icon={
-          <Trash2Icon className='text-destructive size-4' aria-hidden='true' />
-        }
-        onSelect={() => setIsShowDeleteDialog(true)}
-        disabled={isProtected}
-      />
-    </TableRowActions>
+    </>
   )
 }

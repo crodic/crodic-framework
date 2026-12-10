@@ -9,9 +9,9 @@ import http from '@/lib/http'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -30,7 +30,6 @@ import {
 } from '@/components/ui/select'
 import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -133,7 +132,7 @@ export function PageCharactersOverview() {
     [approveMutation, navigate, seriesOptions, t]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof characterFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof characterFilterParsers> =
     useCallback((builder, filter) => {
       if (filter.name) {
         builder.filter('search', filter.name)
@@ -151,13 +150,13 @@ export function PageCharactersOverview() {
     data = [],
     meta,
     isFetching,
-  } = useRestResourceTable<CharacterSummary, typeof characterFilterParsers>({
+  } = useResourceTable<CharacterSummary, typeof characterFilterParsers>({
     columns,
     filterParsers: characterFilterParsers,
     queryHook: useDataAdminCharactersOverview,
     buildQuery,
     initialState: {
-      columnPinning: { right: ['actions'] },
+      columnPinning: { start: [], end: ['actions'] },
       sorting: [{ id: CharacterColumnKey.createdAt, desc: true }],
     },
   })
@@ -182,9 +181,7 @@ export function PageCharactersOverview() {
           totalRows={meta?.totalItems ?? data.length}
           onClickRowAction={(row) => navigate(`/characters/${row.id}/show`)}
         >
-          <DataTableToolbar table={table}>
-            <DataTableSortList table={table} />
-          </DataTableToolbar>
+          <DataTableToolbar table={table}></DataTableToolbar>
         </DataTable>
       </div>
 

@@ -7,13 +7,12 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Button } from '@/components/ui/button'
 import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { getCitiesTableColumns } from '../columns/cities-columns'
 import { apiDeleteCity, useCitiesQuery } from '../queries'
@@ -55,7 +54,7 @@ export function CitiesTab() {
     [handleEdit, handleDelete]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof cityFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof cityFilterParsers> =
     useCallback((builder, filter) => {
       builder
         .filter('name', filter.name)
@@ -64,7 +63,7 @@ export function CitiesTab() {
         .filter('code', filter.code)
     }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     CitySchema,
     typeof cityFilterParsers
   >({
@@ -79,7 +78,7 @@ export function CitiesTab() {
     filterParsers: cityFilterParsers,
     queryHook: useCitiesQuery,
     buildQuery,
-    initialColumnPinning: { right: ['actions'] },
+    initialColumnPinning: { end: ['actions'] },
     getRowId: (row) => row.id,
   })
 
@@ -108,7 +107,6 @@ export function CitiesTab() {
             <PlusIcon className='mr-1 size-4' />
             {t('locations.city.createBtn', 'Add City')}
           </Button>
-          <DataTableSortList table={table} />
         </DataTableToolbar>
       </DataTable>
 

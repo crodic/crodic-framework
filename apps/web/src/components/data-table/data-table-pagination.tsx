@@ -1,119 +1,201 @@
-import type { Table } from '@tanstack/react-table'
+'use client'
+
+import * as React from 'react'
+import type { ReactTable, RowData } from '@tanstack/react-table'
+import i18n from '@/i18n'
+import { cn } from 'cn'
 import {
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
 } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
-import { cn } from '@/lib/utils'
+import type { DataTableFeatures } from '@/lib/data-table-features'
+import { getVisibleSelectedRows } from '@/lib/data-table-utils'
 import { Button } from '@/components/ui/button'
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
 
-interface DataTablePaginationProps<TData> extends React.ComponentProps<'div'> {
-  table: Table<TData>
+interface DataTablePaginationProps<
+  TData extends RowData,
+> extends React.ComponentProps<'div'> {
+  table: ReactTable<DataTableFeatures, TData, unknown>
   pageSizeOptions?: number[]
   totalRows?: number
 }
 
-export function DataTablePagination<TData>({
+export function DataTablePagination<TData extends RowData>({
   table,
   pageSizeOptions = [10, 20, 30, 40, 50],
   totalRows,
   className,
   ...props
 }: DataTablePaginationProps<TData>) {
-  const { t } = useTranslation()
+  return (
+    <table.Subscribe
+      selector={(state) => ({
+        pageIndex: state.pagination.pageIndex,
+        pageSize: state.pagination.pageSize,
+        selectedRowCount: table.getSelectedRowIds().length,
+        visibleSelectedRowCount: getVisibleSelectedRows(table).length,
+      })}
+    >
+      {({ pageIndex, pageSize, selectedRowCount, visibleSelectedRowCount }) => (
+        <DataTablePaginationContent
+          table={table}
+          totalRows={totalRows}
+          pageIndex={pageIndex}
+          pageSize={pageSize}
+          selectedRowCount={selectedRowCount}
+          visibleSelectedRowCount={visibleSelectedRowCount}
+          pageSizeOptions={pageSizeOptions}
+          className={className}
+          {...props}
+        />
+      )}
+    </table.Subscribe>
+  )
+}
+
+interface DataTablePaginationContentProps<
+  TData extends RowData,
+> extends React.ComponentProps<'div'> {
+  table: ReactTable<DataTableFeatures, TData, unknown>
+  pageIndex: number
+  pageSize: number
+  selectedRowCount: number
+  visibleSelectedRowCount: number
+  pageSizeOptions: number[]
+  totalRows?: number
+}
+
+function DataTablePaginationContent<TData extends RowData>({
+  table,
+  pageIndex,
+  pageSize,
+  selectedRowCount,
+  visibleSelectedRowCount,
+  pageSizeOptions,
+  totalRows,
+  className,
+  ...props
+}: DataTablePaginationContentProps<TData>) {
+  const pageSizeLabelId = React.useId()
+  const pageCount = table.getPageCount()
+  const canPreviousPage = table.getCanPreviousPage()
+  const canNextPage = table.getCanNextPage()
+
+  const options = React.useMemo(() => {
+    if (pageSizeOptions.includes(pageSize)) {
+      return pageSizeOptions
+    }
+    return [...pageSizeOptions, pageSize].sort((a, b) => a - b)
+  }, [pageSizeOptions, pageSize])
 
   return (
     <div
+      data-slot='data-table-pagination'
       className={cn(
         'flex w-full flex-col-reverse items-center justify-between gap-4 overflow-auto p-1 sm:flex-row sm:gap-8',
         className
       )}
       {...props}
     >
-      <div className='text-muted-foreground flex-1 text-sm whitespace-nowrap tabular-nums'>
-        {t('dataTable.pagination.selectedRows', {
-          selected: table.getFilteredSelectedRowModel().rows.length,
-          total: totalRows ?? table.getFilteredRowModel().rows.length,
-        })}
+      <div
+        role='status'
+        className='text-muted-foreground flex-1 text-sm whitespace-nowrap'
+      >
+        {totalRows == null
+          ? i18n.t('dataTable.selectedRows', { count: selectedRowCount })
+          : i18n.t('dataTable.pagination.selectedRows', {
+              selected: selectedRowCount,
+              total: totalRows,
+            })}
+        {selectedRowCount > visibleSelectedRowCount
+          ? i18n.t('dataTable.hiddenSelectedRows', {
+              count: selectedRowCount - visibleSelectedRowCount,
+            })
+          : ''}
       </div>
       <div className='flex flex-col-reverse items-center gap-4 sm:flex-row sm:gap-6 lg:gap-8'>
-        <div className='flex items-center space-x-2'>
-          <p className='text-sm font-medium whitespace-nowrap'>
-            {t('dataTable.pagination.rowsPerPage')}
+        <div className='flex items-center gap-2'>
+          <p
+            id={pageSizeLabelId}
+            className='text-sm font-medium whitespace-nowrap'
+          >
+            {i18n.t('dataTable.rows_per_page')}
           </p>
           <Select
-            value={`${table.getState().pagination.pageSize}`}
+            value={`${pageSize}`}
             onValueChange={(value) => {
               table.setPageSize(Number(value))
             }}
           >
-            <SelectTrigger className='h-8 w-18 data-size:h-8'>
-              <SelectValue placeholder={table.getState().pagination.pageSize} />
+            <SelectTrigger aria-labelledby={pageSizeLabelId} className='w-18'>
+              <SelectValue placeholder={pageSize} />
             </SelectTrigger>
             <SelectContent side='top'>
-              {pageSizeOptions.map((pageSize) => (
-                <SelectItem key={pageSize} value={`${pageSize}`}>
-                  {pageSize}
-                </SelectItem>
-              ))}
+              <SelectGroup>
+                {options.map((option) => (
+                  <SelectItem key={option} value={`${option}`}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
             </SelectContent>
           </Select>
         </div>
-        <div className='flex items-center justify-center text-sm font-medium tabular-nums'>
-          {t('dataTable.pagination.pageOf', {
-            current: table.getState().pagination.pageIndex + 1,
-            total: table.getPageCount(),
-          })}
+        <div
+          role='status'
+          className='flex items-center justify-center text-sm font-medium'
+        >
+          {i18n.t('dataTable.page')} {pageIndex + 1} {i18n.t('dataTable.of')}{' '}
+          {pageCount}
         </div>
-        <div className='flex items-center space-x-2'>
+        <div className='flex items-center gap-2'>
           <Button
-            aria-label={t('dataTable.pagination.firstPage')}
+            aria-label={i18n.t('dataTable.go_to_first_page')}
             variant='outline'
             size='icon'
-            className='hidden size-8 lg:flex'
+            className='hidden lg:flex'
             onClick={() => table.setPageIndex(0)}
-            disabled={!table.getCanPreviousPage()}
+            disabled={!canPreviousPage}
           >
-            <ChevronsLeft />
+            <ChevronsLeft className='rtl:rotate-180' />
           </Button>
           <Button
-            aria-label={t('dataTable.pagination.prevPage')}
+            aria-label={i18n.t('dataTable.go_to_previous_page')}
             variant='outline'
             size='icon'
-            className='size-8'
             onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
+            disabled={!canPreviousPage}
           >
-            <ChevronLeft />
+            <ChevronLeft className='rtl:rotate-180' />
           </Button>
           <Button
-            aria-label={t('dataTable.pagination.nextPage')}
+            aria-label={i18n.t('dataTable.go_to_next_page')}
             variant='outline'
             size='icon'
-            className='size-8'
             onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
+            disabled={!canNextPage}
           >
-            <ChevronRight />
+            <ChevronRight className='rtl:rotate-180' />
           </Button>
           <Button
-            aria-label={t('dataTable.pagination.lastPage')}
+            aria-label={i18n.t('dataTable.go_to_last_page')}
             variant='outline'
             size='icon'
-            className='hidden size-8 lg:flex'
-            onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-            disabled={!table.getCanNextPage()}
+            className='hidden lg:flex'
+            onClick={() => table.setPageIndex(pageCount - 1)}
+            disabled={!canNextPage}
           >
-            <ChevronsRight />
+            <ChevronsRight className='rtl:rotate-180' />
           </Button>
         </div>
       </div>

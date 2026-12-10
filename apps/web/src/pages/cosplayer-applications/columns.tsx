@@ -1,7 +1,8 @@
-import type { ColumnDef } from '@tanstack/react-table'
 import i18n from '@/i18n'
+import type { ColumnDef } from '@/types/table'
 import { CheckCircle, Clock, Eye, Mail, User, XCircle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
 import {
   TableRowAction,
@@ -198,10 +199,10 @@ export function getCosplayerApplicationsColumns({
       },
       enableSorting: true,
     },
-    {
-      id: 'actions',
-      header: i18n.t('common.actions', 'Actions'),
-      cell: ({ row }) => (
+    getDataTableActionsColumn<CosplayerApplicationSchema>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => (
         <TableRowActions>
           <TableRowAction
             label={i18n.t('cosplayerApplications.actions.review', 'Review')}
@@ -211,7 +212,6 @@ export function getCosplayerApplicationsColumns({
         </TableRowActions>
       ),
       size: 110,
-      enableSorting: false,
-    },
+    }),
   ]
 }

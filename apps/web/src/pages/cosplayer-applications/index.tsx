@@ -4,11 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -47,15 +46,14 @@ export function PageCosplayerApplicationsOverview() {
     [handleReview]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<
-    typeof applicationFilterParsers
-  > = useCallback((builder, filter) => {
-    builder
-      .filter('stageName', filter.stageName)
-      .filter('status', filter.status)
-  }, [])
+  const buildQuery: ResourceQueryBuilderFn<typeof applicationFilterParsers> =
+    useCallback((builder, filter) => {
+      builder
+        .filter('stageName', filter.stageName)
+        .filter('status', filter.status)
+    }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     CosplayerApplicationSchema,
     typeof applicationFilterParsers
   >({
@@ -82,9 +80,7 @@ export function PageCosplayerApplicationsOverview() {
         onClickRowAction={handleReview}
         isFetching={isFetching}
       >
-        <DataTableToolbar table={table}>
-          <DataTableSortList table={table} align='end' />
-        </DataTableToolbar>
+        <DataTableToolbar table={table}></DataTableToolbar>
       </DataTable>
     </Main>
   )

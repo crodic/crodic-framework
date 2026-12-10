@@ -1,19 +1,18 @@
 import { useCallback, useMemo } from 'react'
 import { format } from 'date-fns'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from '@/types/table'
 import { BadgeCheckIcon, ExternalLinkIcon } from 'lucide-react'
 import { parseAsString } from 'nuqs'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { RestQueryParams } from '@/lib/query-builder'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Badge } from '@/components/ui/badge'
 import { DataTable } from '@/components/data-table/data-table'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { useDataUserCharacters } from '../queries'
 import type { UserCosplayerCharacter } from '../schema'
@@ -186,20 +185,19 @@ export function UserCharactersPanel({ userId }: { userId: string }) {
     [t]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<
-    typeof userCharacterFilterParsers
-  > = useCallback((builder, filter) => {
-    if (filter.characterName) {
-      builder.filter('search', filter.characterName)
-    }
-  }, [])
+  const buildQuery: ResourceQueryBuilderFn<typeof userCharacterFilterParsers> =
+    useCallback((builder, filter) => {
+      if (filter.characterName) {
+        builder.filter('search', filter.characterName)
+      }
+    }, [])
 
   const {
     table,
     data = [],
     meta,
     isFetching,
-  } = useRestResourceTable<
+  } = useResourceTable<
     UserCosplayerCharacter,
     typeof userCharacterFilterParsers
   >({
@@ -218,9 +216,7 @@ export function UserCharactersPanel({ userId }: { userId: string }) {
       isFetching={isFetching}
       totalRows={meta?.totalItems ?? data.length}
     >
-      <DataTableToolbar table={table}>
-        <DataTableSortList table={table} />
-      </DataTableToolbar>
+      <DataTableToolbar table={table}></DataTableToolbar>
     </DataTable>
   )
 }

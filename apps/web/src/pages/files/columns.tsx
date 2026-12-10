@@ -1,6 +1,6 @@
 import { format } from 'date-fns'
-import type { ColumnDef } from '@tanstack/react-table'
 import i18n from '@/i18n'
+import type { ColumnDef } from '@/types/table'
 import {
   Calendar,
   Copy,
@@ -21,13 +21,14 @@ import { cn } from '@/lib/utils'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
+import { getDataTableSelectColumn } from '@/components/data-table/data-table-select-column'
 import {
   TableRowAction,
   TableRowActions,
@@ -77,30 +78,8 @@ export function getFilesTableColumns({
   canUpdate,
   canDelete,
 }: FileTableColumnOptions): ColumnDef<FileSchema>[] {
-  const selectionColumn: ColumnDef<FileSchema> = {
-    id: 'select',
-    header: ({ table }) => (
-      <Checkbox
-        checked={
-          table.getIsAllPageRowsSelected() ||
-          (table.getIsSomePageRowsSelected() && 'indeterminate')
-        }
-        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        aria-label={i18n.t('files.table.selectAll')}
-      />
-    ),
-    cell: ({ row }) => (
-      <Checkbox
-        checked={row.getIsSelected()}
-        onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label={i18n.t('files.table.selectRow')}
-      />
-    ),
-    size: 36,
-    enableColumnFilter: false,
-    enableHiding: false,
-    enableSorting: false,
-  }
+  const selectionColumn: ColumnDef<FileSchema> =
+    getDataTableSelectColumn<FileSchema>({ size: 32 })
 
   const starColumn: ColumnDef<FileSchema> = {
     id: 'star',
@@ -438,15 +417,10 @@ export function getFilesTableColumns({
       enableSorting: true,
       size: 140,
     },
-    {
-      id: ColumnKey.actions,
-      header: ({ column }) => (
-        <DataTableColumnHeader
-          column={column}
-          label={i18n.t('files.table.actions')}
-        />
-      ),
-      cell: ({ row }) => {
+    getDataTableActionsColumn<FileSchema>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => {
         const isTrash = Boolean(row.original.deletedAt)
 
         return (
@@ -528,10 +502,8 @@ export function getFilesTableColumns({
         )
       },
       size: 64,
-      enableColumnFilter: false,
       enableHiding: false,
-      enableSorting: false,
-    },
+    }),
   ]
 
   const baseColumns = [starColumn, ...columns]

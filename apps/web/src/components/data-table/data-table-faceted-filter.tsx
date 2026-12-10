@@ -1,191 +1,172 @@
 'use client'
 
-import * as React from 'react'
-import type { Column } from '@tanstack/react-table'
-import type { Option } from '@/types/data-table'
-import { Check, PlusCircle, XCircle } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
-import { cn } from '@/lib/utils'
-import { Badge } from '@/components/ui/badge'
+import type * as React from 'react'
+import { type Column, type RowData, Subscribe } from '@tanstack/react-table'
+import { cn } from 'cn'
+import { PlusCircle, XCircle } from 'lucide-react'
+import type { DataTableFeatures } from '@/lib/data-table-features'
+import type { FilterOption } from '@/lib/data-table-types'
 import { Button } from '@/components/ui/button'
+import { useDirection } from '@/components/ui/direction'
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandSeparator,
-} from '@/components/ui/command'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover'
+  Faceted,
+  FacetedBadge,
+  FacetedBadgeList,
+  FacetedClear,
+  FacetedContent,
+  FacetedEmpty,
+  FacetedGroup,
+  FacetedInput,
+  FacetedItem,
+  FacetedList,
+  FacetedTrigger,
+  FacetedValue,
+} from '@/components/ui/faceted'
 import { Separator } from '@/components/ui/separator'
+import { DataTableFilterIndicator } from './data-table-filter-indicator'
 
-interface DataTableFacetedFilterProps<TData, TValue> {
-  column?: Column<TData, TValue>
+export interface DataTableFacetedFilterProps<
+  TData extends RowData,
+  TValue = unknown,
+> {
+  column?: Column<DataTableFeatures, TData, TValue>
   title?: string
-  options: Option[]
+  options: FilterOption[]
   multiple?: boolean
+  className?: string
+  compact?: boolean
 }
 
-export function DataTableFacetedFilter<TData, TValue>({
+export function DataTableFacetedFilter<TData extends RowData, TValue>({
   column,
-  title,
-  options,
-  multiple,
+  ...props
 }: DataTableFacetedFilterProps<TData, TValue>) {
-  const { t } = useTranslation()
-  const [open, setOpen] = React.useState(false)
-
-  const columnFilterValue = column?.getFilterValue()
-  const selectedValues = React.useMemo(() => {
-    if (Array.isArray(columnFilterValue)) {
-      return new Set(columnFilterValue.map(String))
-    }
-    if (
-      columnFilterValue !== undefined &&
-      columnFilterValue !== null &&
-      columnFilterValue !== ''
-    ) {
-      return new Set([String(columnFilterValue)])
-    }
-    return new Set<string>()
-  }, [columnFilterValue])
-
-  const onItemSelect = React.useCallback(
-    (option: Option, isSelected: boolean) => {
-      if (multiple) {
-        const newSelectedValues = new Set(selectedValues)
-        if (isSelected) {
-          newSelectedValues.delete(option.value)
-        } else {
-          newSelectedValues.add(option.value)
-        }
-        const filterValues = Array.from(newSelectedValues)
-        column?.setFilterValue(filterValues.length ? filterValues : undefined)
-      } else {
-        column?.setFilterValue(isSelected ? undefined : option.value)
-        setOpen(false)
-      }
-    },
-    [column, multiple, selectedValues]
-  )
-
-  const onReset = React.useCallback(
-    (event?: React.MouseEvent) => {
-      event?.stopPropagation()
-      column?.setFilterValue(undefined)
-    },
-    [column]
-  )
+  if (!column) {
+    return <DataTableFacetedFilterContent column={column} {...props} />
+  }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant='outline'
-          size='sm'
-          className='border-dashed'
-          aria-label={title}
-        >
-          {selectedValues.size > 0 ? (
-            <XCircle
-              className='text-muted-foreground size-4'
+    <Subscribe
+      source={column.table.atoms.columnFilters}
+      selector={() => column.getFilterValue()}
+    >
+      {(filterValue) => (
+        <DataTableFacetedFilterContent
+          column={column}
+          columnFilterValue={filterValue}
+          {...props}
+        />
+      )}
+    </Subscribe>
+  )
+}
+
+interface DataTableFacetedFilterContentProps<
+  TData extends RowData,
+  TValue,
+> extends DataTableFacetedFilterProps<TData, TValue> {
+  columnFilterValue?: unknown
+}
+
+function DataTableFacetedFilterContent<TData extends RowData, TValue>({
+  column,
+  title = column?.columnDef.meta?.label ?? column?.id,
+  options,
+  multiple = false,
+  className,
+  compact = false,
+  columnFilterValue,
+}: DataTableFacetedFilterContentProps<TData, TValue>) {
+  const dir = useDirection()
+  const selectedValues = Array.isArray(columnFilterValue)
+    ? columnFilterValue.filter(
+        (value): value is string => typeof value === 'string'
+      )
+    : []
+  const hasSelection = selectedValues.length > 0
+
+  function onValueChange(value: string | string[] | undefined) {
+    const values = Array.isArray(value) ? value : value ? [value] : []
+    column?.setFilterValue(values.length > 0 ? values : undefined)
+  }
+
+  function onReset(event?: React.MouseEvent) {
+    event?.stopPropagation()
+    column?.setFilterValue(undefined)
+  }
+
+  return (
+    <Faceted
+      value={multiple ? selectedValues : selectedValues[0]}
+      onValueChange={onValueChange}
+      items={options}
+      multiple={multiple}
+    >
+      <FacetedTrigger asChild>
+        <Button variant='outline' className={cn(className)}>
+          {hasSelection ? (
+            <span
+              aria-hidden='true'
+              className='rounded-sm opacity-70 transition-opacity hover:opacity-100'
               onClick={onReset}
-            />
+            >
+              <XCircle />
+            </span>
           ) : (
-            <PlusCircle className='text-muted-foreground size-4' />
+            <PlusCircle />
           )}
-          {title}
-          {selectedValues?.size > 0 && (
+          {(!compact || !hasSelection) && <span>{title}</span>}
+          {hasSelection && (
             <>
-              <Separator orientation='vertical' className='mx-0.5 h-4' />
-              <Badge
-                variant='secondary'
-                className='rounded-sm px-1 font-normal lg:hidden'
-              >
-                {selectedValues.size}
-              </Badge>
-              <div className='hidden items-center gap-1 lg:flex'>
-                {selectedValues.size > 2 ? (
-                  <Badge
-                    variant='secondary'
-                    className='rounded-sm px-1 font-normal'
-                  >
-                    {selectedValues.size} {t('dataTable.filter.selected')}
-                  </Badge>
-                ) : (
-                  options
-                    .filter((option) => selectedValues.has(option.value))
-                    .map((option) => (
-                      <Badge
-                        variant='secondary'
-                        key={option.value}
-                        className='rounded-sm px-1 font-normal'
-                      >
-                        {option.label}
-                      </Badge>
-                    ))
+              {!compact && (
+                <Separator
+                  orientation='vertical'
+                  className='mx-0.5 data-vertical:h-4 data-vertical:self-center'
+                />
+              )}
+              <FacetedValue>
+                {(selected) => (
+                  <FacetedBadgeList>
+                    {selected.length > (compact ? 1 : 2) ? (
+                      <FacetedBadge>{selected.length} selected</FacetedBadge>
+                    ) : (
+                      selected.map((item) => (
+                        <FacetedBadge key={item.value}>
+                          <span className='truncate'>{item.label}</span>
+                        </FacetedBadge>
+                      ))
+                    )}
+                  </FacetedBadgeList>
                 )}
-              </div>
+              </FacetedValue>
             </>
           )}
         </Button>
-      </PopoverTrigger>
-      <PopoverContent className='w-50 p-0' align='start'>
-        <Command>
-          <CommandInput placeholder={title} />
-          <CommandList className='max-h-full'>
-            <CommandEmpty>{t('dataTable.filter.noResultsFound')}</CommandEmpty>
-            <CommandGroup className='max-h-75 scroll-py-1 overflow-x-hidden overflow-y-auto'>
-              {options.map((option) => {
-                const isSelected = selectedValues.has(option.value)
-
-                return (
-                  <CommandItem
-                    key={option.value}
-                    onSelect={() => onItemSelect(option, isSelected)}
-                  >
-                    <div
-                      className={cn(
-                        'border-primary flex size-4 items-center justify-center rounded-sm border',
-                        isSelected
-                          ? 'bg-primary'
-                          : 'opacity-50 [&_svg]:invisible'
-                      )}
-                    >
-                      <Check className='text-white' />
-                    </div>
-                    {option.icon && <option.icon />}
-                    <span className='truncate'>{option.label}</span>
-                    {option.count && (
-                      <span className='ml-auto font-mono text-xs'>
-                        {option.count}
-                      </span>
-                    )}
-                  </CommandItem>
-                )
-              })}
-            </CommandGroup>
-            {selectedValues.size > 0 && (
-              <>
-                <CommandSeparator />
-                <CommandGroup>
-                  <CommandItem
-                    onSelect={() => onReset()}
-                    className='justify-center text-center'
-                  >
-                    {t('dataTable.filter.clearFilters')}
-                  </CommandItem>
-                </CommandGroup>
-              </>
-            )}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+      </FacetedTrigger>
+      <FacetedContent aria-label={`${title} filter`} dir={dir} className='w-50'>
+        <FacetedInput placeholder={title} />
+        <FacetedList className='max-h-full'>
+          <FacetedEmpty>No results found.</FacetedEmpty>
+          <FacetedGroup className='max-h-75 scroll-py-1 overflow-x-hidden overflow-y-auto'>
+            {options.map((option) => (
+              <FacetedItem key={option.value} value={option.value}>
+                <DataTableFilterIndicator
+                  selected={selectedValues.includes(option.value)}
+                  multiple={multiple}
+                />
+                {option.icon && <option.icon />}
+                <span className='flex-1 truncate'>{option.label}</span>
+                {option.count !== undefined && (
+                  <span className='text-muted-foreground ml-auto font-mono text-xs tabular-nums'>
+                    {option.count}
+                  </span>
+                )}
+              </FacetedItem>
+            ))}
+          </FacetedGroup>
+          <FacetedClear>Clear filters</FacetedClear>
+        </FacetedList>
+      </FacetedContent>
+    </Faceted>
   )
 }

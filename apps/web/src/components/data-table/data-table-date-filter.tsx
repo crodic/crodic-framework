@@ -1,13 +1,15 @@
 'use client'
 
 import * as React from 'react'
-import type { Column } from '@tanstack/react-table'
+import { type Column, type RowData, Subscribe } from '@tanstack/react-table'
+import { cn } from 'cn'
 import { CalendarIcon, XCircle } from 'lucide-react'
 import type { DateRange } from 'react-day-picker'
-import { useTranslation } from 'react-i18next'
+import type { DataTableFeatures } from '@/lib/data-table-features'
 import { formatDate } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
+import { useDirection } from '@/components/ui/direction'
 import {
   Popover,
   PopoverContent,
@@ -29,9 +31,7 @@ function parseAsDate(timestamp: number | string | undefined): Date | undefined {
   return !Number.isNaN(date.getTime()) ? date : undefined
 }
 
-function parseColumnFilterValue(
-  value: unknown
-): (string | number | undefined)[] {
+function parseColumnFilterValue(value: unknown) {
   if (value === null || value === undefined) {
     return []
   }
@@ -52,20 +52,45 @@ function parseColumnFilterValue(
   return []
 }
 
-interface DataTableDateFilterProps<TData> {
-  column: Column<TData, unknown>
+export interface DataTableDateFilterProps<TData extends RowData> {
+  column: Column<DataTableFeatures, TData>
   title?: string
   multiple?: boolean
+  className?: string
+  compact?: boolean
 }
 
-export function DataTableDateFilter<TData>({
+export function DataTableDateFilter<TData extends RowData>({
   column,
-  title,
-  multiple,
+  ...props
 }: DataTableDateFilterProps<TData>) {
-  const { t } = useTranslation()
-  const columnFilterValue = column.getFilterValue()
+  return (
+    <Subscribe
+      source={column.table.atoms.columnFilters}
+      selector={() => column.getFilterValue()}
+    >
+      {(filterValue) => (
+        <DataTableDateFilterContent
+          column={column}
+          columnFilterValue={filterValue}
+          {...props}
+        />
+      )}
+    </Subscribe>
+  )
+}
 
+function DataTableDateFilterContent<TData extends RowData>({
+  column,
+  title = column.columnDef.meta?.label ?? column.id,
+  multiple,
+  className,
+  compact = false,
+  columnFilterValue,
+}: DataTableDateFilterProps<TData> & {
+  columnFilterValue: unknown
+}) {
+  const dir = useDirection()
   const selectedDates = React.useMemo<DateSelection>(() => {
     if (!columnFilterValue) {
       return multiple ? { from: undefined, to: undefined } : []
@@ -132,9 +157,11 @@ export function DataTableDateFilter<TData>({
       if (!getIsDateRange(selectedDates)) return null
 
       const hasSelectedDates = selectedDates.from || selectedDates.to
-      const dateText = hasSelectedDates
-        ? formatDateRange(selectedDates)
-        : t('dataTable.filter.selectDateRange')
+      const dateText = hasSelectedDates ? formatDateRange(selectedDates) : title
+
+      if (compact && hasSelectedDates) {
+        return <span className='truncate'>{dateText}</span>
+      }
 
       return (
         <span className='flex items-center gap-2'>
@@ -143,9 +170,9 @@ export function DataTableDateFilter<TData>({
             <>
               <Separator
                 orientation='vertical'
-                className='mx-0.5 data-[orientation=vertical]:h-4'
+                className='mx-0.5 data-vertical:h-4 data-vertical:self-center'
               />
-              <span>{dateText}</span>
+              <span className='truncate'>{dateText}</span>
             </>
           )}
         </span>
@@ -155,9 +182,11 @@ export function DataTableDateFilter<TData>({
     if (getIsDateRange(selectedDates)) return null
 
     const hasSelectedDate = selectedDates.length > 0
-    const dateText = hasSelectedDate
-      ? formatDate(selectedDates[0])
-      : t('dataTable.filter.selectDate')
+    const dateText = hasSelectedDate ? formatDate(selectedDates[0]) : title
+
+    if (compact && hasSelectedDate) {
+      return <span className='truncate'>{dateText}</span>
+    }
 
     return (
       <span className='flex items-center gap-2'>
@@ -166,40 +195,39 @@ export function DataTableDateFilter<TData>({
           <>
             <Separator
               orientation='vertical'
-              className='mx-0.5 data-[orientation=vertical]:h-4'
+              className='mx-0.5 data-vertical:h-4 data-vertical:self-center'
             />
-            <span>{dateText}</span>
+            <span className='truncate'>{dateText}</span>
           </>
         )}
       </span>
     )
-  }, [selectedDates, multiple, formatDateRange, title, t])
+  }, [selectedDates, multiple, formatDateRange, title, compact])
 
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button
-          variant='outline'
-          size='sm'
-          className='border-dashed font-normal'
-        >
+        <Button variant='outline' className={cn(className)}>
           {hasValue ? (
-            <div
-              role='button'
-              aria-label={`Clear ${title} filter`}
-              tabIndex={0}
+            <span
+              aria-hidden='true'
+              className='rounded-sm opacity-70 transition-opacity hover:opacity-100'
               onClick={onReset}
-              className='focus-visible:ring-ring rounded-sm opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-1 focus-visible:outline-none'
             >
               <XCircle />
-            </div>
+            </span>
           ) : (
             <CalendarIcon />
           )}
           {label}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className='w-auto p-0' align='start'>
+      <PopoverContent
+        aria-label={`${title} filter`}
+        dir={dir}
+        className='w-auto p-0'
+        align='start'
+      >
         {multiple ? (
           <Calendar
             autoFocus
@@ -223,14 +251,16 @@ export function DataTableDateFilter<TData>({
           />
         )}
         {hasValue && (
-          <Button
-            size='default'
-            variant='ghost'
-            className='w-full rounded-none'
-            onClick={() => onSelect(undefined)}
-          >
-            {t('dataTable.filter.clearFilters')}
-          </Button>
+          <div className='border-t p-3'>
+            <Button
+              aria-label={`Clear ${title} filter`}
+              variant='outline'
+              className='w-full'
+              onClick={onReset}
+            >
+              Clear
+            </Button>
+          </div>
         )}
       </PopoverContent>
     </Popover>

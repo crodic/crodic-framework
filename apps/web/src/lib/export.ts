@@ -1,6 +1,6 @@
-import type { Table } from '@tanstack/react-table'
+import type { RowData, Table } from '@/types/table'
 
-export function exportTableToCSV<TData>(
+export function exportTableToCSV<TData extends RowData>(
   table: Table<TData>,
   opts: {
     filename?: string

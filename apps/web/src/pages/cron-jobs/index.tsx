@@ -6,12 +6,11 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -19,8 +18,8 @@ import { getCronJobLogColumns } from './columns'
 import { CronJobCards } from './components/cron-job-cards'
 import { TriggerConfirmDialog } from './components/trigger-confirm-dialog'
 import {
-  useDataCronJobs,
   useDataCronJobLogs,
+  useDataCronJobs,
   useTriggerCronJobMutation,
 } from './queries'
 import { ColumnKey, type CronJobLogSchema, type CronJobSchema } from './schema'
@@ -55,7 +54,7 @@ export function PageCronJobsOverview() {
     [handleOpenDetail]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof cronJobLogFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof cronJobLogFilterParsers> =
     useCallback((builder, filter, search) => {
       builder
         .filter('jobKey', filter.jobKey)
@@ -67,7 +66,7 @@ export function PageCronJobsOverview() {
       }
     }, [])
 
-  const { table, isFetching: isLogsFetching } = useRestResourceTable<
+  const { table, isFetching: isLogsFetching } = useResourceTable<
     CronJobLogSchema,
     typeof cronJobLogFilterParsers
   >({
@@ -154,9 +153,7 @@ export function PageCronJobsOverview() {
             onClickRowAction={(log) => handleOpenDetail(log)}
             isFetching={isLogsFetching}
           >
-            <DataTableToolbar table={table}>
-              <DataTableSortList table={table} />
-            </DataTableToolbar>
+            <DataTableToolbar table={table}></DataTableToolbar>
           </DataTable>
         </TabsContent>
       </Tabs>

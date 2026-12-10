@@ -1,80 +1,68 @@
 'use client'
 
 import * as React from 'react'
-import type { Column, Table } from '@tanstack/react-table'
-import { Search, X } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
-import { cn } from '@/lib/utils'
+import {
+  type Column,
+  type ReactTable,
+  type RowData,
+  Subscribe,
+} from '@tanstack/react-table'
+import i18n from '@/i18n'
+import { cn } from 'cn'
+import { X } from 'lucide-react'
+import type { DataTableFeatures } from '@/lib/data-table-features'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { DataTableDateFilter } from '@/components/data-table/data-table-date-filter'
-import { DataTableExport } from '@/components/data-table/data-table-export'
-import { DataTableFacetedFilter } from '@/components/data-table/data-table-faceted-filter'
-import { DataTableSliderFilter } from '@/components/data-table/data-table-slider-filter'
-import { DataTableViewOptions } from '@/components/data-table/data-table-view-options'
 import { DataTableAsyncSelectFilter } from './data-table-async-select-filter'
+import { useDataTableFilterMode } from './data-table-context'
+import { DataTableDateFilter } from './data-table-date-filter'
+import { DataTableExport } from './data-table-export'
+import { DataTableFacetedFilter } from './data-table-faceted-filter'
+import { DataTableFilterMenu } from './data-table-filter-menu'
+import { DataTableSliderFilter } from './data-table-slider-filter'
+import { DataTableSortMenu } from './data-table-sort-menu'
+import { DataTableViewOptions } from './data-table-view-options'
 
-interface DataTableToolbarProps<TData> extends React.ComponentProps<'div'> {
-  table: Table<TData>
-  hideViewOptions?: boolean
+interface DataTableToolbarProps<
+  TData extends RowData,
+> extends React.ComponentProps<'div'> {
+  table: ReactTable<DataTableFeatures, TData, unknown>
+  hideSort?: boolean
   hideExport?: boolean
   exportFilename?: string
+  hideViewOptions?: boolean
+  enableColumnReorder?: boolean
 }
 
-export function DataTableToolbar<TData>({
+export function DataTableToolbar<TData extends RowData>({
   table,
   children,
   className,
-  hideViewOptions,
+  hideSort = false,
   hideExport = false,
   exportFilename,
+  hideViewOptions = false,
+  enableColumnReorder = true,
   ...props
 }: DataTableToolbarProps<TData>) {
-  const { t } = useTranslation()
-  const isFiltered = table.getState().columnFilters.length > 0
-
-  const columns = React.useMemo(
-    () => table.getAllColumns().filter((column) => column.getCanFilter()),
-    [table]
-  )
-
-  const onReset = React.useCallback(() => {
-    table.resetColumnFilters(true)
-  }, [table])
+  const filterMode = useDataTableFilterMode()
 
   return (
     <div
-      role='toolbar'
-      aria-orientation='horizontal'
+      data-slot='data-table-toolbar'
       className={cn(
-        'flex w-full flex-col gap-2 p-1 sm:flex-row sm:items-start sm:justify-between',
+        'flex w-full items-start justify-between gap-2 p-1',
         className
       )}
       {...props}
     >
       <div className='flex flex-1 flex-wrap items-center gap-2'>
-        {columns.map((column) => (
-          <DataTableToolbarFilter
-            key={column.id}
-            column={column}
-            table={table}
-          />
-        ))}
-        {isFiltered && (
-          <Button
-            aria-label={t('dataTable.filter.resetFilters')}
-            variant='outline'
-            size='sm'
-            className='border-dashed'
-            onClick={onReset}
-          >
-            <X />
-            {t('dataTable.columnHeader.reset')}
-          </Button>
-        )}
-      </div>
-      <div className='flex flex-wrap items-center gap-2 self-start sm:self-auto'>
+        {filterMode === 'toolbar' && <DataTableToolbarFilters table={table} />}
+        {filterMode === 'menu' && <DataTableFilterMenu table={table} />}
+        {!hideSort && <DataTableSortMenu table={table} />}
         {children}
+      </div>
+      <div className='flex items-center gap-2'>
         {!hideExport && (
           <DataTableExport
             table={table}
@@ -82,70 +70,93 @@ export function DataTableToolbar<TData>({
             align='end'
           />
         )}
-        {!hideViewOptions && <DataTableViewOptions table={table} align='end' />}
+        {!hideViewOptions && (
+          <DataTableViewOptions
+            table={table}
+            align='end'
+            enableReorder={enableColumnReorder}
+          />
+        )}
       </div>
     </div>
   )
 }
-interface DataTableToolbarFilterProps<TData> {
-  column: Column<TData>
-  table: Table<TData>
+
+function DataTableToolbarFilters<TData extends RowData>({
+  table,
+}: {
+  table: ReactTable<DataTableFeatures, TData, unknown>
+}) {
+  const columns = table
+    .getAllColumns()
+    .filter((column) => column.getCanFilter())
+
+  function onReset() {
+    table.resetColumnFilters(true)
+    table.resetJoinOperator(true)
+  }
+
+  return (
+    <>
+      {columns.map((column) => (
+        <DataTableToolbarFilter key={column.id} column={column} />
+      ))}
+      <Subscribe
+        source={table.atoms.columnFilters}
+        selector={(filters) => filters.length > 0}
+      >
+        {(isFiltered) =>
+          isFiltered && (
+            <Button
+              aria-label={i18n.t('dataTable.reset_filters')}
+              variant='outline'
+              onClick={onReset}
+            >
+              <X />
+              {i18n.t('dataTable.reset')}
+            </Button>
+          )
+        }
+      </Subscribe>
+    </>
+  )
 }
 
-function DataTableToolbarFilter<TData>({
+interface DataTableToolbarFilterProps<TData extends RowData> {
+  column: Column<DataTableFeatures, TData>
+}
+
+function DataTableToolbarFilter<TData extends RowData>({
   column,
-  table,
 }: DataTableToolbarFilterProps<TData>) {
-  const columnMeta = table.getColumn(column.id)?.columnDef.meta
+  const columnMeta = column.columnDef.meta
   if (!columnMeta?.variant) return null
 
-  const SearchIcon = columnMeta.icon ?? Search
+  const title = columnMeta.label ?? column.id
+  const placeholder = columnMeta.placeholder ?? columnMeta.label
 
   switch (columnMeta.variant) {
     case 'text':
       return (
-        <div className='relative w-full sm:w-auto'>
-          <SearchIcon
-            className='text-muted-foreground absolute top-1/2 left-2 size-4 -translate-y-1/2'
-            aria-hidden='true'
-          />
-          <Input
-            placeholder={columnMeta.placeholder ?? columnMeta.label}
-            value={(column.getFilterValue() as string) ?? ''}
-            onChange={(event) => column.setFilterValue(event.target.value)}
-            className='h-8 w-full pr-8 pl-8 sm:w-56'
-          />
-          {Boolean(column?.getFilterValue()) && (
-            <Button
-              variant='ghost'
-              size='icon'
-              aria-label='Clear filter'
-              onClick={() => column.setFilterValue('')}
-              className='absolute top-1/2 right-1 size-6 -translate-y-1/2'
-            >
-              <X className='size-4' aria-hidden='true' />
-            </Button>
-          )}
-        </div>
+        <DataTableFilterInput
+          column={column}
+          placeholder={placeholder}
+          className='w-40 lg:w-56'
+        />
       )
 
     case 'number':
       return (
-        <div className='relative w-full sm:w-auto'>
-          <SearchIcon
-            className='text-muted-foreground absolute top-1/2 left-2 size-4 -translate-y-1/2'
-            aria-hidden='true'
-          />
-          <Input
+        <div className='relative'>
+          <DataTableFilterInput
+            column={column}
             type='number'
             inputMode='numeric'
-            placeholder={columnMeta.placeholder ?? columnMeta.label}
-            value={(column.getFilterValue() as string) ?? ''}
-            onChange={(event) => column.setFilterValue(event.target.value)}
-            className={cn('h-8 w-full pl-8 sm:w-56', columnMeta.unit && 'pr-8')}
+            placeholder={placeholder}
+            className={cn('w-30', columnMeta.unit && 'pe-8')}
           />
           {columnMeta.unit && (
-            <span className='bg-accent text-muted-foreground absolute top-0 right-0 bottom-0 flex items-center rounded-r-md px-2 text-sm'>
+            <span className='bg-accent text-muted-foreground absolute inset-e-0 top-0 bottom-0 flex items-center rounded-e-md px-2 text-sm'>
               {columnMeta.unit}
             </span>
           )}
@@ -153,19 +164,14 @@ function DataTableToolbarFilter<TData>({
       )
 
     case 'range':
-      return (
-        <DataTableSliderFilter
-          column={column}
-          title={columnMeta.label ?? column.id}
-        />
-      )
+      return <DataTableSliderFilter column={column} title={title} />
 
     case 'date':
     case 'dateRange':
       return (
         <DataTableDateFilter
           column={column}
-          title={columnMeta.label ?? column.id}
+          title={title}
           multiple={columnMeta.variant === 'dateRange'}
         />
       )
@@ -175,7 +181,7 @@ function DataTableToolbarFilter<TData>({
       return (
         <DataTableFacetedFilter
           column={column}
-          title={columnMeta.label ?? column.id}
+          title={title}
           options={columnMeta.options ?? []}
           multiple={columnMeta.variant === 'multiSelect'}
         />
@@ -186,13 +192,66 @@ function DataTableToolbarFilter<TData>({
       return (
         <DataTableAsyncSelectFilter
           column={column}
-          title={columnMeta.label ?? column.id}
+          title={title}
           multiple={columnMeta.variant === 'multiAsyncSelect'}
           fetchOptions={columnMeta.fetchOptions}
+          searchKey={columnMeta.searchKey}
         />
       )
 
     default:
       return null
   }
+}
+
+function readFilterInputValue(value: unknown) {
+  if (typeof value === 'string' || typeof value === 'number') {
+    return String(value)
+  }
+  if (Array.isArray(value)) return value.map(String).join(',')
+
+  return ''
+}
+
+interface DataTableFilterInputProps<
+  TData extends RowData,
+> extends React.ComponentProps<'input'> {
+  column: Column<DataTableFeatures, TData>
+}
+
+function DataTableFilterInput<TData extends RowData>({
+  column,
+  type = 'text',
+  className,
+  ...props
+}: DataTableFilterInputProps<TData>) {
+  const Icon = column.columnDef.meta?.icon
+
+  return (
+    <Subscribe
+      source={column.table.atoms.columnFilters}
+      selector={() => column.getFilterValue()}
+    >
+      {(filterValue) => (
+        <div className='relative min-w-0'>
+          {Icon && (
+            <Icon
+              aria-hidden='true'
+              data-slot='data-table-filter-input-icon'
+              className='text-muted-foreground pointer-events-none absolute start-3 top-1/2 z-10 size-4 -translate-y-1/2'
+            />
+          )}
+          <Input
+            type={type}
+            className={cn(className, Icon && 'ps-9')}
+            {...props}
+            value={readFilterInputValue(filterValue)}
+            onChange={(event) =>
+              column.setFilterValue(event.target.value || undefined)
+            }
+          />
+        </div>
+      )}
+    </Subscribe>
+  )
 }

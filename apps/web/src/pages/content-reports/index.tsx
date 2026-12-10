@@ -5,11 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -44,7 +43,7 @@ export function PageContentReportsOverview() {
     [handleOpenResolve]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof reportFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof reportFilterParsers> =
     useCallback((builder, filter) => {
       if (filter.status) {
         builder.filter('status', filter.status)
@@ -57,7 +56,7 @@ export function PageContentReportsOverview() {
       }
     }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     ContentReport,
     typeof reportFilterParsers
   >({
@@ -84,9 +83,7 @@ export function PageContentReportsOverview() {
       />
 
       <DataTable table={table} isFetching={isFetching}>
-        <DataTableToolbar table={table}>
-          <DataTableSortList table={table} align='end' />
-        </DataTableToolbar>
+        <DataTableToolbar table={table}></DataTableToolbar>
       </DataTable>
     </Main>
   )

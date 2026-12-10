@@ -1,38 +1,17 @@
 import { format } from 'date-fns'
-import type { ColumnDef } from '@tanstack/react-table'
 import app from '@/config/app'
 import i18n from '@/i18n'
+import type { ColumnDef } from '@/types/table'
 import { Text } from 'lucide-react'
-import { Checkbox } from '@/components/ui/checkbox'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
+import { getDataTableSelectColumn } from '@/components/data-table/data-table-select-column'
 import ComponentTableRowActions from './component-table-row-action'
 import { ColumnKey, type RoleSchema } from './schema'
 
 export function getRolesTableColumns(): ColumnDef<RoleSchema>[] {
   return [
-    {
-      id: 'select',
-      header: ({ table }) => (
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && 'indeterminate')
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label='Select all'
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label='Select row'
-        />
-      ),
-      size: 32,
-      enableSorting: false,
-      enableHiding: false,
-    },
+    getDataTableSelectColumn<RoleSchema>({ size: 32 }),
     {
       id: ColumnKey.name,
       accessorFn: (row) => row.name,
@@ -92,20 +71,12 @@ export function getRolesTableColumns(): ColumnDef<RoleSchema>[] {
       ),
       enableColumnFilter: false,
     },
-    {
-      id: 'actions',
-      accessorKey: 'actions',
-      header: ({ column }) => (
-        <DataTableColumnHeader
-          column={column}
-          label={i18n.t('roles.table.actions')}
-        />
-      ),
-      cell: ({ row }) => <ComponentTableRowActions row={row} />,
+    getDataTableActionsColumn<RoleSchema>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => <ComponentTableRowActions row={row} />,
       size: 40,
-      enableColumnFilter: false,
       enableHiding: false,
-      enableSorting: false,
-    },
+    }),
   ]
 }

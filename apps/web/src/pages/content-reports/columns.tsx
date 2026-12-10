@@ -1,6 +1,6 @@
 import { format } from 'date-fns'
-import type { ColumnDef } from '@tanstack/react-table'
 import i18n from '@/i18n'
+import type { ColumnDef } from '@/types/table'
 import {
   AlertCircle,
   CheckCircle2,
@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
 import {
   TableRowAction,
@@ -271,10 +272,10 @@ export function getContentReportsTableColumns({
       ),
       enableColumnFilter: false,
     },
-    {
-      id: 'actions',
-      header: () => null,
-      cell: ({ row }) => (
+    getDataTableActionsColumn<ContentReport>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => (
         <TableRowActions>
           <TableRowAction
             label={<>Xử lý</>}
@@ -283,7 +284,6 @@ export function getContentReportsTableColumns({
         </TableRowActions>
       ),
       size: 70,
-      enableSorting: false,
-    },
+    }),
   ]
 }

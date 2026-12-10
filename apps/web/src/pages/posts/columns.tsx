@@ -1,5 +1,5 @@
-import type { ColumnDef } from '@tanstack/react-table'
 import i18n from '@/i18n'
+import type { ColumnDef } from '@/types/table'
 import {
   Eye,
   Heart,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
 import {
   TableRowAction,
@@ -277,9 +278,10 @@ export function getPostsTableColumns({
       enableColumnFilter: true,
       enableSorting: true,
     },
-    {
-      id: 'actions',
-      cell: ({ row }) => {
+    getDataTableActionsColumn<Post>({
+      wrapContent: false,
+      meta: { variant: 'reset' },
+      actions: ({ row }) => {
         const post = row.original
         return (
           <TableRowActions>
@@ -307,7 +309,6 @@ export function getPostsTableColumns({
         )
       },
       size: 50,
-      enableSorting: false,
-    },
+    }),
   ]
 }

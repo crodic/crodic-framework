@@ -1,6 +1,7 @@
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from '@/types/table'
 import { SearchIcon, Wand2Icon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column'
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header'
 import ComponentTableRowActions from './component-table-row-action'
 import { ColumnKey, type WhiteLabelSchema } from './schema'
@@ -175,8 +176,9 @@ export const columns: ColumnDef<WhiteLabelSchema>[] = [
       )
     },
   },
-  {
-    id: ColumnKey.actions,
-    cell: ({ row }) => <ComponentTableRowActions row={row} />,
-  },
+  getDataTableActionsColumn<WhiteLabelSchema>({
+    wrapContent: false,
+    meta: { variant: 'reset' },
+    actions: ({ row }) => <ComponentTableRowActions row={row} />,
+  }),
 ]

@@ -1,139 +1,121 @@
 import * as React from 'react'
 import {
-  type ColumnDef,
   type ColumnFiltersState,
-  getCoreRowModel,
-  getExpandedRowModel,
-  getFacetedMinMaxValues,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type PaginationState,
+  type ColumnOrderState,
+  type ColumnVisibilityState,
   type ExpandedState,
-  type RowSelectionState,
+  functionalUpdate,
+  type PaginationState,
+  type RowData,
   type SortingState,
   type TableOptions,
-  type TableState,
   type Updater,
-  useReactTable,
-  type VisibilityState,
+  useTable,
 } from '@tanstack/react-table'
-import { isMultiValueFilterVariant } from '@/config/data-table'
-import type { ExtendedColumnSort, QueryKeys } from '@/types/data-table'
 import {
-  parseAsArrayOf,
   parseAsInteger,
-  parseAsString,
-  type SingleParser,
-  type UseQueryStateOptions,
+  parseAsStringEnum,
   useQueryState,
+  type UseQueryStateOptions,
   useQueryStates,
 } from 'nuqs'
-import { getSortingStateParser } from '@/lib/parsers'
+import {
+  type DataTableFeatures,
+  dataTableFeatures,
+} from '@/lib/data-table-features'
+import {
+  getColumnFilterParser,
+  getColumnFilters,
+  getColumnFiltersKey,
+  getSortingStateParser,
+  sortColumnFiltersBySearch,
+} from '@/lib/data-table-parsers'
+import type {
+  ColumnFilterItem,
+  DataTableQueryKeys,
+  FilterVariant,
+  JoinOperator,
+} from '@/lib/data-table-types'
+import {
+  getActiveFilters,
+  getDataTableColumnId,
+  getDataTableColumnVisibility,
+  getDataTableLeafColumnDefs,
+  JOIN_OPERATORS,
+  normalizeColumnFilter,
+} from '@/lib/data-table-utils'
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback'
 
 const PAGE_KEY = 'page'
 const PER_PAGE_KEY = 'perPage'
 const SORT_KEY = 'sort'
-const FILTERS_KEY = 'filters'
 const JOIN_OPERATOR_KEY = 'joinOperator'
-const ARRAY_SEPARATOR = ','
 const DEBOUNCE_MS = 300
 const THROTTLE_MS = 50
+const DEFAULT_PAGE_SIZE = 10
+const EMPTY_SORTING: SortingState = []
 
-function getColumnKey<TData>(
-  column: ColumnDef<TData, unknown>
-): string | undefined {
-  if (column.id) return column.id
-  if ('accessorKey' in column && typeof column.accessorKey === 'string') {
-    return column.accessorKey
-  }
-  return undefined
+interface FiltersDraft {
+  filters: ColumnFiltersState
+  urlFiltersKey: string
 }
 
-interface UseDataTableProps<TData>
-  extends
-    Omit<
-      TableOptions<TData>,
-      | 'state'
-      | 'pageCount'
-      | 'getCoreRowModel'
-      | 'manualFiltering'
-      | 'manualPagination'
-      | 'manualSorting'
-    >,
-    Required<Pick<TableOptions<TData>, 'pageCount'>> {
-  initialState?: Omit<Partial<TableState>, 'sorting'> & {
-    sorting?: ExtendedColumnSort<TData>[]
-  }
-  queryKeys?: Partial<QueryKeys>
+type UseDataTableProps<TData extends RowData> = Omit<
+  TableOptions<DataTableFeatures, TData>,
+  | 'state'
+  | 'pageCount'
+  | 'features'
+  | 'manualFiltering'
+  | 'manualPagination'
+  | 'manualSorting'
+> & {
+  queryKeys?: Partial<DataTableQueryKeys>
   history?: 'push' | 'replace'
   debounceMs?: number
   throttleMs?: number
   clearOnDefault?: boolean
-  enableAdvancedFilter?: boolean
   scroll?: boolean
   shallow?: boolean
   startTransition?: React.TransitionStartFunction
   storageKey?: string
   enableVisibilityPersistence?: boolean
-  columnFilters?: ColumnFiltersState
-  onColumnFiltersChange?: React.Dispatch<
-    React.SetStateAction<ColumnFiltersState>
-  >
-}
+  enableOrderPersistence?: boolean
+} & (
+    | {
+        mode?: 'server'
+        pageCount: number
+      }
+    | {
+        mode: 'client'
+        pageCount?: never
+      }
+  )
 
-export function useDataTable<TData>(props: UseDataTableProps<TData>) {
-  const {
-    columns,
-    pageCount = -1,
-    initialState,
-    queryKeys,
-    history = 'replace',
-    debounceMs = DEBOUNCE_MS,
-    throttleMs = THROTTLE_MS,
-    clearOnDefault = false,
-    enableAdvancedFilter = false,
-    scroll = false,
-    shallow = true,
-    startTransition,
-    storageKey,
-    enableVisibilityPersistence = true,
-    ...tableProps
-  } = props
+function useDataTable<TData extends RowData>({
+  columns,
+  mode = 'server',
+  pageCount,
+  initialState,
+  queryKeys,
+  history = 'replace',
+  debounceMs = DEBOUNCE_MS,
+  throttleMs = THROTTLE_MS,
+  clearOnDefault = false,
+  scroll = false,
+  shallow: shallowProp = true,
+  startTransition,
+  storageKey,
+  enableVisibilityPersistence = true,
+  enableOrderPersistence = true,
+  ...props
+}: UseDataTableProps<TData>) {
+  const isServer = mode === 'server'
+  const shallow = isServer ? shallowProp : true
+
   const pageKey = queryKeys?.page ?? PAGE_KEY
   const perPageKey = queryKeys?.perPage ?? PER_PAGE_KEY
   const sortKey = queryKeys?.sort ?? SORT_KEY
-  const filtersKey = queryKeys?.filters ?? FILTERS_KEY
   const joinOperatorKey = queryKeys?.joinOperator ?? JOIN_OPERATOR_KEY
-
-  // Auto-generate effective storage key based on pathname & column signature hash
-  const effectiveStorageKey = React.useMemo(() => {
-    if (!enableVisibilityPersistence) return undefined
-    if (storageKey) return storageKey
-    if (typeof window === 'undefined') return undefined
-
-    const pathname = window.location.pathname
-      .replace(/\/[0-9a-fA-F-]{8,}(?=\/|$)/g, '/:id')
-      .replace(/\/\d+(?=\/|$)/g, '/:id')
-
-    const colSignature = columns
-      .map((column) => getColumnKey(column))
-      .filter(Boolean)
-      .sort()
-      .join(',')
-
-    let hash = 0
-    for (let i = 0; i < colSignature.length; i++) {
-      hash = (hash << 5) - hash + colSignature.charCodeAt(i)
-      hash |= 0
-    }
-    const colHash = Math.abs(hash).toString(36)
-
-    return `data-table-visibility:${pathname}:${colHash}`
-  }, [enableVisibilityPersistence, storageKey, columns])
 
   const queryStateOptions = React.useMemo<
     Omit<UseQueryStateOptions<string>, 'parse'>
@@ -158,274 +140,409 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     ]
   )
 
-  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>(
-    initialState?.rowSelection ?? {}
+  const [initialTableState] = React.useState(initialState)
+
+  const pageParser = React.useMemo(
+    () => parseAsInteger.withOptions(queryStateOptions).withDefault(1),
+    [queryStateOptions]
   )
-  const [expanded, setExpanded] = React.useState<ExpandedState>(
-    initialState?.expanded ?? {}
+  const perPageParser = React.useMemo(
+    () =>
+      parseAsInteger
+        .withOptions(queryStateOptions)
+        .withDefault(
+          initialTableState?.pagination?.pageSize ?? DEFAULT_PAGE_SIZE
+        ),
+    [initialTableState, queryStateOptions]
   )
 
-  // Synchronously initialize column visibility from localStorage to prevent layout shifts
-  const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>(() => {
-      if (typeof window !== 'undefined' && effectiveStorageKey) {
-        try {
-          const saved = window.localStorage.getItem(effectiveStorageKey)
-          if (saved) {
-            return {
-              ...initialState?.columnVisibility,
-              ...(JSON.parse(saved) as VisibilityState),
-            }
-          }
-        } catch {
-          // Ignore parse or storage read errors
-        }
-      }
-      return initialState?.columnVisibility ?? {}
-    })
+  const [page, setPage] = useQueryState(pageKey, pageParser)
+  const [perPage, setPerPage] = useQueryState(perPageKey, perPageParser)
 
-  // Persist column visibility changes to localStorage
-  React.useEffect(() => {
-    if (typeof window !== 'undefined' && effectiveStorageKey) {
-      try {
-        window.localStorage.setItem(
-          effectiveStorageKey,
-          JSON.stringify(columnVisibility)
-        )
-      } catch {
-        // Ignore storage write errors (e.g. storage full or restricted)
+  const pagination = React.useMemo<PaginationState>(
+    () => ({ pageIndex: page - 1, pageSize: perPage }),
+    [page, perPage]
+  )
+
+  function onPaginationChange(updater: Updater<PaginationState>) {
+    const next = functionalUpdate(updater, pagination)
+    void setPage(next.pageIndex + 1)
+    void setPerPage(next.pageSize)
+  }
+
+  const leafColumnDefs = React.useMemo(
+    () =>
+      getDataTableLeafColumnDefs(columns).map((column) => ({
+        ...props.defaultColumn,
+        ...column,
+      })),
+    [columns, props.defaultColumn]
+  )
+
+  const columnIndex = React.useMemo(() => {
+    const sortableIds = new Set<string>()
+    const filterableVariants = new Map<string, FilterVariant>()
+
+    for (const column of leafColumnDefs) {
+      const id = getDataTableColumnId(column)
+      if (id === undefined) continue
+      const hasAccessor = 'accessorKey' in column || 'accessorFn' in column
+      if (hasAccessor && column.enableSorting !== false) {
+        sortableIds.add(id)
       }
+      if (!column.enableColumnFilter || column.meta?.variant === 'reset')
+        continue
+
+      filterableVariants.set(id, column.meta?.variant ?? 'text')
     }
-  }, [columnVisibility, effectiveStorageKey])
 
-  const [page, setPage] = useQueryState(
-    pageKey,
-    parseAsInteger.withOptions(queryStateOptions).withDefault(1)
-  )
-  const [perPage, setPerPage] = useQueryState(
-    perPageKey,
-    parseAsInteger
-      .withOptions(queryStateOptions)
-      .withDefault(initialState?.pagination?.pageSize ?? 10)
-  )
-
-  const pagination: PaginationState = React.useMemo(() => {
     return {
-      pageIndex: page - 1, // zero-based index -> one-based index
-      pageSize: perPage,
+      sortableIds,
+      filterableIds: [...filterableVariants.keys()],
+      variantById: Object.fromEntries(filterableVariants),
+      normalizeColumnFilters: (filters: ColumnFiltersState) =>
+        filters.map((filter) =>
+          normalizeColumnFilter(
+            filter,
+            filterableVariants.get(filter.id) ?? 'text'
+          )
+        ),
     }
-  }, [page, perPage])
+  }, [leafColumnDefs])
 
-  const onPaginationChange = React.useCallback(
-    (updaterOrValue: Updater<PaginationState>) => {
-      if (typeof updaterOrValue === 'function') {
-        const newPagination = updaterOrValue(pagination)
-        void setPage(newPagination.pageIndex + 1)
-        void setPerPage(newPagination.pageSize)
-      } else {
-        void setPage(updaterOrValue.pageIndex + 1)
-        void setPerPage(updaterOrValue.pageSize)
-      }
-    },
-    [pagination, setPage, setPerPage]
+  const sortingParser = React.useMemo(
+    () =>
+      getSortingStateParser(columnIndex.sortableIds)
+        .withOptions(queryStateOptions)
+        .withDefault(initialTableState?.sorting ?? EMPTY_SORTING),
+    [columnIndex, initialTableState, queryStateOptions]
   )
 
-  const columnIds = React.useMemo(() => {
-    return new Set(
-      columns.map((column) => getColumnKey(column)).filter(Boolean) as string[]
-    )
-  }, [columns])
+  const [sorting, setSorting] = useQueryState(sortKey, sortingParser)
 
-  const [sorting, setSorting] = useQueryState(
-    sortKey,
-    getSortingStateParser<TData>(columnIds)
-      .withOptions(queryStateOptions)
-      .withDefault(initialState?.sorting ?? [])
+  function onSortingChange(updater: Updater<SortingState>) {
+    void setSorting(functionalUpdate(updater, sorting))
+  }
+
+  const joinOperatorParser = React.useMemo(
+    () =>
+      parseAsStringEnum([...JOIN_OPERATORS])
+        .withOptions(queryStateOptions)
+        .withDefault(initialTableState?.joinOperator ?? 'and'),
+    [initialTableState, queryStateOptions]
   )
 
-  const onSortingChange = React.useCallback(
-    (updaterOrValue: Updater<SortingState>) => {
-      if (typeof updaterOrValue === 'function') {
-        const newSorting = updaterOrValue(sorting)
-        setSorting(newSorting as ExtendedColumnSort<TData>[])
-      } else {
-        setSorting(updaterOrValue as ExtendedColumnSort<TData>[])
-      }
-    },
-    [sorting, setSorting]
+  const [joinOperator, setJoinOperator] = useQueryState(
+    joinOperatorKey,
+    joinOperatorParser
   )
 
-  const filterableColumns = React.useMemo(() => {
-    if (enableAdvancedFilter) return []
+  function onJoinOperatorChange(updater: Updater<JoinOperator>) {
+    void setJoinOperator(functionalUpdate(updater, joinOperator))
+  }
 
-    return columns.filter((column) => column.enableColumnFilter)
-  }, [columns, enableAdvancedFilter])
+  const filterParsers = React.useMemo(
+    () =>
+      Object.fromEntries(
+        columnIndex.filterableIds.map((id) => [
+          id,
+          getColumnFilterParser(
+            id,
+            columnIndex.variantById[id] ?? 'text'
+          ).withOptions(queryStateOptions),
+        ])
+      ),
+    [columnIndex, queryStateOptions]
+  )
 
-  const filterParsers = React.useMemo(() => {
-    if (enableAdvancedFilter) return {}
+  const [filterParams, setFilterParams] = useQueryStates(filterParsers)
 
-    return filterableColumns.reduce<
-      Record<string, SingleParser<string> | SingleParser<string[]>>
-    >((acc, column) => {
-      const colKey = getColumnKey(column)
-      if (!colKey) return acc
+  const search = React.useSyncExternalStore(
+    subscribeToHistory,
+    getLocationSearch,
+    getServerLocationSearch
+  )
 
-      const isMulti =
-        isMultiValueFilterVariant(column.meta?.variant) ||
-        (Boolean(column.meta?.options) && !column.meta?.variant)
+  const filterOrder = React.useMemo(() => {
+    const filterableIds = new Set(columnIndex.filterableIds)
+    return [...new Set(new URLSearchParams(search).keys())]
+      .filter((key) => filterableIds.has(key))
+      .join('&')
+  }, [columnIndex, search])
 
-      if (isMulti) {
-        acc[colKey] = parseAsArrayOf(
-          parseAsString,
-          ARRAY_SEPARATOR
-        ).withOptions(queryStateOptions)
-      } else {
-        acc[colKey] = parseAsString.withOptions(queryStateOptions)
+  const urlFilters = React.useMemo(
+    () =>
+      sortColumnFiltersBySearch(
+        getColumnFilters(
+          columnIndex.filterableIds,
+          (id) => filterParams[id] ?? []
+        ),
+        filterOrder
+      ),
+    [columnIndex, filterParams, filterOrder]
+  )
+  const urlFiltersKey = getColumnFiltersKey(urlFilters)
+
+  const [filtersDraft, setFiltersDraft] = React.useState<FiltersDraft | null>(
+    () => {
+      const initialFilters = initialTableState?.columnFilters
+      if (urlFilters.length > 0 || !initialFilters?.length) return null
+
+      return {
+        filters: columnIndex.normalizeColumnFilters(initialFilters),
+        urlFiltersKey,
       }
-      return acc
-    }, {})
-  }, [filterableColumns, queryStateOptions, enableAdvancedFilter])
+    }
+  )
 
-  const [filterValues, setFilterValues] = useQueryStates(filterParsers)
+  const columnFilters =
+    filtersDraft !== null && filtersDraft.urlFiltersKey === urlFiltersKey
+      ? filtersDraft.filters
+      : urlFilters
 
-  const debouncedSetFilterValues = useDebouncedCallback(
-    (values: typeof filterValues) => {
+  const debouncedWriteFilters = useDebouncedCallback(
+    (columnFilters: ColumnFiltersState, sourceUrlFiltersKey: string) => {
+      if (sourceUrlFiltersKey !== urlFiltersKey) return
+
+      const filters = getActiveFilters(
+        columnIndex.normalizeColumnFilters(columnFilters)
+      ).filter((filter) =>
+        Object.prototype.hasOwnProperty.call(columnIndex.variantById, filter.id)
+      )
+      const params = new Map<string, ColumnFilterItem[] | null>()
+
+      for (const filter of filters) {
+        const group = params.get(filter.id)
+        if (group) group.push(filter)
+        else params.set(filter.id, [filter])
+      }
+      for (const id of columnIndex.filterableIds) {
+        if (!params.has(id)) params.set(id, null)
+      }
+
+      const nextUrlFiltersKey = getColumnFiltersKey(filters)
+      setFiltersDraft(
+        (prev) => prev && { ...prev, urlFiltersKey: nextUrlFiltersKey }
+      )
       void setPage(1)
-      void setFilterValues(values)
+      void setFilterParams(Object.fromEntries(params))
     },
     debounceMs
   )
 
-  const initialColumnFilters: ColumnFiltersState = React.useMemo(() => {
-    if (enableAdvancedFilter) return []
+  function onColumnFiltersChange(updater: Updater<ColumnFiltersState>) {
+    const filters = functionalUpdate(updater, columnFilters)
+    setFiltersDraft({ filters, urlFiltersKey })
+    debouncedWriteFilters(filters, urlFiltersKey)
+  }
 
-    const urlFilters = Object.entries(filterValues).reduce<ColumnFiltersState>(
-      (filters, [key, value]) => {
-        if (
-          value !== null &&
-          value !== undefined &&
-          value !== '' &&
-          (!Array.isArray(value) || value.length > 0)
-        ) {
-          filters.push({
-            id: key,
-            value,
-          })
-        }
-        return filters
-      },
-      []
+  // Both persistence settings use the same table identity.
+  const persistenceId = React.useMemo(() => {
+    if (typeof window === 'undefined') return undefined
+
+    const pathname = window.location.pathname
+      .replace(/\/[0-9a-fA-F-]{8,}(?=\/|$)/g, '/:id')
+      .replace(/\/\d+(?=\/|$)/g, '/:id')
+    const signature = leafColumnDefs
+      .map(getDataTableColumnId)
+      .filter((id) => id !== undefined)
+      .sort()
+      .join(',')
+
+    let hash = 0
+    for (let i = 0; i < signature.length; i++) {
+      hash = (hash << 5) - hash + signature.charCodeAt(i)
+      hash |= 0
+    }
+    return `${pathname}:${Math.abs(hash).toString(36)}`
+  }, [leafColumnDefs])
+
+  const effectiveStorageKey = enableVisibilityPersistence
+    ? (storageKey ??
+      (persistenceId ? `data-table-visibility:${persistenceId}` : undefined))
+    : undefined
+
+  const normalizeVisibility = React.useCallback(
+    (visibility: unknown) =>
+      getDataTableColumnVisibility(
+        leafColumnDefs,
+        visibility,
+        props.enableHiding
+      ),
+    [leafColumnDefs, props.enableHiding]
+  )
+
+  const [columnVisibility, setColumnVisibility] =
+    React.useState<ColumnVisibilityState>(() =>
+      normalizeVisibility(initialState?.columnVisibility)
     )
 
-    if (urlFilters.length > 0) {
-      return urlFilters
-    }
+  const resolvedColumnVisibility = React.useMemo(
+    () => normalizeVisibility(columnVisibility),
+    [columnVisibility, normalizeVisibility]
+  )
+  const [hydratedStorageKey, setHydratedStorageKey] = React.useState<string>()
 
-    return initialState?.columnFilters ?? []
-  }, [filterValues, enableAdvancedFilter, initialState?.columnFilters])
-
-  const [internalColumnFilters, setInternalColumnFilters] =
-    React.useState<ColumnFiltersState>(initialColumnFilters)
-
-  const columnFilters = props.columnFilters ?? internalColumnFilters
-  const setColumnFilters =
-    props.onColumnFiltersChange ?? setInternalColumnFilters
-
-  const onColumnFiltersChange = React.useCallback(
-    (updaterOrValue: Updater<ColumnFiltersState>) => {
-      if (enableAdvancedFilter) return
-
-      setColumnFilters((prev) => {
-        const next =
-          typeof updaterOrValue === 'function'
-            ? updaterOrValue(prev)
-            : updaterOrValue
-
-        const filterUpdates = next.reduce<
-          Record<string, string | string[] | null>
-        >((acc, filter) => {
-          if (
-            filterableColumns.find(
-              (column) => getColumnKey(column) === filter.id
-            )
-          ) {
-            const val = filter.value
-            if (val === '' || (Array.isArray(val) && val.length === 0)) {
-              acc[filter.id] = null
-            } else {
-              acc[filter.id] = val as string | string[]
-            }
-          }
-          return acc
-        }, {})
-
-        for (const prevFilter of prev) {
-          if (!next.some((filter) => filter.id === prevFilter.id)) {
-            filterUpdates[prevFilter.id] = null
-          }
+  // Hydrate saved column visibility on client
+  React.useEffect(() => {
+    if (!effectiveStorageKey) return
+    try {
+      const saved = window.localStorage.getItem(effectiveStorageKey)
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved)
+        if (
+          typeof parsed === 'object' &&
+          parsed !== null &&
+          !Array.isArray(parsed)
+        ) {
+          setColumnVisibility((prev) => ({ ...prev, ...parsed }))
         }
+      }
+    } catch {
+      // Ignore parse or storage read errors
+    }
+    setHydratedStorageKey(effectiveStorageKey)
+  }, [effectiveStorageKey])
 
-        debouncedSetFilterValues(filterUpdates)
-        return next
-      })
-    },
-    [
-      debouncedSetFilterValues,
-      filterableColumns,
-      enableAdvancedFilter,
-      setColumnFilters,
-    ]
+  // Persist column visibility changes to localStorage
+  React.useEffect(() => {
+    if (!effectiveStorageKey || hydratedStorageKey !== effectiveStorageKey)
+      return
+    try {
+      window.localStorage.setItem(
+        effectiveStorageKey,
+        JSON.stringify(resolvedColumnVisibility)
+      )
+    } catch {
+      // Ignore storage write errors (e.g. storage full or restricted)
+    }
+  }, [resolvedColumnVisibility, effectiveStorageKey, hydratedStorageKey])
+
+  function onColumnVisibilityChange(updater: Updater<ColumnVisibilityState>) {
+    setColumnVisibility((old: ColumnVisibilityState) =>
+      normalizeVisibility(functionalUpdate(updater, old))
+    )
+  }
+
+  const effectiveOrderStorageKey = enableOrderPersistence
+    ? storageKey
+      ? `${storageKey}:order`
+      : persistenceId
+        ? `data-table-order:${persistenceId}`
+        : undefined
+    : undefined
+
+  const [columnOrder, setColumnOrder] = React.useState<ColumnOrderState>(
+    () => initialTableState?.columnOrder ?? []
   )
 
-  const table = useReactTable({
-    enableRowSelection: true,
-    ...tableProps,
-    columns,
-    initialState,
-    pageCount,
-    state: {
-      pagination,
-      sorting,
-      columnVisibility,
-      rowSelection,
-      columnFilters,
-      expanded,
-    },
-    defaultColumn: {
-      ...tableProps.defaultColumn,
-      enableColumnFilter: false,
-    },
-    onRowSelectionChange: setRowSelection,
-    onExpandedChange: setExpanded,
-    onPaginationChange,
-    onSortingChange,
-    onColumnFiltersChange,
-    onColumnVisibilityChange: setColumnVisibility,
-    getCoreRowModel: getCoreRowModel(),
-    getExpandedRowModel: getExpandedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getFacetedMinMaxValues: getFacetedMinMaxValues(),
-    manualPagination: true,
-    manualSorting: true,
-    manualFiltering: true,
-    meta: {
-      ...tableProps.meta,
-      queryKeys: {
-        page: pageKey,
-        perPage: perPageKey,
-        sort: sortKey,
-        filters: filtersKey,
-        joinOperator: joinOperatorKey,
+  const [hydratedOrderStorageKey, setHydratedOrderStorageKey] =
+    React.useState<string>()
+
+  // Hydrate saved column order on client
+  React.useEffect(() => {
+    if (!effectiveOrderStorageKey) return
+    try {
+      const saved = window.localStorage.getItem(effectiveOrderStorageKey)
+      if (saved) {
+        const parsed = JSON.parse(saved) as ColumnOrderState
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setColumnOrder(parsed)
+        }
+      }
+    } catch {
+      // Ignore parse or storage read errors
+    }
+    setHydratedOrderStorageKey(effectiveOrderStorageKey)
+  }, [effectiveOrderStorageKey])
+
+  // Persist column order changes to localStorage
+  React.useEffect(() => {
+    if (
+      !effectiveOrderStorageKey ||
+      hydratedOrderStorageKey !== effectiveOrderStorageKey
+    )
+      return
+    try {
+      if (columnOrder.length > 0) {
+        window.localStorage.setItem(
+          effectiveOrderStorageKey,
+          JSON.stringify(columnOrder)
+        )
+      } else {
+        window.localStorage.removeItem(effectiveOrderStorageKey)
+      }
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [columnOrder, effectiveOrderStorageKey, hydratedOrderStorageKey])
+
+  function onColumnOrderChange(updater: Updater<ColumnOrderState>) {
+    setColumnOrder((old) => functionalUpdate(updater, old))
+    props.onColumnOrderChange?.(updater)
+  }
+
+  const [expanded, setExpanded] = React.useState<ExpandedState>(
+    () => initialTableState?.expanded ?? {}
+  )
+
+  function onExpandedChange(updater: Updater<ExpandedState>) {
+    setExpanded((old) => functionalUpdate(updater, old))
+    props.onExpandedChange?.(updater)
+  }
+
+  const table = useTable(
+    {
+      ...props,
+      features: dataTableFeatures,
+      columns,
+      initialState: initialTableState,
+      pageCount: isServer ? pageCount : undefined,
+      state: {
+        pagination,
+        sorting,
+        columnFilters,
+        joinOperator,
+        columnVisibility: resolvedColumnVisibility,
+        columnOrder,
+        expanded,
       },
+      onPaginationChange,
+      onSortingChange,
+      onColumnFiltersChange,
+      onJoinOperatorChange,
+      onColumnVisibilityChange,
+      onColumnOrderChange,
+      onExpandedChange,
+      manualPagination: isServer,
+      manualSorting: isServer,
+      manualFiltering: isServer,
     },
-  })
-
-  return React.useMemo(
-    () => ({ table, shallow, debounceMs, throttleMs }),
-    [table, shallow, debounceMs, throttleMs]
+    (state) => ({
+      columnFilters: state.columnFilters,
+      joinOperator: state.joinOperator,
+      pagination: state.pagination,
+      sorting: state.sorting,
+      columnVisibility: state.columnVisibility,
+      columnOrder: state.columnOrder,
+      expanded: state.expanded,
+    })
   )
+
+  return React.useMemo(() => ({ table }), [table])
 }
+
+function subscribeToHistory(onChange: () => void) {
+  window.addEventListener('popstate', onChange)
+  return () => window.removeEventListener('popstate', onChange)
+}
+
+function getLocationSearch() {
+  return window.location.search
+}
+
+function getServerLocationSearch() {
+  return ''
+}
+
+export { useDataTable, type UseDataTableProps }

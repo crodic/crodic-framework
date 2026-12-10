@@ -2,20 +2,12 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnFiltersState,
-  type SortingState,
-} from '@tanstack/react-table'
 import { Award, FolderOpen, Loader2, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
+import { useDataTable } from '@/hooks/use-data-table'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -68,11 +60,6 @@ export function PageCosplayerLevels() {
   })
 
   const frames = useMemo(() => data?.frames ?? [], [data?.frames])
-
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: 'sortOrder', desc: false },
-  ])
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
 
   const [frameDialogOpen, setFrameDialogOpen] = useState(false)
   const [filePickerOpen, setFilePickerOpen] = useState(false)
@@ -192,23 +179,16 @@ export function PageCosplayerLevels() {
     [t]
   )
 
-  const table = useReactTable({
+  const { table } = useDataTable({
+    mode: 'client',
     data: frames,
     columns,
-    state: {
-      sorting,
-      columnFilters,
-    },
+
     initialState: {
-      columnPinning: { right: ['actions'] },
+      columnPinning: { start: [], end: ['actions'] },
       pagination: { pageIndex: 0, pageSize: 20 },
+      sorting: [{ id: 'sortOrder', desc: false }],
     },
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
   })
 
   return (

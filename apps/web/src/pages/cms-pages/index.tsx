@@ -5,12 +5,11 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -31,7 +30,7 @@ export function PageCmsPageOverview() {
 
   useBreadcrumb([{ title: t('navigation.general.cmsPages', 'CMS Pages') }])
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof pageFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof pageFilterParsers> =
     useCallback((builder, filter, search) => {
       builder.filter('status', filter.status)
 
@@ -42,7 +41,7 @@ export function PageCmsPageOverview() {
       }
     }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     CmsPageSchema,
     typeof pageFilterParsers
   >({
@@ -85,9 +84,7 @@ export function PageCmsPageOverview() {
             navigate(`/cms-pages/${actualId}/show`)
           }}
         >
-          <DataTableToolbar table={table}>
-            <DataTableSortList table={table} />
-          </DataTableToolbar>
+          <DataTableToolbar table={table}></DataTableToolbar>
         </DataTable>
       </Main>
     </>

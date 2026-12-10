@@ -6,12 +6,11 @@ import { useNavigate } from 'react-router'
 import { normalizeDate } from '@/lib/utils'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -44,7 +43,7 @@ export function PageUserOverview() {
 
   const columns = useMemo(() => getUsersTableColumns(), [])
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof userFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof userFilterParsers> =
     useCallback((builder, filter, search) => {
       const createdFrom = normalizeDate(filter.createdAt?.[0])
       const createdTo = normalizeDate(filter.createdAt?.[1])
@@ -77,7 +76,7 @@ export function PageUserOverview() {
       }
     }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     UserSchema,
     typeof userFilterParsers
   >({
@@ -117,9 +116,7 @@ export function PageUserOverview() {
         onClickRowAction={handleRowClick}
         isFetching={isFetching}
       >
-        <DataTableToolbar table={table}>
-          <DataTableSortList table={table} align='end' />
-        </DataTableToolbar>
+        <DataTableToolbar table={table}></DataTableToolbar>
       </DataTable>
     </Main>
   )

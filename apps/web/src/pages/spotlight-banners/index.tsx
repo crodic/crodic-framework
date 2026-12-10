@@ -8,13 +8,12 @@ import { toast } from 'sonner'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Button } from '@/components/ui/button'
 import { DeleteAlertDialog } from '@/components/common/delete-alert-dialog'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -103,7 +102,7 @@ export function PageSpotlightBannersOverview() {
     [handleEdit, handleToggle, handleDelete]
   )
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof spotlightFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof spotlightFilterParsers> =
     useCallback((builder, filter) => {
       if (filter.isActive) {
         builder.filter(
@@ -116,7 +115,7 @@ export function PageSpotlightBannersOverview() {
       }
     }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     SpotlightBanner,
     typeof spotlightFilterParsers
   >({
@@ -156,9 +155,7 @@ export function PageSpotlightBannersOverview() {
       />
 
       <DataTable table={table} isFetching={isFetching}>
-        <DataTableToolbar table={table}>
-          <DataTableSortList table={table} align='end' />
-        </DataTableToolbar>
+        <DataTableToolbar table={table}></DataTableToolbar>
       </DataTable>
 
       {bannerToDelete && (

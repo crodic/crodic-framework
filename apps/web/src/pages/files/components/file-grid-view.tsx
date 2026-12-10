@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef } from 'react'
 import { format } from 'date-fns'
-import type { Table } from '@tanstack/react-table'
+import type { Table } from '@/types/table'
 import {
   Copy,
   Download,
@@ -752,34 +752,38 @@ export function FileGridView({
     <div className='flex w-full flex-col'>
       {/* File Grid */}
       <div className='grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4'>
-        {files.map((file) => {
-          const row = table.getRow(file.public_id)
-          const isSelected = row?.getIsSelected() ?? false
-          const isInspected = inspectedFile?.public_id === file.public_id
+        <table.Subscribe selector={(state) => state.rowSelection}>
+          {() =>
+            files.map((file) => {
+              const row = table.getRow(file.public_id)
+              const isSelected = row?.getIsSelected() ?? false
+              const isInspected = inspectedFile?.public_id === file.public_id
 
-          return (
-            <FileCardItem
-              key={file.public_id}
-              file={file}
-              isSelected={isSelected}
-              isInspected={isInspected}
-              canUpdate={canUpdate}
-              canDelete={canDelete}
-              onInspectFile={onInspectFile}
-              onPreviewFile={onPreviewFile}
-              onCopyUrl={onCopyUrl}
-              onMoveFile={onMoveFile}
-              onDeleteFile={onDeleteFile}
-              onRestoreFile={onRestoreFile}
-              onPermanentDeleteFile={onPermanentDeleteFile}
-              onRenameFile={onRenameFile}
-              onShareFile={onShareFile}
-              onToggleSelect={() => row?.toggleSelected()}
-              isStarred={isStarred}
-              onToggleStar={onToggleStar}
-            />
-          )
-        })}
+              return (
+                <FileCardItem
+                  key={file.public_id}
+                  file={file}
+                  isSelected={isSelected}
+                  isInspected={isInspected}
+                  canUpdate={canUpdate}
+                  canDelete={canDelete}
+                  onInspectFile={onInspectFile}
+                  onPreviewFile={onPreviewFile}
+                  onCopyUrl={onCopyUrl}
+                  onMoveFile={onMoveFile}
+                  onDeleteFile={onDeleteFile}
+                  onRestoreFile={onRestoreFile}
+                  onPermanentDeleteFile={onPermanentDeleteFile}
+                  onRenameFile={onRenameFile}
+                  onShareFile={onShareFile}
+                  onToggleSelect={() => row?.toggleSelected()}
+                  isStarred={isStarred}
+                  onToggleStar={onToggleStar}
+                />
+              )
+            })
+          }
+        </table.Subscribe>
       </div>
 
       {/* Sentinel trigger for infinite scroll */}

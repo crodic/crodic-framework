@@ -5,12 +5,11 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
-  useRestResourceTable,
-  type RestResourceQueryBuilderFn,
-} from '@/hooks/use-rest-resource-table'
+  useResourceTable,
+  type ResourceQueryBuilderFn,
+} from '@/hooks/use-resource-table'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/data-table/data-table'
-import { DataTableSortList } from '@/components/data-table/data-table-sort-list'
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
@@ -30,7 +29,7 @@ export function PageRoleOverview() {
 
   const columns = useMemo(() => getRolesTableColumns(), [])
 
-  const buildQuery: RestResourceQueryBuilderFn<typeof rolesFilterParsers> =
+  const buildQuery: ResourceQueryBuilderFn<typeof rolesFilterParsers> =
     useCallback((builder, filter, search) => {
       builder.filter('name', filter.name)
       if (search) {
@@ -38,7 +37,7 @@ export function PageRoleOverview() {
       }
     }, [])
 
-  const { table, isFetching } = useRestResourceTable<
+  const { table, isFetching } = useResourceTable<
     RoleSchema,
     typeof rolesFilterParsers
   >({
@@ -47,7 +46,7 @@ export function PageRoleOverview() {
     queryHook: useDataRoleOverview,
     buildQuery,
     columns,
-    initialColumnPinning: { right: ['actions'] },
+    initialColumnPinning: { end: ['actions'] },
     getRowId: (row) => row.id,
   })
 
@@ -75,9 +74,7 @@ export function PageRoleOverview() {
         onClickRowAction={handleRowClick}
         isFetching={isFetching}
       >
-        <DataTableToolbar table={table}>
-          <DataTableSortList table={table} />
-        </DataTableToolbar>
+        <DataTableToolbar table={table}></DataTableToolbar>
       </DataTable>
     </Main>
   )

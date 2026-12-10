@@ -1,9 +1,8 @@
-'use client'
-
 import * as React from 'react'
-import type { Table } from '@tanstack/react-table'
+import type { Table } from '@/types/table'
 import { Download, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { getVisibleSelectedRows } from '@/lib/data-table-utils'
 import { exportTableToCSV } from '@/lib/export'
 import {
   ActionBar,
@@ -21,13 +20,13 @@ interface TagsTableActionBarProps {
   disabled?: boolean
 }
 
-export function TagsTableActionBar({
+function TagsTableActionBarContent({
   table,
   onDelete,
   disabled = false,
 }: TagsTableActionBarProps) {
   const { t } = useTranslation()
-  const rows = table.getFilteredSelectedRowModel().rows
+  const rows = getVisibleSelectedRows(table)
 
   const onOpenChange = React.useCallback(
     (open: boolean) => {
@@ -74,5 +73,13 @@ export function TagsTableActionBar({
         </ActionBarItem>
       </ActionBarGroup>
     </ActionBar>
+  )
+}
+
+export function TagsTableActionBar(props: TagsTableActionBarProps) {
+  return (
+    <props.table.Subscribe selector={() => getVisibleSelectedRows(props.table)}>
+      {() => <TagsTableActionBarContent {...props} />}
+    </props.table.Subscribe>
   )
 }
