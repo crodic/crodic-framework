@@ -12,31 +12,31 @@ import {
   parseColumnFilter,
 } from '@/lib/data-table-parsers'
 import type { ColumnFilterItem, FilterVariant } from '@/lib/data-table-types'
+import type { InferParsers } from '@/lib/data-table-types'
 import { parseFilters } from '@/hooks/data-table/use-resource-table'
-import type { InferParsers } from '@/hooks/use-get-filter-params'
 import { ColumnKey } from './schema'
 
 const apiFilterParsers = {
-  [ColumnKey.originalName]: parseAsString,
-  [ColumnKey.resourceType]: parseAsString,
-  [ColumnKey.mime]: parseAsString,
-  [ColumnKey.status]: parseAsString,
-  [ColumnKey.createdAt]: parseAsArrayOf(parseAsInteger, ','),
+  original_name: parseAsString,
+  resource_type: parseAsString,
+  mime: parseAsString,
+  status: parseAsString,
+  createdAt: parseAsArrayOf(parseAsInteger, ','),
 } as const
 
 type FileFilters = InferParsers<typeof apiFilterParsers>
 type FilterId = keyof FileFilters
 const variants = {
-  [ColumnKey.originalName]: 'text',
-  [ColumnKey.resourceType]: 'select',
-  [ColumnKey.mime]: 'text',
-  [ColumnKey.status]: 'select',
-  [ColumnKey.createdAt]: 'dateRange',
+  original_name: 'text',
+  resource_type: 'select',
+  mime: 'text',
+  status: 'select',
+  createdAt: 'dateRange',
 } as const satisfies Record<FilterId, FilterVariant>
 const filterIds = Object.keys(variants) as FilterId[]
 const filterParsers = Object.fromEntries(
   filterIds.map((id) => [id, getColumnFilterParser(id, variants[id])])
-) as Record<FilterId, ReturnType<typeof getColumnFilterParser>>
+) as { [K in FilterId]: ReturnType<typeof getColumnFilterParser<K>> }
 
 export const fileAllowedSorts = [
   ColumnKey.originalName,
