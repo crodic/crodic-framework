@@ -2017,6 +2017,8 @@
     "loadMore": "Load more characters"
   },
   "BetaBanner": {
+    "badge": "Beta",
+    "feedback": "Feedback",
     "prefix": "This is a Beta release! Register for early testing, share feedback, or request to join the project via",
     "email": "alice01422@gmail.com",
     "suffix": "to unlock exclusive perks at official launch.",

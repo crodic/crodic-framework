@@ -17,6 +17,7 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { BetaBadge } from "@/components/common/beta-badge";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ModeToggle } from "@/components/mode-toggle";
 import { APP_SIDEBAR_NAV } from "@/config/navigation";
@@ -34,6 +35,7 @@ import {
   Folder,
   FolderHeart,
   Home,
+  MessageSquare,
   Newspaper,
   Settings,
   Star,
@@ -48,6 +50,7 @@ export function AppSidebar() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { whiteLabel } = useWhiteLabel();
   const tNav = useTranslations("Navigation");
+  const tBeta = useTranslations("BetaBanner");
   const brandName = whiteLabel?.brandName || DEFAULT_BRAND_NAME;
 
   const visibleNavGroups = APP_SIDEBAR_NAV.map((group) => ({
@@ -111,12 +114,15 @@ export function AppSidebar() {
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground hover:bg-sidebar-accent/50 h-12 px-2 py-1 transition-colors"
             >
               <Link href="/" onClick={handleLinkClick}>
-                <WhiteLabelLogo
-                  width={180}
-                  height={44}
-                  className="h-10 w-auto max-w-full object-contain object-left group-data-[collapsible=icon]:size-8"
-                  textClassName="text-lg"
-                />
+                <div className="min-w-0 flex-1 overflow-hidden">
+                  <WhiteLabelLogo
+                    width={180}
+                    height={44}
+                    className="h-10 w-auto max-w-full object-contain object-left group-data-[collapsible=icon]:size-8"
+                    textClassName="truncate text-lg group-data-[collapsible=icon]:hidden"
+                  />
+                </div>
+                <BetaBadge className="group-data-[collapsible=icon]:hidden" />
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -175,9 +181,25 @@ export function AppSidebar() {
         })}
       </SidebarContent>
 
-      {/* Mobile Quick Preferences Footer (Language & Theme) */}
-      <SidebarFooter className="border-sidebar-border/60 border-t p-3 md:hidden">
-        <div className="flex items-center justify-between gap-2">
+      {/* Feedback is available to guests and signed-in users on all screen sizes. */}
+      <SidebarFooter className="border-sidebar-border/60 border-t p-2">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              tooltip={tBeta("feedback")}
+              className="h-10"
+            >
+              <a href={`mailto:${tBeta("email")}`} onClick={handleLinkClick}>
+                <MessageSquare className="size-4 shrink-0" aria-hidden="true" />
+                <span className="group-data-[collapsible=icon]:hidden">
+                  {tBeta("feedback")}
+                </span>
+              </a>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+        <div className="flex items-center justify-between gap-2 p-1 md:hidden">
           <span className="text-muted-foreground text-xs font-medium">
             {tNav("language")}
           </span>
