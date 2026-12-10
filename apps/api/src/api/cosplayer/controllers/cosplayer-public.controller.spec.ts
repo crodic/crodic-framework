@@ -39,7 +39,13 @@ describe('CosplayerPublicController', () => {
 
   it('findAll delegates to service', async () => {
     await controller.findAll({});
-    expect(service.findAll).toHaveBeenCalledWith({});
+    expect(service.findAll).toHaveBeenCalledWith({}, undefined);
+  });
+
+  it('passes the authenticated user to the directory self-exclusion filter', async () => {
+    const query = { filter: { excludeSelf: 'true' } };
+    await controller.findAll(query, id('1'));
+    expect(service.findAll).toHaveBeenCalledWith(query, id('1'));
   });
 
   it('findBySlug delegates to service', async () => {

@@ -81,6 +81,8 @@ export const getCosplayers = async (
         if (key === "search") {
           searchParams.append("filter[search]", String(val));
           searchParams.append("search", String(val));
+        } else if (key === "excludeSelf") {
+          searchParams.append("filter[excludeSelf]", String(val));
         } else {
           searchParams.append(key, String(val));
         }

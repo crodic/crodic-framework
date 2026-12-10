@@ -85,6 +85,7 @@ export function ExploreFeed() {
     queryFn: ({ pageParam }) =>
       getPosts({
         search: effectiveSearch || undefined,
+        excludeSelf: true,
         sort: effectiveSearch ? undefined : "-discovery",
         page: pageParam,
         limit: 24,
@@ -108,11 +109,17 @@ export function ExploreFeed() {
     isFetchingNextPage: loadingMoreCosplayers,
     isFetchNextPageError: cosplayersNextPageError,
   } = useInfiniteQuery({
-    queryKey: ["explore-cosplayers", searchQuery],
+    queryKey: [
+      "explore-cosplayers",
+      searchQuery,
+      isAuthenticated,
+      currentUser?.id,
+    ],
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
       getCosplayers({
         search: searchQuery || undefined,
+        excludeSelf: true,
         page: pageParam,
         limit: 24,
       }),
@@ -121,8 +128,9 @@ export function ExploreFeed() {
       return page < (lastPage.meta?.totalPages ?? 1) ? page + 1 : undefined;
     },
     enabled:
-      activeTab === "cosplayers" ||
-      (activeTab === "all" && Boolean(searchQuery)),
+      !isHydrating &&
+      (activeTab === "cosplayers" ||
+        (activeTab === "all" && Boolean(searchQuery))),
   });
 
   const filteredItems = useMemo(() => {

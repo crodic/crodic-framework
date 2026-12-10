@@ -143,12 +143,24 @@ export class PostService {
     const discoveryRequested = String(query.sort || '')
       .split(',')
       .some((sort) => sort.replace(/^-/, '') === 'discovery');
+    if (discoveryRequested && currentUserId) {
+      baseQb.andWhere('post.authorId != :discoveryUserId', {
+        discoveryUserId: currentUserId,
+      });
+    }
     const interests = discoveryRequested
       ? await loadDiscoveryInterests(this.dataSource, currentUserId)
       : [];
 
     const paginated = await QueryBuilder.for(baseQb, query)
       .allowedFilters([
+        AllowedFilter.callback('excludeSelf', (qb, value) => {
+          if (currentUserId && ['true', '1'].includes(String(value))) {
+            qb.andWhere('post.authorId != :excludeSelfUserId', {
+              excludeSelfUserId: currentUserId,
+            });
+          }
+        }),
         AllowedFilter.exact('postType'),
         AllowedFilter.exact('albumCategory'),
         AllowedFilter.exact('authorId'),
@@ -288,7 +300,7 @@ export class PostService {
             postMatchesInterest('post', parameter),
           );
           const novelty = currentUserId
-            ? `CASE WHEN post.author_id = :discoveryUserId OR EXISTS (
+            ? `CASE WHEN EXISTS (
                 SELECT 1 FROM user_follows f WHERE f.follower_id = :discoveryUserId
                   AND f.following_id = post.author_id) THEN 0.35 ELSE 1 END`
             : '1';

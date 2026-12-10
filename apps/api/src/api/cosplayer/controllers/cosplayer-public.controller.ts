@@ -27,13 +27,15 @@ import { CosplayerService } from '../services/cosplayer.service';
 export class CosplayerPublicController {
   constructor(private readonly cosplayerService: CosplayerService) {}
 
+  @SkipPolicies()
   @Get()
-  @ApiPublic({
+  @ApiAuthOptional({
     type: CosplayerSummaryResDto,
     summary: 'Browse and search cosplayer directory',
     isQueryBuilder: true,
     queryBuilderOptions: {
       filters: [
+        'excludeSelf',
         'displayName',
         'slug',
         'workArea',
@@ -53,8 +55,11 @@ export class CosplayerPublicController {
       defaultSort: '-rankingScore',
     },
   })
-  findAll(@Query() query: QueryParams) {
-    return this.cosplayerService.findAll(query);
+  findAll(
+    @Query() query: QueryParams,
+    @CurrentUser('id') currentUserId?: AutoIncrementID,
+  ) {
+    return this.cosplayerService.findAll(query, currentUserId);
   }
 
   @SkipPolicies()

@@ -81,7 +81,8 @@ databaseTests('Discovery PostgreSQL integration', () => {
       (104, 'same-creator', 'Same creator', 3, 10, 'published', true, NOW(), 5),
       (105, 'private', 'Private', 5, 10, 'published', false, NOW(), 1000),
       (106, 'draft', 'Draft', 5, 10, 'draft', true, NOW(), 1000),
-      (107, 'deleted-author', 'Deleted author', 6, 10, 'published', true, NOW(), 1000)`);
+      (107, 'deleted-author', 'Deleted author', 6, 10, 'published', true, NOW(), 1000),
+      (108, 'own-post', 'My own post', 1, 10, 'published', true, NOW(), 1000)`);
     await runner.query(`UPDATE users SET deleted_at = NOW() WHERE id = 6`);
     await runner.query(
       `INSERT INTO user_follows (id, follower_id, following_id) VALUES (1, 1, 2)`,
@@ -170,9 +171,39 @@ databaseTests('Discovery PostgreSQL integration', () => {
     expect(result.every((item) => !item.recommendationTag)).toBe(true);
   });
   it('supports guest discovery and preserves ordinary chronological browsing', async () => {
-    expect((await posts.findAll({ sort: '-discovery' })).data).toHaveLength(4);
+    expect((await posts.findAll({ sort: '-discovery' })).data).toHaveLength(5);
     expect((await posts.findAll({ sort: '-publishedAt' })).data).toHaveLength(
-      4,
+      5,
     );
+  });
+  it('excludes own posts from discovery and Explore search without hiding them from normal browsing', async () => {
+    const discovery = await posts.findAll({ sort: '-discovery' }, id('1'));
+    expect(discovery.data.map((item) => String(item.id))).not.toContain('108');
+    const search = await posts.findAll(
+      { filter: { excludeSelf: 'true', search: 'My own post' } },
+      id('1'),
+    );
+    expect(search.data).toHaveLength(0);
+    const own = await posts.findAll({ filter: { authorId: '1' } }, id('1'));
+    expect(own.data.map((item) => String(item.id))).toEqual(['108']);
+  });
+  it('excludes own profile before pagination in Explore directory and search', async () => {
+    const directory = await cosplayers.findAll(
+      { filter: { excludeSelf: 'true' } },
+      id('1'),
+    );
+    expect(directory.data.map((item) => String(item.userId))).not.toContain(
+      '1',
+    );
+    expect(directory.meta.totalItems).toBe(4);
+    const search = await cosplayers.findAll(
+      { filter: { excludeSelf: 'true', search: 'Creator 1' } },
+      id('1'),
+    );
+    expect(search.data).toHaveLength(0);
+    const guest = await cosplayers.findAll({
+      filter: { excludeSelf: 'true', search: 'Creator 1' },
+    });
+    expect(guest.data.map((item) => String(item.userId))).toEqual(['1']);
   });
 });

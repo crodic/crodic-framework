@@ -29,6 +29,7 @@ export class PostPublicController {
     isQueryBuilder: true,
     queryBuilderOptions: {
       filters: [
+        'excludeSelf',
         'title',
         'characterName',
         'fandomName',

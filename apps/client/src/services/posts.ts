@@ -136,6 +136,7 @@ export const getPosts = async (
         } else if (
           [
             "authorId",
+            "excludeSelf",
             "albumCategory",
             "postType",
             "isPublic",

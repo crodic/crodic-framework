@@ -71,6 +71,7 @@ export class CosplayerService {
    */
   async findAll(
     query: QueryParams,
+    currentUserId?: AutoIncrementID,
   ): Promise<Paginated<CosplayerSummaryResDto>> {
     const baseQb = this.profileRepo
       .createQueryBuilder('profile')
@@ -79,6 +80,13 @@ export class CosplayerService {
 
     const paginated = await QueryBuilder.for(baseQb, query)
       .allowedFilters([
+        AllowedFilter.callback('excludeSelf', (qb, value) => {
+          if (currentUserId && ['true', '1'].includes(String(value))) {
+            qb.andWhere('profile.userId != :excludeSelfUserId', {
+              excludeSelfUserId: currentUserId,
+            });
+          }
+        }),
         AllowedFilter.exact('cityId'),
         AllowedFilter.exact('countryId'),
         AllowedFilter.exact('isVerified'),
