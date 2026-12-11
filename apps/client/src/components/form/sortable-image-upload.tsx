@@ -33,14 +33,8 @@ import {
 } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/hooks/use-file-upload";
-import type {
-  ExistingImage,
-  ImagePayload,
-  UIImage,
-  UploadProgress,
-} from "./types";
+import type { ExistingImage, ImagePayload, UIImage } from "./types";
 import { ImageLightbox } from "./image-lightbox";
-import { UploadProgressList } from "./upload-progress-list";
 import { UploadDropzone } from "./upload-dropzone";
 import { SortableImageTile } from "./sortable-image-tile";
 
@@ -147,11 +141,6 @@ export default function SortableImageUpload({
   // UI state for display and drag/drop - contains ALL visible images
   const [uiImages, setUiImages] = useState<UIImage[]>([]);
 
-  // Track upload progress (UI-only state)
-  const [uploadProgress, setUploadProgress] = useState<
-    Map<string, UploadProgress>
-  >(new Map());
-
   // Drag state for drop zone styling
   const [isDragging, setIsDragging] = useState(false);
 
@@ -191,14 +180,13 @@ export default function SortableImageUpload({
     );
     const newPayloadsInValue = activePayloads.filter((p) => p.type === "new");
 
-    // Clear upload progress and file refs for items no longer in value
+    // Clear local file references for items no longer in the form value
     if (hasOnlyExistingPayloads && activePayloads.length > 0) {
       // Form was reset - clear all new image state
       previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
       previewUrlsRef.current.clear();
       fileMapRef.current.clear();
       queueMicrotask(() => {
-        setUploadProgress(new Map());
         setErrors([]);
       });
     } else {
@@ -219,19 +207,6 @@ export default function SortableImageUpload({
           fileMapRef.current.delete(tempId);
         }
       }
-
-      // Remove orphaned upload progress entries
-      queueMicrotask(() => {
-        setUploadProgress((prev) => {
-          const updated = new Map(prev);
-          for (const tempId of updated.keys()) {
-            if (!newTempIds.has(tempId)) {
-              updated.delete(tempId);
-            }
-          }
-          return updated;
-        });
-      });
     }
 
     // If we have payloads with order, use that order
@@ -335,44 +310,10 @@ export default function SortableImageUpload({
     [maxSize, maxFiles, uiImages.length]
   );
 
-  // Simulate upload progress (in real app, this would be actual upload)
-  const simulateUpload = useCallback((tempId: string) => {
-    let progress = 0;
-    const interval = setInterval(() => {
-      progress += Math.random() * 20;
-      if (progress >= 100) {
-        progress = 100;
-        clearInterval(interval);
-        setUploadProgress((prev) => {
-          const updated = new Map(prev);
-          const current = updated.get(tempId);
-          if (current) {
-            updated.set(tempId, {
-              ...current,
-              progress: 100,
-              status: "completed",
-            });
-          }
-          return updated;
-        });
-      } else {
-        setUploadProgress((prev) => {
-          const updated = new Map(prev);
-          const current = updated.get(tempId);
-          if (current) {
-            updated.set(tempId, { ...current, progress });
-          }
-          return updated;
-        });
-      }
-    }, 100);
-  }, []);
-
   // Add new images
   const addImages = useCallback(
     (files: FileList | File[]) => {
       const newUiImages: UIImage[] = [];
-      const newProgress: UploadProgress[] = [];
       const newErrors: string[] = [];
       const remainingSlots = maxFiles - uiImages.length;
 
@@ -399,14 +340,6 @@ export default function SortableImageUpload({
             source: "new",
             file,
           });
-
-          newProgress.push({
-            tempId,
-            fileName: file.name,
-            fileSize: file.size,
-            progress: 0,
-            status: "uploading",
-          });
         });
 
       if (Array.from(files).length > remainingSlots) {
@@ -421,13 +354,6 @@ export default function SortableImageUpload({
         const updatedUiImages = [...uiImages, ...newUiImages];
         setUiImages(updatedUiImages);
 
-        // Update progress tracking
-        setUploadProgress((prev) => {
-          const updated = new Map(prev);
-          newProgress.forEach((p) => updated.set(p.tempId, p));
-          return updated;
-        });
-
         // Sync to form
         const payload = buildPayload(updatedUiImages, deletedIds);
         onChange?.(payload);
@@ -441,9 +367,6 @@ export default function SortableImageUpload({
         ) {
           onCoverIndexChange(0);
         }
-
-        // Simulate upload progress for each new image
-        newProgress.forEach((p) => simulateUpload(p.tempId));
       }
     },
     [
@@ -455,7 +378,6 @@ export default function SortableImageUpload({
       onChange,
       coverIndex,
       onCoverIndexChange,
-      simulateUpload,
     ]
   );
 
@@ -487,11 +409,6 @@ export default function SortableImageUpload({
           previewUrlsRef.current.delete(id);
         }
         fileMapRef.current.delete(id);
-        setUploadProgress((prev) => {
-          const updated = new Map(prev);
-          updated.delete(id);
-          return updated;
-        });
       }
 
       // Sync to form
@@ -623,12 +540,6 @@ export default function SortableImageUpload({
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
   };
-
-  // Get upload progress entries as array
-  const progressEntries = useMemo(
-    () => Array.from(uploadProgress.values()),
-    [uploadProgress]
-  );
 
   const isDisabled = disabled || loading;
   const canAddMore = uiImages.length < maxFiles;
@@ -866,13 +777,6 @@ export default function SortableImageUpload({
             onBrowseClick={openFileDialog}
           />
         ))}
-
-      {/* Upload Progress Cards */}
-      <UploadProgressList
-        entries={progressEntries}
-        onRemove={removeImage}
-        disabled={isDisabled}
-      />
 
       {/* Error Messages */}
       {errors.length > 0 && (

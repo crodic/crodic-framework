@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { DataSource, QueryRunner, ObjectLiteral, EntityTarget } from 'typeorm';
 import { SnakeNamingStrategy } from '../../database/naming-strategies/snake-naming.strategy';
 import { CosplayerService } from '../../api/cosplayer/services/cosplayer.service';
@@ -205,6 +206,54 @@ databaseTests('Discovery PostgreSQL integration', () => {
   it('uses popularity without a personalized reason for new users', async () => {
     const result = await cosplayers.getSuggested(id('4'), 4);
     expect(result.every((item) => !item.recommendationTag)).toBe(true);
+  });
+  it('rejects unsupported post type filters before PostgreSQL executes them', async () => {
+    for (const postType of [
+      'single',
+      'photoset,single',
+      ['photoset', 'reel'],
+    ]) {
+      await expect(
+        posts.findAll({ filter: { postType, search: 'Sparkle' } }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    }
+  });
+  it('rejects unsupported category and status filters before PostgreSQL executes them', async () => {
+    await expect(
+      posts.findAll({ filter: { albumCategory: 'studio' } }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      posts.findAll({ filter: { status: 'moderation_flagged' } }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+  it('searches Works using API post types for guests and signed-in users', async () => {
+    await runner.query('SAVEPOINT works_search');
+    try {
+      await runner.query(`INSERT INTO posts (id, slug, title, author_id, status, is_public, post_type, published_at)
+        VALUES (401, 'sparkle-search', 'Sparkle photoshoot', 3, 'published', true, 'photoset', NOW())`);
+      for (const userId of [undefined, id('1')]) {
+        const result = await posts.findAll(
+          {
+            filter: {
+              search: 'Sparkle',
+              postType: 'photoset',
+              excludeSelf: 'true',
+            },
+            search: 'Sparkle',
+            limit: 24,
+          },
+          userId,
+        );
+        expect(result.data.map((item) => String(item.id))).toEqual(['401']);
+      }
+      const multi = await posts.findAll({
+        filter: { postType: 'photoset,video', search: 'Sparkle' },
+      });
+      expect(multi.data.map((item) => String(item.id))).toEqual(['401']);
+    } finally {
+      await runner.query('ROLLBACK TO SAVEPOINT works_search');
+      await runner.query('RELEASE SAVEPOINT works_search');
+    }
   });
   it('supports guest discovery and preserves ordinary chronological browsing', async () => {
     expect((await posts.findAll({ sort: '-discovery' })).data).toHaveLength(5);

@@ -89,7 +89,7 @@ export function ExploreFeed() {
         sort: effectiveSearch ? undefined : "-discovery",
         page: pageParam,
         limit: 24,
-        postType: activeTab === "works" ? "photoset,single" : undefined,
+        postType: activeTab === "works" ? "photoset" : undefined,
         hasCharacterOrSeries: activeTab === "characters" ? true : undefined,
       }),
     getNextPageParam: (lastPage) => {

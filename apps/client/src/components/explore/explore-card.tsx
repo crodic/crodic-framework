@@ -27,10 +27,7 @@ export function ExploreCard({ item }: ExploreCardProps) {
     item.isSavedByCurrentUser ?? false
   );
 
-  const isVideo =
-    item.postType === "video" ||
-    item.postType === "reel" ||
-    Boolean(item.videoUrl);
+  const isVideo = item.postType === "video" || Boolean(item.videoUrl);
 
   const postSlugOrId = encodeURIComponent(String(item.slug || item.id).trim());
   const authorHandle = item.author.handle.replace("@", "") || item.author.id;

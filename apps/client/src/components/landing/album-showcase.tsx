@@ -5,7 +5,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { ArrowRight } from "lucide-react";
-import { getPosts, type PostSummaryResDto } from "@/services/posts";
+import {
+  getPosts,
+  type PostListQuery,
+  type PostSummaryResDto,
+} from "@/services/posts";
 import { AlbumCard } from "./album-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -25,7 +29,9 @@ const CATEGORY_PILLS = [
 export function AlbumShowcase({ initialAlbums }: AlbumShowcaseProps) {
   const t = useTranslations("Landing.albums");
   const tStudio = useTranslations("Studio");
-  const [activeCategory, setActiveCategory] = useState<string>("all");
+  const [activeCategory, setActiveCategory] = useState<
+    NonNullable<PostListQuery["albumCategory"]> | "all"
+  >("all");
 
   const { data: postsResponse, isLoading } = useQuery({
     queryKey: ["landing-albums", activeCategory],

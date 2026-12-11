@@ -41,10 +41,7 @@ function FeaturedAlbumCard({
   const t = useTranslations("Profile");
   const format = useFormatter();
   const href = `/posts/${encodeURIComponent(String(album.slug || album.id).trim())}`;
-  const isVideo =
-    album.postType === "video" ||
-    album.postType === "reel" ||
-    Boolean(album.videoUrl);
+  const isVideo = album.postType === "video" || Boolean(album.videoUrl);
 
   const [aspectRatio, setAspectRatio] = useState(isVideo ? 16 / 9 : 3 / 4);
   const [coverFailed, setCoverFailed] = useState(false);

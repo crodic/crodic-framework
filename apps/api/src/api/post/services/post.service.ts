@@ -54,7 +54,12 @@ import { EntityTagEntity } from '../../tag/entities/entity-tag.entity';
 import { EntityTaggingService } from '../../tag/services/entity-tagging.service';
 import { TagService } from '../../tag/services/tag.service';
 import { UserEntity } from '../../user/entities/user.entity';
-import { EMediaType, EPostStatus, EPostType } from '../constants/post.constant';
+import {
+  EAlbumCategory,
+  EMediaType,
+  EPostStatus,
+  EPostType,
+} from '../constants/post.constant';
 import {
   CreatePostCommentReqDto,
   CreatePostReqDto,
@@ -124,6 +129,32 @@ export class PostService {
     private readonly cosplayerLevelService?: CosplayerLevelService,
   ) {}
 
+  private enumFilter(
+    name: 'postType' | 'albumCategory' | 'status',
+    allowed: readonly string[],
+  ): AllowedFilter<PostEntity> {
+    return AllowedFilter.callback<PostEntity>(
+      name,
+      (qb, value, _property, alias) => {
+        const values: unknown[] = Array.isArray(value) ? value : [value];
+        if (values.length === 0) return;
+        if (
+          values.some(
+            (item) =>
+              typeof item !== 'string' || !allowed.includes(item as string),
+          )
+        ) {
+          throw new BadRequestException(
+            `filter[${name}] must contain only: ${allowed.join(', ')}`,
+          );
+        }
+        qb.andWhere(`${alias}.${name} IN (:...${name}Values)`, {
+          [`${name}Values`]: values,
+        });
+      },
+    );
+  }
+
   /**
    * Browse published posts and studio albums with QueryBuilder support.
    */
@@ -161,11 +192,11 @@ export class PostService {
             });
           }
         }),
-        AllowedFilter.exact('postType'),
-        AllowedFilter.exact('albumCategory'),
+        this.enumFilter('postType', Object.values(EPostType)),
+        this.enumFilter('albumCategory', Object.values(EAlbumCategory)),
         AllowedFilter.exact('authorId'),
         AllowedFilter.exact('isPublic'),
-        AllowedFilter.exact('status'),
+        this.enumFilter('status', Object.values(EPostStatus)),
         AllowedFilter.exact('isFeaturedWork'),
         AllowedFilter.callback('hasCharacterOrSeries', (qb, value) => {
           const enabled = Array.isArray(value) ? value[0] : value;
@@ -430,8 +461,8 @@ export class PostService {
 
     const paginated = await QueryBuilder.for(baseQb, query)
       .allowedFilters([
-        AllowedFilter.exact('postType'),
-        AllowedFilter.exact('albumCategory'),
+        this.enumFilter('postType', Object.values(EPostType)),
+        this.enumFilter('albumCategory', Object.values(EAlbumCategory)),
         AllowedFilter.exact('authorId'),
         AllowedFilter.exact('isFeaturedWork'),
         AllowedFilter.partial('title'),
@@ -1466,11 +1497,11 @@ export class PostService {
 
     const paginated = await QueryBuilder.for(baseQb, query)
       .allowedFilters([
-        AllowedFilter.exact('postType'),
-        AllowedFilter.exact('albumCategory'),
+        this.enumFilter('postType', Object.values(EPostType)),
+        this.enumFilter('albumCategory', Object.values(EAlbumCategory)),
         AllowedFilter.exact('authorId'),
         AllowedFilter.exact('isPublic'),
-        AllowedFilter.exact('status'),
+        this.enumFilter('status', Object.values(EPostStatus)),
         AllowedFilter.exact('isFeaturedWork'),
         AllowedFilter.exact('copyrightTagId'),
         AllowedFilter.exact('characterTagId'),

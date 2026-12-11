@@ -18,7 +18,6 @@ import {
   CheckCircle2,
   Compass,
   Flame,
-  Hash,
   Heart,
   Loader2,
   MapPin,
@@ -45,13 +44,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { WhiteLabelLogo } from "@/lib/white-label";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { useProfile, PROFILE_QUERY_KEY } from "@/hooks/use-profile";
@@ -77,52 +69,6 @@ const ROLES = [
   { value: "fan", icon: Heart },
 ] as const;
 
-const CITY_KEYS = [
-  "hcm",
-  "hanoi",
-  "danang",
-  "cantho",
-  "haiphong",
-  "other",
-] as const;
-
-const SPECIALTY_OPTIONS: Record<
-  OnboardingRole,
-  { key: string; i18nKey: string }[]
-> = {
-  cosplayer: [
-    { key: "Anime / Manga", i18nKey: "animeManga" },
-    { key: "Game / Hoyoverse", i18nKey: "gameHoyoverse" },
-    { key: "Armor & Mecha", i18nKey: "armorMecha" },
-    { key: "Wig Styling", i18nKey: "wigStyling" },
-    { key: "Prop Making", i18nKey: "propMaking" },
-    { key: "VTuber", i18nKey: "vtuber" },
-    { key: "Fantasy / RPG", i18nKey: "fantasyRpg" },
-    { key: "Gothic / Lolita", i18nKey: "gothicLolita" },
-    { key: "Horror / FX", i18nKey: "horrorFx" },
-  ],
-  photographer: [
-    { key: "Studio Shoot", i18nKey: "studioShoot" },
-    { key: "Outdoor & Convention", i18nKey: "outdoorEvent" },
-    { key: "Retouch & Color Grading", i18nKey: "retouchColor" },
-    { key: "Cinematic Video", i18nKey: "cinematicVideo" },
-    { key: "Cosplay Makeup", i18nKey: "makeupCosplay" },
-    { key: "Armor & Props", i18nKey: "propMaking" },
-  ],
-  fan: [
-    { key: "Genshin Impact", i18nKey: "fandomGenshin" },
-    { key: "Honkai: Star Rail", i18nKey: "fandomHsr" },
-    { key: "Zenless Zone Zero", i18nKey: "fandomZzz" },
-    { key: "Frieren", i18nKey: "fandomFrieren" },
-    { key: "Demon Slayer", i18nKey: "fandomKimetsu" },
-    { key: "Jujutsu Kaisen", i18nKey: "fandomJjk" },
-    { key: "League of Legends", i18nKey: "fandomLol" },
-    { key: "One Piece", i18nKey: "fandomOnePiece" },
-    { key: "VTuber / Hololive", i18nKey: "fandomHololive" },
-    { key: "Fate / Grand Order", i18nKey: "fandomFate" },
-  ],
-};
-
 const createOnboardingSchema = (t: any) =>
   z.object({
     displayName: z
@@ -133,7 +79,10 @@ const createOnboardingSchema = (t: any) =>
       .string()
       .min(1, t("step2.validation.handleRequired"))
       .regex(/^[a-z0-9_-]{3,30}$/, t("step2.validation.handleInvalid")),
-    locationKey: z.string().min(1, t("step2.validation.locationRequired")),
+    locationLabel: z
+      .string()
+      .trim()
+      .min(1, t("step2.validation.locationRequired")),
     specialties: z.array(z.string()),
     bio: z.string().max(300).optional(),
   });
@@ -163,7 +112,7 @@ export function OnboardingWizard() {
     defaultValues: {
       displayName: "",
       handle: "",
-      locationKey: "hcm",
+      locationLabel: "",
       specialties: [],
       bio: "",
     },
@@ -219,6 +168,9 @@ export function OnboardingWizard() {
       }
       if (cosplayerProfile.handle) {
         form.setValue("handle", cosplayerProfile.handle.replace(/^@+/, ""));
+      }
+      if (cosplayerProfile.locationLabel) {
+        form.setValue("locationLabel", cosplayerProfile.locationLabel);
       }
       if (cosplayerProfile.bio) {
         form.setValue("bio", cosplayerProfile.bio);
@@ -307,9 +259,7 @@ export function OnboardingWizard() {
   const handleSaveStep2 = async (values: OnboardingFormData) => {
     const trimmedName = values.displayName.trim();
     const cleanHandle = values.handle.trim().replace(/^@+/, "").toLowerCase();
-    const resolvedLocationLabel = t(
-      `step2.cities.${values.locationKey}` as any
-    );
+    const resolvedLocationLabel = values.locationLabel.trim();
 
     setIsSubmitting(true);
     try {
@@ -366,7 +316,7 @@ export function OnboardingWizard() {
   const currentDisplayName =
     form.watch("displayName") || userProfile?.fullName || "Cosplayer";
   const currentHandle = form.watch("handle") || "username";
-  const currentLocationKey = form.watch("locationKey") || "hcm";
+  const currentLocationLabel = form.watch("locationLabel");
   const currentSpecialties = form.watch("specialties") || [];
 
   return (
@@ -576,34 +526,22 @@ export function OnboardingWizard() {
                     {/* City Selector */}
                     <FormField
                       control={form.control}
-                      name="locationKey"
+                      name="locationLabel"
                       render={({ field }) => (
                         <FormItem className="space-y-1.5">
                           <FormLabel className="text-foreground text-sm font-semibold">
                             {t("step2.fields.location")}{" "}
                             <span className="text-destructive">*</span>
                           </FormLabel>
-                          <Select
-                            value={field.value}
-                            onValueChange={field.onChange}
-                          >
-                            <FormControl>
-                              <SelectTrigger className="w-full data-[size=default]:h-10">
-                                <SelectValue
-                                  placeholder={t(
-                                    "step2.fields.locationPlaceholder"
-                                  )}
-                                />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {CITY_KEYS.map((cKey) => (
-                                <SelectItem key={cKey} value={cKey}>
-                                  {t(`step2.cities.${cKey}` as any)}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              placeholder={t(
+                                "step2.fields.locationPlaceholder"
+                              )}
+                              autoComplete="address-level2"
+                            />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -626,41 +564,6 @@ export function OnboardingWizard() {
                             <p className="text-muted-foreground text-xs">
                               {t("step2.fields.specialtiesHint")}
                             </p>
-                          </div>
-
-                          {/* 1. Curated Role Specialties (Localized) */}
-                          <div className="flex flex-wrap gap-2 pt-0.5">
-                            {SPECIALTY_OPTIONS[selectedRole].map((spec) => {
-                              const isSelected = field.value?.includes(
-                                spec.key
-                              );
-                              const label = t(
-                                `step2.specialtyOptions.${spec.i18nKey}` as any
-                              );
-                              return (
-                                <button
-                                  key={spec.key}
-                                  type="button"
-                                  aria-pressed={isSelected}
-                                  onClick={() =>
-                                    handleToggleSpecialty(spec.key)
-                                  }
-                                  className={cn(
-                                    "focus-visible:ring-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150 select-none focus-visible:ring-2",
-                                    isSelected
-                                      ? "bg-primary text-primary-foreground"
-                                      : "border-border/80 bg-muted/60 text-muted-foreground hover:border-primary/40 hover:text-foreground border"
-                                  )}
-                                >
-                                  {isSelected ? (
-                                    <Check className="size-3 stroke-[2.5]" />
-                                  ) : (
-                                    <Hash className="text-muted-foreground/60 size-3" />
-                                  )}
-                                  <span>{label}</span>
-                                </button>
-                              );
-                            })}
                           </div>
 
                           {/* 2. System Trending Tags from Tag Management */}
@@ -964,7 +867,8 @@ export function OnboardingWizard() {
                   <div className="border-border/60 flex items-center gap-2 border-t pt-3 text-xs">
                     <MapPin className="text-muted-foreground size-3.5 shrink-0" />
                     <span className="text-muted-foreground">
-                      {t(`step2.cities.${currentLocationKey}` as any)}
+                      {currentLocationLabel ||
+                        t("step2.fields.locationPlaceholder")}
                     </span>
                   </div>
 

@@ -1,6 +1,9 @@
 import { http } from "@/lib/http";
 import type { PaginatedResponse } from "@repo/query-builder";
 
+export type PostType = "photoset" | "wip" | "crafting" | "video";
+export type AlbumCategory = "general" | "group" | "series" | "premium";
+export type PostStatus = "draft" | "published" | "archived" | "hidden";
 export type PostCollaboratorRole =
   "photographer" | "mua" | "cosplayer" | "prop_maker" | "retoucher" | "staff";
 
@@ -42,17 +45,8 @@ export interface PostSummaryResDto {
   slug: string;
   title: string;
   caption?: string | null;
-  postType: "photoset" | "single" | "video" | "reel";
-  albumCategory:
-    | "series"
-    | "general"
-    | "group"
-    | "premium"
-    | "studio"
-    | "event"
-    | "original"
-    | "casual"
-    | string;
+  postType: PostType;
+  albumCategory: AlbumCategory;
   characterName?: string | null;
   fandomName?: string | null;
   coverImageUrl: string;
@@ -63,7 +57,7 @@ export interface PostSummaryResDto {
   collaborators?: PostCollaboratorDto[];
   isPublic: boolean;
   enableWatermark?: boolean;
-  status: "draft" | "published" | "archived" | "moderation_flagged";
+  status: PostStatus;
   isFeaturedWork: boolean;
   photosCount: number;
   likesCount: number;
@@ -111,8 +105,8 @@ export interface CreatePostMediaInput {
 export interface CreatePostPayload {
   title: string;
   caption?: string;
-  postType?: "photoset" | "wip" | "crafting" | "video" | "single" | "reel";
-  albumCategory?: "series" | "general" | "group" | "premium";
+  postType?: PostType;
+  albumCategory?: AlbumCategory;
   characterName?: string;
   fandomName?: string;
   coverImageUrl?: string;
@@ -123,8 +117,29 @@ export interface CreatePostPayload {
   media?: CreatePostMediaInput[];
 }
 
+export interface PostListQuery {
+  search?: string;
+  sort?: string;
+  page?: number;
+  limit?: number;
+  postType?: PostType | PostType[];
+  albumCategory?: AlbumCategory;
+  status?: PostStatus;
+  authorId?: string;
+  isPublic?: boolean;
+  excludeSelf?: boolean;
+  isFeaturedWork?: boolean;
+  hasCharacterOrSeries?: boolean;
+  seriesId?: string;
+  primaryCharacterId?: string;
+  characterId?: string;
+  copyrightTagId?: string;
+  characterTagId?: string;
+  tagId?: string;
+}
+
 export const getPosts = async (
-  query?: Record<string, any>
+  query?: PostListQuery
 ): Promise<PaginatedResponse<PostSummaryResDto>> => {
   const searchParams = new URLSearchParams();
   if (query) {
@@ -235,8 +250,8 @@ export const getPostCommentsPaginated = async (
 export interface UpdatePostPayload {
   title?: string;
   caption?: string;
-  postType?: "photoset" | "wip" | "crafting" | "video";
-  albumCategory?: "series" | "general" | "group" | "premium";
+  postType?: PostType;
+  albumCategory?: AlbumCategory;
   characterName?: string;
   fandomName?: string;
   coverImageUrl?: string;

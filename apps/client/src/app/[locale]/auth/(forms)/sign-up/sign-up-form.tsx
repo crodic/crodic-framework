@@ -8,7 +8,6 @@ import {
   Camera,
   Check,
   Flame,
-  Hash,
   Heart,
   Loader2,
   Palette,
@@ -40,13 +39,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Progress } from "@/components/ui/progress";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { GoogleIcon } from "@/components/icons/google-icon";
 import { AuthFormPanel } from "../auth-form-panel";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -64,52 +56,6 @@ import { cn } from "@/lib/utils";
 import { createSignUpFormSchema, type SignUpFormValues } from "./schema";
 
 type OnboardingRole = "cosplayer" | "photographer" | "fan";
-
-const CITY_KEYS = [
-  "hcm",
-  "hanoi",
-  "danang",
-  "cantho",
-  "haiphong",
-  "other",
-] as const;
-
-const SPECIALTY_OPTIONS: Record<
-  OnboardingRole,
-  { key: string; i18nKey: string }[]
-> = {
-  cosplayer: [
-    { key: "Anime / Manga", i18nKey: "animeManga" },
-    { key: "Game / Hoyoverse", i18nKey: "gameHoyoverse" },
-    { key: "Armor & Mecha", i18nKey: "armorMecha" },
-    { key: "Wig Styling", i18nKey: "wigStyling" },
-    { key: "Prop Making", i18nKey: "propMaking" },
-    { key: "VTuber", i18nKey: "vtuber" },
-    { key: "Fantasy / RPG", i18nKey: "fantasyRpg" },
-    { key: "Gothic / Lolita", i18nKey: "gothicLolita" },
-    { key: "Horror / FX", i18nKey: "horrorFx" },
-  ],
-  photographer: [
-    { key: "Studio Shoot", i18nKey: "studioShoot" },
-    { key: "Outdoor & Convention", i18nKey: "outdoorEvent" },
-    { key: "Retouch & Color Grading", i18nKey: "retouchColor" },
-    { key: "Cinematic Video", i18nKey: "cinematicVideo" },
-    { key: "Cosplay Makeup", i18nKey: "makeupCosplay" },
-    { key: "Armor & Props", i18nKey: "propMaking" },
-  ],
-  fan: [
-    { key: "Genshin Impact", i18nKey: "fandomGenshin" },
-    { key: "Honkai: Star Rail", i18nKey: "fandomHsr" },
-    { key: "Zenless Zone Zero", i18nKey: "fandomZzz" },
-    { key: "Frieren", i18nKey: "fandomFrieren" },
-    { key: "Demon Slayer", i18nKey: "fandomKimetsu" },
-    { key: "Jujutsu Kaisen", i18nKey: "fandomJjk" },
-    { key: "League of Legends", i18nKey: "fandomLol" },
-    { key: "One Piece", i18nKey: "fandomOnePiece" },
-    { key: "VTuber / Hololive", i18nKey: "fandomHololive" },
-    { key: "Fate / Grand Order", i18nKey: "fandomFate" },
-  ],
-};
 
 export default function SignUpForm() {
   const t = useTranslations("Auth.signUp");
@@ -135,7 +81,7 @@ export default function SignUpForm() {
     defaultValues: {
       role: "cosplayer",
       displayName: "",
-      locationKey: "hcm",
+      locationLabel: "",
       specialties: [],
       bio: "",
       firstName: "",
@@ -229,7 +175,7 @@ export default function SignUpForm() {
         password: values.password,
         roleBadge: getRoleBadge(values.role),
         displayName: values.displayName.trim(),
-        locationLabel: tOnboard(`step2.cities.${values.locationKey}` as any),
+        locationLabel: values.locationLabel.trim(),
         specialties: values.specialties,
         bio: values.bio?.trim() || undefined,
       };
@@ -282,7 +228,7 @@ export default function SignUpForm() {
   };
 
   const handleNextFromStep2 = async () => {
-    const isValid = await form.trigger(["displayName", "locationKey"]);
+    const isValid = await form.trigger(["displayName", "locationLabel"]);
     if (isValid) {
       setStep(3);
     }
@@ -443,34 +389,22 @@ export default function SignUpForm() {
 
                     <FormField
                       control={form.control}
-                      name="locationKey"
+                      name="locationLabel"
                       render={({ field }) => (
                         <FormItem className="space-y-1">
                           <FormLabel className="text-xs font-semibold sm:text-sm">
                             {tOnboard("step2.fields.location")}{" "}
                             <span className="text-destructive">*</span>
                           </FormLabel>
-                          <Select
-                            value={field.value}
-                            onValueChange={field.onChange}
-                          >
-                            <FormControl>
-                              <SelectTrigger className="h-11 w-full">
-                                <SelectValue
-                                  placeholder={tOnboard(
-                                    "step2.fields.locationPlaceholder"
-                                  )}
-                                />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {CITY_KEYS.map((cKey) => (
-                                <SelectItem key={cKey} value={cKey}>
-                                  {tOnboard(`step2.cities.${cKey}` as any)}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              placeholder={tOnboard(
+                                "step2.fields.locationPlaceholder"
+                              )}
+                              autoComplete="address-level2"
+                            />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -496,36 +430,6 @@ export default function SignUpForm() {
                           <p className="text-muted-foreground text-[11px] sm:text-xs">
                             {tOnboard("step2.fields.specialtiesHint")}
                           </p>
-                        </div>
-
-                        {/* 1. Curated Role Specialties */}
-                        <div className="flex flex-wrap gap-1.5 pt-0.5">
-                          {SPECIALTY_OPTIONS[selectedRole].map((spec) => {
-                            const isSelected = field.value?.includes(spec.key);
-                            const label = tOnboard(
-                              `step2.specialtyOptions.${spec.i18nKey}` as any
-                            );
-                            return (
-                              <button
-                                key={spec.key}
-                                type="button"
-                                onClick={() => handleToggleSpecialty(spec.key)}
-                                className={cn(
-                                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all select-none",
-                                  isSelected
-                                    ? "bg-primary text-primary-foreground ring-primary/30 shadow-xs ring-2"
-                                    : "border-border/80 bg-muted/60 text-muted-foreground hover:border-primary/40 hover:text-foreground border"
-                                )}
-                              >
-                                {isSelected ? (
-                                  <Check className="size-3 stroke-[2.5]" />
-                                ) : (
-                                  <Hash className="text-muted-foreground/60 size-3" />
-                                )}
-                                <span>{label}</span>
-                              </button>
-                            );
-                          })}
                         </div>
 
                         {/* 2. System Trending Tags */}

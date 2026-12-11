@@ -95,22 +95,12 @@ export function StudioEditView({ postSlug }: StudioEditViewProps) {
 
   useEffect(() => {
     if (post) {
-      const validCategories = [
-        "series",
-        "general",
-        "group",
-        "premium",
-      ] as const;
-      const cat = validCategories.includes(post.albumCategory as any)
-        ? (post.albumCategory as EditPostFormValues["albumCategory"])
-        : "series";
-
       form.reset({
         title: post.title || "",
         caption: post.caption || "",
         characterName: post.characterName || "",
         fandomName: post.fandomName || "",
-        albumCategory: cat,
+        albumCategory: post.albumCategory,
         tags: post.tagNamesCache || [],
         isPublic: post.isPublic ?? true,
         enableWatermark: post.enableWatermark ?? false,

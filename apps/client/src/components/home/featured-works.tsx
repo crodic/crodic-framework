@@ -31,25 +31,13 @@ function WorkCard({ post }: { post: PostSummaryResDto }) {
   const coverUrl = post.coverImageUrl || "/logo.png";
   const likesDisplay =
     likesCount >= 1000 ? `${(likesCount / 1000).toFixed(1)}K` : `${likesCount}`;
-  type CategoryKey =
-    | "series"
-    | "general"
-    | "group"
-    | "premium"
-    | "studio"
-    | "event"
-    | "original"
-    | "casual";
+  type CategoryKey = "series" | "general" | "group" | "premium";
 
   const knownCategories: readonly string[] = [
     "series",
     "general",
     "group",
     "premium",
-    "studio",
-    "event",
-    "original",
-    "casual",
   ];
 
   const primaryTag =

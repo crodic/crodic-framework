@@ -55,8 +55,6 @@ export default function CoverUpload({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [position, setPosition] = useState<CoverPosition>(DEFAULT_POSITION);
   const [imageLoading, setImageLoading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [isUploading, setIsUploading] = useState(false);
   const [isCropping, setIsCropping] = useState(false);
   const [isCleared, setIsCleared] = useState(false);
   const [isRepositioning, setIsRepositioning] = useState(false);
@@ -129,20 +127,6 @@ export default function CoverUpload({
     setPosition(normalizedPosition);
   }, []);
 
-  const simulateUpload = useCallback(() => {
-    const interval = setInterval(() => {
-      setUploadProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setIsUploading(false);
-          return 100;
-        }
-
-        return Math.min(prev + Math.random() * 10 + 5, 100);
-      });
-    }, 200);
-  }, []);
-
   const handleFilesAdded = useCallback(
     (addedFiles: FileWithPreview[]) => {
       if (disabled) return;
@@ -155,15 +139,12 @@ export default function CoverUpload({
       setPreviewFromFile(nextFile);
       updatePosition(DEFAULT_POSITION);
       setImageLoading(true);
-      setIsUploading(true);
-      setUploadProgress(0);
       setIsCleared(false);
       setCanReposition(true);
       setCropError(null);
       onChange?.(nextFile);
-      simulateUpload();
     },
-    [disabled, onChange, setPreviewFromFile, simulateUpload, updatePosition]
+    [disabled, onChange, setPreviewFromFile, updatePosition]
   );
 
   const [
@@ -201,9 +182,7 @@ export default function CoverUpload({
     }
     updatePosition(DEFAULT_POSITION);
     setImageLoading(false);
-    setIsUploading(false);
     setIsCropping(false);
-    setUploadProgress(0);
     setIsCleared(true);
     setCanReposition(false);
     setPreviewUrl(null);
@@ -382,11 +361,7 @@ export default function CoverUpload({
               </div>
             )}
 
-            <CoverProgressOverlay
-              isUploading={isUploading}
-              isCropping={isCropping}
-              uploadProgress={uploadProgress}
-            />
+            <CoverProgressOverlay isCropping={isCropping} />
           </div>
         ) : (
           <div

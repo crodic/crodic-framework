@@ -63,7 +63,7 @@ export function ProfileAlbums({
   };
 
   // Only show category filters that exist in the user's albums (if more than 1 category exists)
-  const existingCategories = new Set(
+  const existingCategories = new Set<string>(
     albums.map((a) => a.albumCategory).filter(Boolean)
   );
   const visibleFilters = PROFILE_ALBUM_FILTERS.filter(
@@ -135,14 +135,11 @@ export function ProfileAlbums({
                       coverImageUrl={album.coverImageUrl}
                       videoUrl={album.videoUrl}
                       isVideo={
-                        album.postType === "video" ||
-                        album.postType === "reel" ||
-                        Boolean(album.videoUrl)
+                        album.postType === "video" || Boolean(album.videoUrl)
                       }
                       sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
                     />
                     {(album.postType === "video" ||
-                      album.postType === "reel" ||
                       Boolean(album.videoUrl)) && (
                       <Badge
                         variant="secondary"

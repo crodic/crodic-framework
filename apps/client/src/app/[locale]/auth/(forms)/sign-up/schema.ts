@@ -15,11 +15,14 @@ export const createSignUpFormSchema = (
             : "Display name is required",
         })
         .max(80),
-      locationKey: z.string().min(1, {
-        message: tOnboard
-          ? tOnboard("step2.validation.locationRequired")
-          : "Location is required",
-      }),
+      locationLabel: z
+        .string()
+        .trim()
+        .min(1, {
+          message: tOnboard
+            ? tOnboard("step2.validation.locationRequired")
+            : "Location is required",
+        }),
       specialties: z.array(z.string()),
       bio: z.string().max(300).optional(),
 
