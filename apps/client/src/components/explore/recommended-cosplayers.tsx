@@ -8,7 +8,6 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ListError } from "@/components/common/list-error";
-import { PostMediaPreview } from "@/components/common/post-media-preview";
 import { getSuggestedCosplayers } from "@/services/cosplayer";
 import { toggleFollow } from "@/services/social";
 import { useAuthStore } from "@/store/use-auth-store";
@@ -85,7 +84,7 @@ export function RecommendedCosplayers() {
                 return (
                   <article
                     key={cosplayer.id}
-                    className="flex min-w-0 flex-col gap-3"
+                    className="border-border/60 flex min-w-0 flex-col gap-3 rounded-xl border p-3"
                   >
                     <div className="flex min-w-0 items-center justify-between gap-2">
                       <Link
@@ -139,19 +138,20 @@ export function RecommendedCosplayers() {
                       </Button>
                     </div>
                     {works.length > 0 ? (
-                      <div className="grid grid-cols-3 items-start gap-1.5">
+                      <div className="grid grid-cols-3 gap-1.5">
                         {works.map((work) => (
                           <Link
                             key={work.id}
                             href={`/posts/${encodeURIComponent(work.slug || work.id)}`}
                             title={work.title}
-                            className="focus-visible:ring-ring block min-w-0 rounded-lg focus-visible:ring-2 focus-visible:ring-offset-2"
+                            className="bg-muted/20 focus-visible:ring-ring relative block aspect-square min-w-0 overflow-hidden rounded-md focus-visible:ring-2 focus-visible:ring-offset-2"
                           >
-                            <PostMediaPreview
-                              title={work.title}
-                              coverImageUrl={work.coverImageUrl}
+                            <Image
+                              src={work.coverImageUrl}
+                              alt={work.title}
+                              fill
                               sizes="(min-width: 480px) 160px, 33vw"
-                              className="rounded-lg bg-transparent"
+                              className="object-cover object-top"
                             />
                           </Link>
                         ))}
