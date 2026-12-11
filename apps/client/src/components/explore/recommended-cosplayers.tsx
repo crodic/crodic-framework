@@ -154,9 +154,7 @@ export function RecommendedCosplayers() {
                         : t("featuredWorksLabel")}
                     </p>
                     {works.length > 0 ? (
-                      <div
-                        className={`grid h-24 gap-1.5 ${works.length === 1 ? "grid-cols-1" : works.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}
-                      >
+                      <div className="grid h-24 grid-cols-3 gap-1.5">
                         {works.map((work) => (
                           <Link
                             key={work.id}
@@ -168,15 +166,21 @@ export function RecommendedCosplayers() {
                               src={work.coverImageUrl}
                               alt={work.title}
                               fill
-                              sizes={
-                                works.length === 1
-                                  ? "(min-width: 1280px) 300px, (min-width: 640px) 45vw, 100vw"
-                                  : "(min-width: 1280px) 150px, (min-width: 640px) 25vw, 50vw"
-                              }
-                              className="object-cover transition-opacity hover:opacity-85"
+                              sizes="(min-width: 1280px) 150px, (min-width: 640px) 25vw, 33vw"
+                              className="object-contain transition-opacity hover:opacity-85"
                             />
                           </Link>
                         ))}
+                        {Array.from(
+                          { length: 3 - works.length },
+                          (_, index) => (
+                            <div
+                              key={`empty-${index}`}
+                              aria-hidden="true"
+                              className="bg-muted/30 rounded-md"
+                            />
+                          )
+                        )}
                       </div>
                     ) : (
                       <div className="bg-muted/40 text-muted-foreground flex h-24 items-center justify-center rounded-md px-3 text-center text-xs">

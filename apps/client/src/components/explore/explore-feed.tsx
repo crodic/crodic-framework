@@ -28,7 +28,6 @@ import { getPosts } from "@/services/posts";
 import { useAuthStore } from "@/store/use-auth-store";
 import { getCosplayers } from "@/services/cosplayer";
 import { RecommendedCosplayers } from "./recommended-cosplayers";
-import { TrendingTagsBar } from "@/components/feed/trending-tags-bar";
 import { useProfile } from "@/hooks/use-profile";
 
 export function ExploreFeed() {
@@ -152,12 +151,7 @@ export function ExploreFeed() {
   return (
     <div className="space-y-6">
       <h1 className="page-title">{tNav("explore")}</h1>
-      {activeTab === "all" && !searchQuery && (
-        <>
-          <RecommendedCosplayers />
-          <TrendingTagsBar />
-        </>
-      )}
+      {activeTab === "all" && !searchQuery && <RecommendedCosplayers />}
       {/* Category filters */}
       <div className="space-y-4">
         {/* Category Tabs */}
