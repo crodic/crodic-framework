@@ -8,6 +8,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ListError } from "@/components/common/list-error";
+import { PostMediaPreview } from "@/components/common/post-media-preview";
 import { getSuggestedCosplayers } from "@/services/cosplayer";
 import { toggleFollow } from "@/services/social";
 import { useAuthStore } from "@/store/use-auth-store";
@@ -75,7 +76,7 @@ export function RecommendedCosplayers() {
             ? Array.from({ length: 4 }, (_, index) => (
                 <Skeleton
                   key={index}
-                  className="h-52 rounded-xl motion-reduce:animate-none"
+                  className="h-44 rounded-lg motion-reduce:animate-none"
                 />
               ))
             : cosplayers.map((cosplayer) => {
@@ -84,7 +85,7 @@ export function RecommendedCosplayers() {
                 return (
                   <article
                     key={cosplayer.id}
-                    className="border-border flex min-w-0 flex-col gap-3 rounded-xl border p-3"
+                    className="flex min-w-0 flex-col gap-3"
                   >
                     <div className="flex min-w-0 items-center justify-between gap-2">
                       <Link
@@ -118,7 +119,7 @@ export function RecommendedCosplayers() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-9 shrink-0 px-2 text-xs"
+                        className="h-11 shrink-0 rounded-lg px-3 text-xs sm:h-9"
                         disabled={follow.isPending}
                         aria-label={t("followCreator", {
                           name: cosplayer.displayName,
@@ -137,62 +138,49 @@ export function RecommendedCosplayers() {
                           : tFeed("follow")}
                       </Button>
                     </div>
-                    <p
-                      className="text-muted-foreground truncate text-xs"
-                      title={
-                        cosplayer.recommendationTag
-                          ? t("recommendationReason", {
-                              topic: cosplayer.recommendationTag,
-                            })
-                          : undefined
-                      }
-                    >
-                      {cosplayer.recommendationTag
-                        ? t("recommendationReason", {
-                            topic: cosplayer.recommendationTag,
-                          })
-                        : t("featuredWorksLabel")}
-                    </p>
                     {works.length > 0 ? (
-                      <div className="grid h-24 grid-cols-3 gap-1.5">
+                      <div className="grid grid-cols-3 items-start gap-1.5">
                         {works.map((work) => (
                           <Link
                             key={work.id}
                             href={`/posts/${encodeURIComponent(work.slug || work.id)}`}
                             title={work.title}
-                            className="bg-muted focus-visible:ring-ring relative min-w-0 overflow-hidden rounded-md focus-visible:ring-2 focus-visible:ring-offset-2"
+                            className="focus-visible:ring-ring block min-w-0 rounded-lg focus-visible:ring-2 focus-visible:ring-offset-2"
                           >
-                            <Image
-                              src={work.coverImageUrl}
-                              alt={work.title}
-                              fill
-                              sizes="(min-width: 1280px) 150px, (min-width: 640px) 25vw, 33vw"
-                              className="object-contain transition-opacity hover:opacity-85"
+                            <PostMediaPreview
+                              title={work.title}
+                              coverImageUrl={work.coverImageUrl}
+                              sizes="(min-width: 480px) 160px, 33vw"
+                              className="rounded-lg bg-transparent"
                             />
                           </Link>
                         ))}
-                        {Array.from(
-                          { length: 3 - works.length },
-                          (_, index) => (
-                            <div
-                              key={`empty-${index}`}
-                              aria-hidden="true"
-                              className="bg-muted/30 rounded-md"
-                            />
-                          )
-                        )}
                       </div>
                     ) : (
                       <div className="bg-muted/40 text-muted-foreground flex h-24 items-center justify-center rounded-md px-3 text-center text-xs">
                         {t("noPublicWorks")}
                       </div>
                     )}
-                    <Link
-                      href={profileHref}
-                      className="text-muted-foreground hover:text-primary focus-visible:outline-ring mt-auto w-fit rounded-sm text-xs font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-                    >
-                      {t("viewCreatorWorks", { name: cosplayer.displayName })}
-                    </Link>
+                    {cosplayer.recommendationTag && (
+                      <p
+                        className="text-muted-foreground truncate text-xs"
+                        title={t("recommendationReason", {
+                          topic: cosplayer.recommendationTag,
+                        })}
+                      >
+                        {t("recommendationReason", {
+                          topic: cosplayer.recommendationTag,
+                        })}
+                      </p>
+                    )}
+                    {works.length === 0 && (
+                      <Link
+                        href={profileHref}
+                        className="text-muted-foreground hover:text-primary focus-visible:outline-ring w-fit rounded-sm text-xs font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+                      >
+                        {t("viewCreatorWorks", { name: cosplayer.displayName })}
+                      </Link>
+                    )}
                   </article>
                 );
               })}
