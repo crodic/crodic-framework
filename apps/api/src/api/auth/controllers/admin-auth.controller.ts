@@ -1,3 +1,5 @@
+import { Authorization } from '../../../decorators/authorization.decorator';
+import { AuthorizationContext } from '../../../shared/casl/authorization.type';
 import {
   BadRequestException,
   Body,
@@ -143,8 +145,9 @@ export class AdminAuthenticationController {
   @Post('register')
   async register(
     @Body() dto: AdminUserRegisterReqDto,
+    @Authorization() context: AuthorizationContext,
   ): Promise<RegisterResDto> {
-    return await this.adminAuthService.register(dto);
+    return await this.adminAuthService.register(dto, context);
   }
 
   @ApiPublic({

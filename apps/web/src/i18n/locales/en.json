@@ -2444,5 +2444,14 @@
   "dataTable.or": "OR",
   "dataTable.loading_data": "Loading data...",
   "dataTable.selectedRows": "Selected rows: {{count}}",
-  "dataTable.hiddenSelectedRows": " ({{count}} not shown)"
+  "dataTable.hiddenSelectedRows": " ({{count}} not shown)",
+  "adminUsers.authorization.membershipTitle": "Assigned roles",
+  "adminUsers.authorization.membershipDescription": "Roles this account uses to work. Assignment authority is configured separately.",
+  "adminUsers.authorization.delegationTitle": "Roles this admin may assign or revoke",
+  "adminUsers.authorization.delegationDescription": "Only SUPER ADMIN can configure this list. The admin also needs the Assign admin roles permission. An empty list removes all delegation; assigning a role never transfers this authority.",
+  "adminUsers.authorization.saved": "Role access updated",
+  "adminUsers.authorization.saveFailed": "Could not save role access. Review your permissions and try again.",
+  "adminUsers.authorization.optionsFailed": "Could not load available roles. Reload this page to try again.",
+  "adminUsers.authorization.createRequiresAssignment": "Creating an admin with roles also requires permission to assign those roles.",
+  "adminUsers.authorization.noAssignableRoles": "No roles are delegated to you. Ask a SUPER ADMIN to configure your role assignment access."
 }

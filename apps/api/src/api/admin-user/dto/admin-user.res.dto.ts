@@ -11,6 +11,25 @@ import {
 import { Exclude, Expose, Transform } from 'class-transformer';
 
 @Exclude()
+export class AdminCapabilitiesResDto {
+  @BooleanField()
+  @Expose()
+  update!: boolean;
+
+  @BooleanField()
+  @Expose()
+  delete!: boolean;
+
+  @BooleanField()
+  @Expose()
+  assignRoles!: boolean;
+
+  @BooleanField()
+  @Expose()
+  delegateRoles!: boolean;
+}
+
+@Exclude()
 export class AdminUserResDto {
   @StringField()
   @Expose()
@@ -52,6 +71,10 @@ export class AdminUserResDto {
   @Expose()
   roles?: WrapperType<AdminRoleResDto>[];
 
+  @ArrayField(AdminRoleResDto)
+  @Expose()
+  assignableRoles?: WrapperType<AdminRoleResDto>[];
+
   @BooleanField()
   @Transform(({ value }) => !!value)
   @Expose()
@@ -60,6 +83,10 @@ export class AdminUserResDto {
   @BooleanField()
   @Expose()
   twoFactorEnabled!: boolean;
+
+  @ClassField(() => AdminCapabilitiesResDto, { required: false })
+  @Expose()
+  capabilities?: AdminCapabilitiesResDto;
 
   @JsonField()
   @Expose()

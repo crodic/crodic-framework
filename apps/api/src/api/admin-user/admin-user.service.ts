@@ -1,3 +1,17 @@
+import { AuthorizationContext } from '../../shared/casl/authorization.type';
+import {
+  refreshAdminAuthorization,
+  isSuperContext,
+  isSuperRole,
+  assertManageAdmin,
+  assertSuperAdmin,
+  assertRoleAssignment,
+  assertNotLastSuperAdmin,
+  lockAdminAuthorization,
+} from '../../shared/casl/admin-access';
+import { AdminRoleResDto } from '../admin-role/dto/admin-role.res.dto';
+import { AdminUserPolicy } from './admin-user.policy';
+import { AppActions, AppSubjects } from '../../utils/permissions.constant';
 import { AutoIncrementID } from '../../common/types/common.type';
 import { ACCOUNT_RESTORE_GRACE_PERIOD_MS } from '../../common/constants/app.constant';
 import { CacheKey } from '../../common/constants/cache.constant';
@@ -8,6 +22,7 @@ import { EmailQueueService } from '../../background/queues/email-queue/email-que
 import { Cache, CACHE_MANAGER } from '@nestjs/cache-manager';
 import {
   BadRequestException,
+  ForbiddenException,
   ConflictException,
   Inject,
   Injectable,
@@ -53,6 +68,43 @@ export class AdminUserService {
     private readonly emailQueueService: EmailQueueService,
     private readonly dataSource: DataSource,
   ) {}
+
+  async roleAssignmentOptions(context: AuthorizationContext) {
+    assertRoleAssignment(context, []);
+    const roles = await this.roleRepository.find({
+      relations: ['permissionEntities'],
+    });
+    if (context.ability.can(AppActions.Manage, AppSubjects.All)) {
+      return roles.map((role) => role.toDto(AdminRoleResDto));
+    }
+    const allowed = new Set(
+      context.actor.type === 'admin'
+        ? (context.actor.user.assignableRoles ?? []).map((r) => String(r.id))
+        : [],
+    );
+    return roles
+      .filter((role) => !isSuperRole(role) && allowed.has(String(role.id)))
+      .map((role) => role.toDto(AdminRoleResDto));
+  }
+
+  private capabilities(user: AdminUserEntity, context?: AuthorizationContext) {
+    const allows = (action: AppActions) => {
+      if (!context) return false;
+      try {
+        new AdminUserPolicy().authorize(context, action, user);
+        return true;
+      } catch (error) {
+        if (error instanceof ForbiddenException) return false;
+        throw error;
+      }
+    };
+    return {
+      update: allows(AppActions.Update),
+      delete: allows(AppActions.Delete),
+      assignRoles: !user.deletedAt && allows(AppActions.AssignRoles),
+      delegateRoles: !user.deletedAt && isSuperContext(context),
+    };
+  }
 
   async hasAdmin(): Promise<boolean> {
     const cacheKey = CacheKey.SYSTEM_HAS_ADMIN;
@@ -113,7 +165,10 @@ export class AdminUserService {
     return adminUser;
   }
 
-  async create(dto: CreateAdminUserReqDto): Promise<AdminUserResDto> {
+  async create(
+    dto: CreateAdminUserReqDto,
+    context?: AuthorizationContext,
+  ): Promise<AdminUserResDto> {
     const {
       email,
       password,
@@ -144,12 +199,15 @@ export class AdminUserService {
       throw new ValidationException(ErrorCode.E002);
     }
 
+    assertRoleAssignment(context, roles);
+
     const newUser = new AdminUserEntity({
       firstName,
       lastName,
       email,
       bio,
       roles,
+      assignableRoles: [],
       birthday: birthday ? new Date(birthday) : undefined,
       phone,
     });
@@ -158,6 +216,10 @@ export class AdminUserService {
       const userRepo = manager.getRepository(AdminUserEntity);
       const accountRepo = manager.getRepository(AdminAccountEntity);
 
+      await lockAdminAuthorization(manager);
+      const authorization = await refreshAdminAuthorization(manager, context);
+      new AdminUserPolicy().authorize(authorization, AppActions.Create);
+      assertRoleAssignment(authorization, roles);
       const saved = await userRepo.save(newUser);
 
       if (password) {
@@ -186,7 +248,10 @@ export class AdminUserService {
     return plainToInstance(AdminUserResDto, savedUser);
   }
 
-  async findAllUser(query: QueryParams): Promise<Paginated<AdminUserResDto>> {
+  async findAllUser(
+    query: QueryParams,
+    context?: AuthorizationContext,
+  ): Promise<Paginated<AdminUserResDto>> {
     const queryBuilder = this.adminUserRepository
       .createQueryBuilder('admin')
       .leftJoinAndSelect('admin.roles', 'roles')
@@ -223,15 +288,25 @@ export class AdminUserService {
       .paginate();
 
     return new Paginated(
-      plainToInstance(AdminUserResDto, result.data, {
-        excludeExtraneousValues: true,
-      }),
+      plainToInstance(
+        AdminUserResDto,
+        result.data.map((user) => ({
+          ...user,
+          capabilities: this.capabilities(user, context),
+        })),
+        {
+          excludeExtraneousValues: true,
+        },
+      ),
       result.meta,
       result.links,
     );
   }
 
-  async findOne(id: AutoIncrementID): Promise<AdminUserResDto> {
+  async findOne(
+    id: AutoIncrementID,
+    context?: AuthorizationContext,
+  ): Promise<AdminUserResDto> {
     assert(id, 'id is required');
     const user = await this.adminUserRepository.findOneOrFail({
       where: { id },
@@ -239,57 +314,112 @@ export class AdminUserService {
       relations: ['roles', 'roles.permissionEntities'],
     });
 
-    return user.toDto(AdminUserResDto);
-  }
-
-  /**
-   * Updates an admin user's profile and assigned roles.
-   * Modifies only specified fields explicitly without mutating unwanted properties.
-   */
-  async update(id: AutoIncrementID, updateUserDto: UpdateAdminUserReqDto) {
-    const user = await this.adminUserRepository.findOneOrFail({
-      where: { id },
-      relations: ['roles'],
+    return plainToInstance(AdminUserResDto, {
+      ...user,
+      capabilities: this.capabilities(user, context),
     });
-
-    if (updateUserDto.firstName !== undefined) {
-      user.firstName = updateUserDto.firstName;
-    }
-    if (updateUserDto.lastName !== undefined) {
-      user.lastName = updateUserDto.lastName;
-    }
-    if (updateUserDto.email !== undefined) {
-      user.email = updateUserDto.email;
-    }
-    if (updateUserDto.phone !== undefined) {
-      user.phone = updateUserDto.phone;
-    }
-    if (updateUserDto.bio !== undefined) {
-      user.bio = updateUserDto.bio;
-    }
-    if (updateUserDto.birthday !== undefined) {
-      user.birthday = updateUserDto.birthday;
-    }
-
-    if (updateUserDto.roleIds) {
-      const roles = await this.roleRepository.findBy({
-        id: In(updateUserDto.roleIds),
-      });
-
-      if (roles.length !== updateUserDto.roleIds.length) {
-        throw new ValidationException(ErrorCode.E002);
-      }
-
-      user.roles = roles;
-    }
-
-    await this.adminUserRepository.save(user);
   }
 
-  async remove(id: AutoIncrementID) {
-    const admin = await this.adminUserRepository.findOneByOrFail({ id });
-
+  /** Profile changes deliberately exclude eager role/delegation relations. */
+  async update(
+    id: AutoIncrementID,
+    dto: UpdateAdminUserReqDto,
+    context?: AuthorizationContext,
+  ) {
     await this.dataSource.transaction(async (manager) => {
+      await lockAdminAuthorization(manager);
+      const authorization = await refreshAdminAuthorization(manager, context);
+      const repo = manager.getRepository(AdminUserEntity);
+      const user = await repo.findOneOrFail({
+        where: { id },
+        relations: ['roles', 'roles.permissionEntities'],
+      });
+      new AdminUserPolicy().authorize(authorization, AppActions.Update, user);
+      await repo.save({
+        id,
+        firstName: dto.firstName,
+        lastName: dto.lastName,
+        email: dto.email,
+        phone: dto.phone,
+        bio: dto.bio,
+        birthday: dto.birthday,
+      });
+    });
+  }
+
+  async assignRoles(
+    id: AutoIncrementID,
+    roleIds: AutoIncrementID[],
+    context: AuthorizationContext,
+  ) {
+    await this.dataSource.transaction(async (manager) => {
+      await lockAdminAuthorization(manager);
+      context = await refreshAdminAuthorization(manager, context);
+      const repo = manager.getRepository(AdminUserEntity);
+      const user = await repo.findOneOrFail({
+        where: { id },
+        relations: ['roles', 'roles.permissionEntities'],
+      });
+      assertManageAdmin(context, user);
+      const roles = await manager.getRepository(AdminRoleEntity).find({
+        where: { id: In(roleIds) },
+        relations: ['permissionEntities'],
+      });
+      if (roles.length !== roleIds.length)
+        throw new ValidationException(ErrorCode.E002);
+      const oldIds = new Set(user.roles.map((r) => String(r.id)));
+      const nextIds = new Set(roles.map((r) => String(r.id)));
+      const changed = [
+        ...user.roles.filter((r) => !nextIds.has(String(r.id))),
+        ...roles.filter((r) => !oldIds.has(String(r.id))),
+      ];
+      // Require assignment authority even when the submitted membership is unchanged.
+      assertRoleAssignment(context, changed);
+      await assertNotLastSuperAdmin(manager, user, roles);
+      await repo.save({ id: user.id, roles });
+    });
+    return this.findOne(id, context);
+  }
+
+  async delegateRoles(
+    id: AutoIncrementID,
+    roleIds: AutoIncrementID[],
+    context: AuthorizationContext,
+  ) {
+    assertSuperAdmin(context);
+    await this.dataSource.transaction(async (manager) => {
+      await lockAdminAuthorization(manager);
+      context = await refreshAdminAuthorization(manager, context);
+      const repo = manager.getRepository(AdminUserEntity);
+      assertSuperAdmin(context);
+      const user = await repo.findOneOrFail({ where: { id } });
+      const roles = await manager.getRepository(AdminRoleEntity).find({
+        where: { id: In(roleIds) },
+        relations: ['permissionEntities'],
+      });
+      if (roles.length !== roleIds.length)
+        throw new ValidationException(ErrorCode.E002);
+      // SUPER delegation is never available to ordinary administrators.
+      if (roles.some((r) => isSuperRole(r))) {
+        throw new BadRequestException(
+          'Super administrator roles cannot be delegated',
+        );
+      }
+      await repo.save({ id: user.id, assignableRoles: roles });
+    });
+    return this.findOne(id, context);
+  }
+
+  async remove(id: AutoIncrementID, context?: AuthorizationContext) {
+    await this.dataSource.transaction(async (manager) => {
+      await lockAdminAuthorization(manager);
+      context = await refreshAdminAuthorization(manager, context);
+      const admin = await manager.getRepository(AdminUserEntity).findOneOrFail({
+        where: { id },
+        relations: ['roles', 'roles.permissionEntities'],
+      });
+      new AdminUserPolicy().authorize(context, AppActions.Delete, admin);
+      await assertNotLastSuperAdmin(manager, admin);
       // Retain AdminAccountEntity to preserve credentials during soft delete grace period.
       // Sessions are cleared so the admin is immediately logged out on all devices.
       await manager
@@ -305,6 +435,7 @@ export class AdminUserService {
   async hardRemove(
     id: AutoIncrementID,
     actorId?: AutoIncrementID,
+    context?: AuthorizationContext,
   ): Promise<void> {
     if (actorId !== undefined && String(id) === String(actorId)) {
       throw new BadRequestException(
@@ -316,11 +447,30 @@ export class AdminUserService {
       withDeleted: true,
     });
     if (!admin) throw new NotFoundException('Admin user not found');
+    assertManageAdmin(context, admin);
     if (!admin.deletedAt)
       throw new BadRequestException(
         'Move the admin to trash before permanent deletion',
       );
     await this.dataSource.transaction(async (manager) => {
+      await lockAdminAuthorization(manager);
+      const authorization = await refreshAdminAuthorization(manager, context);
+      const current = await manager
+        .getRepository(AdminUserEntity)
+        .findOneOrFail({
+          where: { id },
+          withDeleted: true,
+          relations: ['roles', 'roles.permissionEntities'],
+        });
+      new AdminUserPolicy().authorize(
+        authorization,
+        AppActions.Delete,
+        current,
+      );
+      if (!current.deletedAt)
+        throw new BadRequestException(
+          'Move the admin to trash before permanent deletion',
+        );
       await manager
         .getRepository(AdminSessionEntity)
         .delete({ adminUserId: id });
@@ -334,7 +484,10 @@ export class AdminUserService {
     this.logger.log(`Admin #${id} has been permanently deleted.`);
   }
 
-  async restore(id: AutoIncrementID): Promise<AdminUserResDto> {
+  async restore(
+    id: AutoIncrementID,
+    context?: AuthorizationContext,
+  ): Promise<AdminUserResDto> {
     const admin = await this.adminUserRepository.findOne({
       where: { id },
       withDeleted: true,
@@ -344,6 +497,8 @@ export class AdminUserService {
     if (!admin) {
       throw new NotFoundException('Admin user not found');
     }
+
+    assertManageAdmin(context, admin);
 
     if (!admin.deletedAt) {
       throw new BadRequestException('Admin user is not deleted');
@@ -360,7 +515,22 @@ export class AdminUserService {
     }
 
     await this.dataSource.transaction(async (manager) => {
-      await manager.getRepository(AdminUserEntity).restore(id);
+      await lockAdminAuthorization(manager);
+      const authorization = await refreshAdminAuthorization(manager, context);
+      const repo = manager.getRepository(AdminUserEntity);
+      const current = await repo.findOneOrFail({
+        where: { id },
+        withDeleted: true,
+        relations: ['roles', 'roles.permissionEntities'],
+      });
+      new AdminUserPolicy().authorize(
+        authorization,
+        AppActions.Update,
+        current,
+      );
+      if (!current.deletedAt)
+        throw new BadRequestException('Admin user is not deleted');
+      await repo.restore(id);
     });
 
     admin.deletedAt = null;
@@ -376,7 +546,10 @@ export class AdminUserService {
     });
   }
 
-  async resendVerification(id: AutoIncrementID): Promise<{ message: string }> {
+  async resendVerification(
+    id: AutoIncrementID,
+    context?: AuthorizationContext,
+  ): Promise<{ message: string }> {
     const user = await this.adminUserRepository.findOne({
       where: { id },
     });
@@ -384,6 +557,8 @@ export class AdminUserService {
     if (!user) {
       throw new NotFoundException('Admin user not found');
     }
+
+    assertManageAdmin(context, user);
 
     if (user.verifiedAt) {
       throw new BadRequestException('Admin user is already verified');

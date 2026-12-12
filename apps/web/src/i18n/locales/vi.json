@@ -2444,5 +2444,14 @@
   "dataTable.or": "HOẶC",
   "dataTable.loading_data": "Đang tải dữ liệu...",
   "dataTable.selectedRows": "Số dòng đã chọn: {{count}}",
-  "dataTable.hiddenSelectedRows": " ({{count}} dòng không hiển thị)"
+  "dataTable.hiddenSelectedRows": " ({{count}} dòng không hiển thị)",
+  "adminUsers.authorization.membershipTitle": "Role đang giữ",
+  "adminUsers.authorization.membershipDescription": "Role dùng để làm việc. Quyền cấp role cho người khác được cấu hình riêng.",
+  "adminUsers.authorization.delegationTitle": "Role admin này được phép cấp hoặc thu hồi",
+  "adminUsers.authorization.delegationDescription": "Chỉ SUPER ADMIN được cấu hình danh sách này. Admin cũng cần quyền gán role. Để trống để thu hồi toàn bộ ủy quyền; việc cấp role không chuyển tiếp quyền ủy quyền này.",
+  "adminUsers.authorization.saved": "Đã cập nhật quyền role",
+  "adminUsers.authorization.saveFailed": "Không thể lưu. Kiểm tra quyền của bạn rồi thử lại.",
+  "adminUsers.authorization.optionsFailed": "Không tải được danh sách role. Tải lại trang để thử lại.",
+  "adminUsers.authorization.createRequiresAssignment": "Tạo admin kèm role cần có thêm quyền gán các role đó.",
+  "adminUsers.authorization.noAssignableRoles": "Bạn chưa được ủy quyền cấp role nào. Liên hệ SUPER ADMIN để được cấu hình quyền cấp role."
 }

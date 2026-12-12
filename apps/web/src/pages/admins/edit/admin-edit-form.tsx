@@ -18,13 +18,10 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import AutoCompleteSelectControl from '@/components/forms/auto-complete-select-control'
 import { DatePickerForm } from '@/components/forms/date-picker-form'
 import { PhoneInput } from '@/components/forms/phone-input'
 import { FormActions } from '@/components/layout/form-actions'
-import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
-import { useDataRoleFormOptions } from '@/pages/roles/queries'
 import { apiEditAdmin } from '../queries'
 import {
   adminEditSchema,
@@ -36,14 +33,12 @@ export function AdminEditForm({ data }: { data: AdminSchema }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const { data: roles, isLoading } = useDataRoleFormOptions()
 
   const form = useForm<AdminEditSchema>({
     defaultValues: {
       email: data.email,
       firstName: data.firstName,
       lastName: data.lastName,
-      roleIds: data.roleIds,
       bio: data.bio,
       birthday: data.birthday || undefined,
       phone: data.phone || undefined,
@@ -69,7 +64,7 @@ export function AdminEditForm({ data }: { data: AdminSchema }) {
   }
 
   return (
-    <Main className='flex flex-1 flex-col'>
+    <div className='flex flex-1 flex-col'>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-6'>
           <PageHeader
@@ -168,31 +163,6 @@ export function AdminEditForm({ data }: { data: AdminSchema }) {
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name='roleIds'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel required>{t('adminUsers.edit.role')}</FormLabel>
-                    <FormControl>
-                      <AutoCompleteSelectControl
-                        {...field}
-                        options={
-                          roles?.map((c) => ({
-                            id: c.id,
-                            name: c.name,
-                          })) || []
-                        }
-                        isClearable={false}
-                        isMulti
-                        isLoading={isLoading}
-                        placeholder='Select role'
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
               <div className='md:col-span-3'>
                 <FormField
                   control={form.control}
@@ -233,6 +203,6 @@ export function AdminEditForm({ data }: { data: AdminSchema }) {
           </FormActions>
         </form>
       </Form>
-    </Main>
+    </div>
   )
 }

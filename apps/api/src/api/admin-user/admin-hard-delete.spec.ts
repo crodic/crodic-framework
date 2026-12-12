@@ -1,3 +1,5 @@
+import { adminContext } from '../../../test/fixtures/authorization';
+const superContext = adminContext(['manage:all']);
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { CacheKey } from '../../common/constants/cache.constant';
 import { AdminAccountEntity } from './entities/admin-account.entity';
@@ -28,8 +30,16 @@ describe('Admin permanent deletion', () => {
     dataSource = {
       transaction: jest.fn(async (callback) =>
         callback({
+          query: jest.fn(),
           getRepository: (entity: unknown) => {
-            if (entity === AdminUserEntity) return repo;
+            if (entity === AdminUserEntity)
+              return {
+                ...repo,
+                findOneOrFail: (options: any) =>
+                  options.where.id === '9000'
+                    ? Promise.resolve(superContext.actor.user)
+                    : repo.findOne(options),
+              };
             if (entity === AdminSessionEntity) return sessions;
             if (entity === AdminAccountEntity) return accounts;
             throw new Error('Unexpected repository');
@@ -50,7 +60,7 @@ describe('Admin permanent deletion', () => {
   });
 
   it('removes credentials, sessions and the trashed admin in one transaction', async () => {
-    await service.hardRemove(targetId, actorId);
+    await service.hardRemove(targetId, actorId, superContext);
     expect(repo.findOne).toHaveBeenCalledWith({
       where: { id: targetId },
       withDeleted: true,
@@ -63,31 +73,33 @@ describe('Admin permanent deletion', () => {
   });
 
   it('rejects deleting the current admin', async () => {
-    await expect(service.hardRemove(actorId, actorId)).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(
+      service.hardRemove(actorId, actorId, superContext),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(dataSource.transaction).not.toHaveBeenCalled();
   });
 
   it('requires the target admin to be in trash', async () => {
     repo.findOne.mockResolvedValue({ id: targetId, deletedAt: null });
-    await expect(service.hardRemove(targetId, actorId)).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(
+      service.hardRemove(targetId, actorId, superContext),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(dataSource.transaction).not.toHaveBeenCalled();
   });
 
   it('returns not found for a missing admin', async () => {
     repo.findOne.mockResolvedValue(null);
-    await expect(service.hardRemove(targetId, actorId)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.hardRemove(targetId, actorId, superContext),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('propagates failures without deleting the admin or clearing the cache', async () => {
     const failure = new Error('Database unavailable');
     accounts.delete.mockRejectedValue(failure);
-    await expect(service.hardRemove(targetId, actorId)).rejects.toBe(failure);
+    await expect(
+      service.hardRemove(targetId, actorId, superContext),
+    ).rejects.toBe(failure);
     expect(repo.delete).not.toHaveBeenCalled();
     expect(cache.del).not.toHaveBeenCalled();
   });

@@ -94,7 +94,7 @@ const role = (isSystem = false) =>
     createdAt: '2026-01-01',
     updatedAt: '2026-01-01',
   })
-const admin = (id = '2', deletedAt: string | null = null) =>
+const admin = (id = '2', deletedAt: string | null = null, canDelete = true) =>
   adminSchema.parse({
     id,
     email: 'admin@example.com',
@@ -107,6 +107,12 @@ const admin = (id = '2', deletedAt: string | null = null) =>
     createdAt: '2026-01-01',
     updatedAt: '2026-01-01',
     deletedAt,
+    capabilities: {
+      update: true,
+      delete: canDelete,
+      assignRoles: false,
+      delegateRoles: false,
+    },
   })
 
 describe('shared dropdown actions column', () => {
@@ -178,7 +184,10 @@ describe('shared dropdown actions column', () => {
 
   it('keeps restore available while hiding permanent deletion without delete permission', async () => {
     auth.ability.can.mockImplementation((action) => action === 'update')
-    const user = setup(getAdminsTableColumns({}), admin('2', '2026-01-01'))
+    const user = setup(
+      getAdminsTableColumns({}),
+      admin('2', '2026-01-01', false)
+    )
     await open(user)
     expect(
       screen.queryByRole('menuitem', {
@@ -191,6 +200,27 @@ describe('shared dropdown actions column', () => {
     )
     expect(screen.getByRole('alertdialog')).toBeVisible()
     expect(http.post).not.toHaveBeenCalled()
+  })
+
+  it('uses server account scope even when the actor has broad ADMIN permissions', async () => {
+    const row = admin('2', '2026-01-01')
+    row.capabilities = {
+      update: false,
+      delete: false,
+      assignRoles: false,
+      delegateRoles: false,
+    }
+    const user = setup(getAdminsTableColumns({}), row)
+    await open(user)
+    expect(screen.getByRole('menuitem', { name: 'Restore' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
+    expect(
+      screen.queryByRole('menuitem', {
+        name: i18n.t('adminUsers.actions.hardDelete'),
+      })
+    ).not.toBeInTheDocument()
   })
 
   it('passes the original record to location menu callbacks', async () => {

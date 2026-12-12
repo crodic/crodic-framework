@@ -25,11 +25,7 @@ export default function ComponentTableRowActions({
   const navigate = useNavigate()
   const [isHardDeleteOpen, setIsHardDeleteOpen] = useState(false)
   const id = useAuthStore((s) => s.id)
-  const ability = useAuthStore((s) => s.ability)
-  const canRestore =
-    ability.can('update', 'ADMIN') ||
-    (ability as any).can('restore', 'ADMIN') ||
-    ability.can('manage', 'all')
+  const canRestore = !!row.original.capabilities?.update
   const queryClient = useQueryClient()
   const [isShowDeleteDialog, setIsShowDeleteDialog] = useState(false)
   const [isShowRestoreDialog, setIsShowRestoreDialog] = useState(false)
@@ -73,7 +69,7 @@ export default function ComponentTableRowActions({
   }
 
   const isSelf = row.original.id === id
-  const canHardDelete = ability.can('delete', 'ADMIN') && !isSelf
+  const canHardDelete = !!row.original.capabilities?.delete && !isSelf
   return (
     <>
       <DropdownMenuContent align='end'>
@@ -100,7 +96,12 @@ export default function ComponentTableRowActions({
           <>
             <DropdownMenuItem
               onSelect={() => navigate(`/admins/${row.original.id}/edit`)}
-              disabled={isSelf}
+              disabled={
+                isSelf ||
+                (!row.original.capabilities?.update &&
+                  !row.original.capabilities?.assignRoles &&
+                  !row.original.capabilities?.delegateRoles)
+              }
             >
               <Edit2Icon className='size-4' aria-hidden='true' />
               {t('buttons.edit')}
@@ -108,7 +109,7 @@ export default function ComponentTableRowActions({
             <DropdownMenuItem
               variant='destructive'
               onSelect={() => setIsShowDeleteDialog(true)}
-              disabled={isSelf}
+              disabled={isSelf || !row.original.capabilities?.delete}
             >
               <Trash2Icon className='size-4' aria-hidden='true' />
               {t('buttons.delete')}

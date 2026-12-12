@@ -1,3 +1,10 @@
+import { AdminRoleResDto } from '../admin-role/dto/admin-role.res.dto';
+import { Authorization } from '../../decorators/authorization.decorator';
+import { AuthorizationContext } from '../../shared/casl/authorization.type';
+import {
+  AssignAdminRolesReqDto,
+  DelegateAdminRolesReqDto,
+} from './dto/assign-admin-roles.req.dto';
 import {
   Body,
   Controller,
@@ -61,8 +68,11 @@ export class AdminUserController {
     },
   })
   @CheckPolicies(checkPolicy(AdminUserPolicy, AppActions.Read))
-  findAll(@Query() query: QueryParams): Promise<Paginated<AdminUserResDto>> {
-    return this.adminUserService.findAllUser(query);
+  findAll(
+    @Query() query: QueryParams,
+    @Authorization() context: AuthorizationContext,
+  ): Promise<Paginated<AdminUserResDto>> {
+    return this.adminUserService.findAllUser(query, context);
   }
 
   // --------------------------------------------------
@@ -76,11 +86,19 @@ export class AdminUserController {
   @CheckPolicies(checkPolicy(AdminUserPolicy, AppActions.Create))
   async createUser(
     @Body() createAdminUserDto: CreateAdminUserReqDto,
+    @Authorization() context: AuthorizationContext,
   ): Promise<AdminUserResDto> {
-    return await this.adminUserService.create(createAdminUserDto);
+    return await this.adminUserService.create(createAdminUserDto, context);
   }
 
   // --------------------------------------------------
+
+  @Get('role-assignment-options')
+  @ApiAuth({ summary: 'Roles the current admin is allowed to assign' })
+  @CheckPolicies(checkPolicy(AdminUserPolicy, AppActions.AssignRoles))
+  roleAssignmentOptions(@Authorization() context: AuthorizationContext) {
+    return this.adminUserService.roleAssignmentOptions(context);
+  }
 
   @Get(':id')
   @ApiAuth({ type: AdminUserResDto, summary: 'Find user by id' })
@@ -89,10 +107,14 @@ export class AdminUserController {
     checkPolicy(AdminUserPolicy, AppActions.Read, {
       param: 'id',
       withDeleted: true,
+      relations: ['roles', 'roles.permissionEntities'],
     }),
   )
-  async findUser(@Param('id') id: AutoIncrementID): Promise<AdminUserResDto> {
-    return await this.adminUserService.findOne(id);
+  async findUser(
+    @Param('id') id: AutoIncrementID,
+    @Authorization() context: AuthorizationContext,
+  ): Promise<AdminUserResDto> {
+    return await this.adminUserService.findOne(id, context);
   }
 
   // --------------------------------------------------
@@ -101,16 +123,54 @@ export class AdminUserController {
   @ApiAuth({ type: AdminUserResDto, summary: 'Update user' })
   @ApiParam({ name: 'id', type: 'String' })
   @CheckPolicies(
-    checkPolicy(AdminUserPolicy, AppActions.Update, { param: 'id' }),
+    checkPolicy(AdminUserPolicy, AppActions.Update, {
+      param: 'id',
+      relations: ['roles', 'roles.permissionEntities'],
+    }),
   )
   updateUser(
     @Param('id') id: AutoIncrementID,
     @Body() reqDto: UpdateAdminUserReqDto,
+    @Authorization() context: AuthorizationContext,
   ) {
-    return this.adminUserService.update(id, reqDto);
+    return this.adminUserService.update(id, reqDto, context);
   }
 
-  // --------------------------------------------------
+  @Put(':id/roles')
+  @ApiAuth({ type: AdminUserResDto, summary: 'Replace assigned admin roles' })
+  @CheckPolicies(
+    checkPolicy(AdminUserPolicy, AppActions.AssignRoles, {
+      param: 'id',
+      relations: ['roles', 'roles.permissionEntities'],
+    }),
+  )
+  assignRoles(
+    @Param('id') id: AutoIncrementID,
+    @Body() dto: AssignAdminRolesReqDto,
+    @Authorization() context: AuthorizationContext,
+  ) {
+    return this.adminUserService.assignRoles(id, dto.roleIds, context);
+  }
+
+  @Put(':id/role-delegation')
+  @ApiAuth({
+    type: AdminUserResDto,
+    summary:
+      'Configure roles this admin may assign (super administrators only)',
+  })
+  @CheckPolicies(
+    checkPolicy(AdminUserPolicy, AppActions.AssignRoles, {
+      param: 'id',
+      relations: ['roles', 'roles.permissionEntities'],
+    }),
+  )
+  delegateRoles(
+    @Param('id') id: AutoIncrementID,
+    @Body() dto: DelegateAdminRolesReqDto,
+    @Authorization() context: AuthorizationContext,
+  ) {
+    return this.adminUserService.delegateRoles(id, dto.roleIds, context);
+  }
 
   @Post(':id/resend-verification')
   @ApiAuth({
@@ -119,12 +179,16 @@ export class AdminUserController {
   })
   @ApiParam({ name: 'id', type: 'String' })
   @CheckPolicies(
-    checkPolicy(AdminUserPolicy, AppActions.Update, { param: 'id' }),
+    checkPolicy(AdminUserPolicy, AppActions.Update, {
+      param: 'id',
+      relations: ['roles', 'roles.permissionEntities'],
+    }),
   )
   async resendVerification(
     @Param('id') id: AutoIncrementID,
+    @Authorization() context: AuthorizationContext,
   ): Promise<{ message: string }> {
-    return await this.adminUserService.resendVerification(id);
+    return await this.adminUserService.resendVerification(id, context);
   }
 
   // --------------------------------------------------
@@ -139,13 +203,15 @@ export class AdminUserController {
     checkPolicy(AdminUserPolicy, AppActions.Delete, {
       param: 'id',
       withDeleted: true,
+      relations: ['roles', 'roles.permissionEntities'],
     }),
   )
   hardRemoveUser(
     @Param('id') id: AutoIncrementID,
     @CurrentUser('id') actorId: AutoIncrementID,
+    @Authorization() context: AuthorizationContext,
   ) {
-    return this.adminUserService.hardRemove(id, actorId);
+    return this.adminUserService.hardRemove(id, actorId, context);
   }
 
   @Delete(':id')
@@ -155,10 +221,16 @@ export class AdminUserController {
   })
   @ApiParam({ name: 'id', type: 'String' })
   @CheckPolicies(
-    checkPolicy(AdminUserPolicy, AppActions.Delete, { param: 'id' }),
+    checkPolicy(AdminUserPolicy, AppActions.Delete, {
+      param: 'id',
+      relations: ['roles', 'roles.permissionEntities'],
+    }),
   )
-  removeUser(@Param('id') id: AutoIncrementID) {
-    return this.adminUserService.remove(id);
+  removeUser(
+    @Param('id') id: AutoIncrementID,
+    @Authorization() context: AuthorizationContext,
+  ) {
+    return this.adminUserService.remove(id, context);
   }
 
   // --------------------------------------------------
@@ -175,9 +247,13 @@ export class AdminUserController {
     checkPolicy(AdminUserPolicy, AppActions.Update, {
       param: 'id',
       withDeleted: true,
+      relations: ['roles', 'roles.permissionEntities'],
     }),
   )
-  restoreUser(@Param('id') id: AutoIncrementID): Promise<AdminUserResDto> {
-    return this.adminUserService.restore(id);
+  restoreUser(
+    @Param('id') id: AutoIncrementID,
+    @Authorization() context: AuthorizationContext,
+  ): Promise<AdminUserResDto> {
+    return this.adminUserService.restore(id, context);
   }
 }

@@ -13,6 +13,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import { Badge } from '@/components/ui/badge'
@@ -43,6 +44,7 @@ export default function PageRoleShow() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { t } = useTranslation()
+  const canManageRoles = useAuthStore((s) => s.ability.can('manage', 'all'))
   const [isShowDeleteDialog, setIsShowDeleteDialog] = useState(false)
 
   const { data, isFetching } = useDataRoleById(params.id as string)
@@ -130,7 +132,7 @@ export default function PageRoleShow() {
                 <Button
                   onClick={() => navigate(`/roles/${data.id}/edit`)}
                   variant='default'
-                  disabled={isProtected}
+                  disabled={isProtected || !canManageRoles}
                 >
                   <Edit2Icon className='size-4' aria-hidden='true' />
                   <span>{t('buttons.edit')}</span>
@@ -138,7 +140,7 @@ export default function PageRoleShow() {
                 <Button
                   variant='destructive'
                   onClick={() => setIsShowDeleteDialog(true)}
-                  disabled={isProtected}
+                  disabled={isProtected || !canManageRoles}
                 >
                   <Trash2Icon className='size-4' aria-hidden='true' />
                   <span>{t('buttons.delete')}</span>

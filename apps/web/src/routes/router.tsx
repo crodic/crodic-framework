@@ -594,7 +594,7 @@ const appRoutes: RouteObject[] = [
           {
             path: ':id/edit',
             element: (
-              <RouteAuthorize action='update' subject='ADMIN'>
+              <RouteAuthorize action='read' subject='ADMIN'>
                 <PageAdminEdit />
               </RouteAuthorize>
             ),
@@ -660,7 +660,7 @@ const appRoutes: RouteObject[] = [
           {
             path: 'create',
             element: (
-              <RouteAuthorize action='create' subject='ROLE'>
+              <RouteAuthorize requireSuperAdmin>
                 <PageRoleCreate />
               </RouteAuthorize>
             ),
@@ -668,7 +668,7 @@ const appRoutes: RouteObject[] = [
           {
             path: ':id/edit',
             element: (
-              <RouteAuthorize action='update' subject='ROLE'>
+              <RouteAuthorize requireSuperAdmin>
                 <PageRoleEdit />
               </RouteAuthorize>
             ),

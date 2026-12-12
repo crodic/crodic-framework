@@ -6,6 +6,7 @@ import {
   type RestQueryParams,
 } from '@/global'
 import http from '@/lib/http'
+import { roleSchema } from '../roles/schema'
 import {
   type AdminCreateSchema,
   type AdminEditSchema,
@@ -43,6 +44,26 @@ export async function apiEditAdmin({
   data: AdminEditSchema
 }) {
   return await http.put(`/admin-users/${id}`, data)
+}
+
+async function getAssignableRoleOptions() {
+  const response = await http.get('/admin-users/role-assignment-options')
+  return roleSchema.array().parse(response.data)
+}
+
+export const useDataAssignableRoleOptions = (enabled = true) =>
+  useQuery({
+    queryKey: ['assignable-role-options'],
+    queryFn: getAssignableRoleOptions,
+    enabled,
+  })
+
+export async function apiAssignAdminRoles(id: string, roleIds: string[]) {
+  return http.put(`/admin-users/${id}/roles`, { roleIds })
+}
+
+export async function apiDelegateAdminRoles(id: string, roleIds: string[]) {
+  return http.put(`/admin-users/${id}/role-delegation`, { roleIds })
 }
 
 export async function deleteAdmin(id: string) {

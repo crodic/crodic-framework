@@ -1,3 +1,5 @@
+import { adminContext } from '../../../test/fixtures/authorization';
+const superContext = adminContext(['manage:all']);
 import { CacheKey } from '../../common/constants/cache.constant';
 import { ErrorCode } from '../../common/constants/error-code.constant';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
@@ -52,15 +54,25 @@ describe('AdminUserService', () => {
       findOne: jest.fn(),
       findOneBy: jest.fn(),
       findBy: jest.fn(),
+      find: jest.fn(),
     };
 
     dataSourceMock = {
       transaction: jest.fn().mockImplementation(async (cb) => {
         const managerMock = {
+          query: jest.fn(),
           getRepository: jest.fn().mockImplementation((entity) => {
-            if (entity === AdminUserEntity) return adminRepoMock;
+            if (entity === AdminUserEntity)
+              return {
+                ...adminRepoMock,
+                findOneOrFail: (options: any) =>
+                  options.where.id === '9000'
+                    ? Promise.resolve(superContext.actor.user)
+                    : adminRepoMock.findOneOrFail(options),
+              };
             if (entity === AdminAccountEntity) return adminAccountRepoMock;
             if (entity === AdminSessionEntity) return adminSessionRepoMock;
+            if (entity === AdminRoleEntity) return roleRepoMock;
             return {};
           }),
         };
@@ -173,7 +185,7 @@ describe('AdminUserService', () => {
       roleRepoMock.findBy.mockResolvedValue([role]);
       adminRepoMock.save.mockResolvedValue(savedAdmin);
 
-      const result = await service.create(dto);
+      const result = await service.create(dto, superContext);
 
       expect(adminRepoMock.findOne).toHaveBeenCalledWith({
         where: { email: dto.email },
@@ -191,7 +203,7 @@ describe('AdminUserService', () => {
     it('throws when the email already exists', async () => {
       adminRepoMock.findOne.mockResolvedValue(new AdminUserEntity());
 
-      await expect(service.create(dto)).rejects.toMatchObject({
+      await expect(service.create(dto, superContext)).rejects.toMatchObject({
         response: { errorCode: ErrorCode.E001 },
       });
       expect(adminRepoMock.save).not.toHaveBeenCalled();
@@ -201,62 +213,77 @@ describe('AdminUserService', () => {
       adminRepoMock.findOne.mockResolvedValue(null);
       roleRepoMock.findBy.mockResolvedValue([]);
 
-      await expect(service.create(dto)).rejects.toMatchObject({
+      await expect(service.create(dto, superContext)).rejects.toMatchObject({
         response: { errorCode: ErrorCode.E002 },
       });
       expect(adminRepoMock.save).not.toHaveBeenCalled();
     });
   });
 
-  describe('update', () => {
-    it('replaces roles when role ids are provided', async () => {
-      const existing = new AdminUserEntity({
-        id: '1' as any,
-        email: 'admin@example.com',
-        roles: [],
-      });
-      const role = new AdminRoleEntity({ id: '2' as any, name: 'Manager' });
-
-      adminRepoMock.findOneOrFail.mockResolvedValue(existing);
-      roleRepoMock.findBy.mockResolvedValue([role]);
-
-      await service.update('1' as any, {
-        firstName: 'Updated',
-        lastName: 'Admin',
-        email: 'admin@example.com',
-        roleIds: ['2' as any],
-      });
-
-      expect(existing.roles).toEqual([role]);
-      expect(adminRepoMock.save).toHaveBeenCalledWith(existing);
-    });
-
-    it('throws when updated role ids cannot all be resolved', async () => {
+  describe('profile and role updates', () => {
+    it('updates profile fields without persisting eager role relations', async () => {
       adminRepoMock.findOneOrFail.mockResolvedValue(
-        new AdminUserEntity({ id: '1' as any, roles: [] }),
+        new AdminUserEntity({
+          id: '1' as any,
+          roles: [new AdminRoleEntity({ id: '9' as any })],
+        }),
       );
-      roleRepoMock.findBy.mockResolvedValue([]);
-
-      await expect(
-        service.update('1' as any, {
+      await service.update(
+        '1' as any,
+        {
           firstName: 'Updated',
           lastName: 'Admin',
           email: 'admin@example.com',
-          roleIds: ['missing' as any],
-        }),
-      ).rejects.toMatchObject({
-        response: { errorCode: ErrorCode.E002 },
-      });
+        },
+        superContext,
+      );
+      expect(adminRepoMock.save).toHaveBeenCalledWith(
+        expect.objectContaining({ firstName: 'Updated' }),
+      );
+      expect(adminRepoMock.save.mock.calls[0][0]).not.toHaveProperty('roles');
+      expect(adminRepoMock.save.mock.calls[0][0]).not.toHaveProperty(
+        'assignableRoles',
+      );
+    });
+
+    it('rejects unresolved roles in the separate membership operation', async () => {
+      adminRepoMock.findOneOrFail.mockResolvedValue(
+        new AdminUserEntity({ id: '1' as any, roles: [] }),
+      );
+      roleRepoMock.find.mockResolvedValue([]);
+      await expect(
+        service.assignRoles('1' as any, ['missing' as any], superContext),
+      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E002 } });
       expect(adminRepoMock.save).not.toHaveBeenCalled();
+    });
+
+    it('rejects creating a SUPER even when the caller may create admins', async () => {
+      adminRepoMock.findOne.mockResolvedValue(null);
+      roleRepoMock.findBy.mockResolvedValue([
+        new AdminRoleEntity({ id: '1' as any, name: 'SUPER ADMIN' }),
+      ]);
+      await expect(
+        service.create(
+          {
+            firstName: 'A',
+            lastName: 'B',
+            email: 'a@example.com',
+            password: 'secret',
+            roleIds: ['1' as any],
+          },
+          adminContext(['create:ADMIN']),
+        ),
+      ).rejects.toThrow('You cannot assign admin roles');
+      expect(dataSourceMock.transaction).not.toHaveBeenCalled();
     });
   });
 
   describe('remove', () => {
     it('soft removes the selected admin user and cleans up sessions while preserving accounts', async () => {
       const admin = new AdminUserEntity({ id: '1' as any });
-      adminRepoMock.findOneByOrFail.mockResolvedValue(admin);
+      adminRepoMock.findOneOrFail.mockResolvedValue(admin);
 
-      await service.remove('1' as any);
+      await service.remove('1' as any, superContext);
 
       expect(adminSessionRepoMock.delete).toHaveBeenCalledWith({
         adminUserId: '1',
@@ -278,7 +305,8 @@ describe('AdminUserService', () => {
         .mockResolvedValueOnce(admin) // findOne withDeleted
         .mockResolvedValueOnce(null); // findOne active duplicate check
 
-      const result = await service.restore('1' as any);
+      adminRepoMock.findOneOrFail.mockResolvedValue(admin);
+      const result = await service.restore('1' as any, superContext);
 
       expect(dataSourceMock.transaction).toHaveBeenCalled();
       expect(
@@ -291,7 +319,9 @@ describe('AdminUserService', () => {
     it('throws NotFoundException when admin is not found', async () => {
       adminRepoMock.findOne.mockResolvedValueOnce(null);
 
-      await expect(service.restore('999' as any)).rejects.toThrow();
+      await expect(
+        service.restore('999' as any, superContext),
+      ).rejects.toThrow();
     });
 
     it('throws BadRequestException when admin is not deleted', async () => {
@@ -303,7 +333,7 @@ describe('AdminUserService', () => {
 
       adminRepoMock.findOne.mockResolvedValueOnce(admin);
 
-      await expect(service.restore('1' as any)).rejects.toThrow();
+      await expect(service.restore('1' as any, superContext)).rejects.toThrow();
     });
 
     it('throws ConflictException when active admin with same email exists', async () => {
@@ -321,7 +351,7 @@ describe('AdminUserService', () => {
         .mockResolvedValueOnce(admin)
         .mockResolvedValueOnce(activeAdmin);
 
-      await expect(service.restore('1' as any)).rejects.toThrow();
+      await expect(service.restore('1' as any, superContext)).rejects.toThrow();
     });
   });
 });

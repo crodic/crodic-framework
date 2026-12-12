@@ -5,7 +5,7 @@ export const groupPermission = [
   },
   {
     group: 'ADMIN',
-    permissions: ['create', 'read', 'update', 'delete'],
+    permissions: ['create', 'read', 'update', 'delete', 'assignRoles'],
   },
   {
     group: 'ROLE',
@@ -103,6 +103,7 @@ export const permissions = [
   { action: 'create', subject: 'ADMIN' },
   { action: 'read', subject: 'ADMIN' },
   { action: 'update', subject: 'ADMIN' },
+  { action: 'assignRoles', subject: 'ADMIN' },
   { action: 'delete', subject: 'ADMIN' },
 
   // LOG

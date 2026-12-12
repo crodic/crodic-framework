@@ -330,3 +330,22 @@ pnpm --filter api build
 pnpm --filter client build
 pnpm --filter web build
 ```
+
+## Admin role delegation
+
+Role membership and role assignment authority are separate. An admin starts with no delegated roles. To assign or revoke a role, an ordinary admin needs both `assignRoles:ADMIN` and that role in their account's `assignableRoles` list. Holding a role does not grant authority to assign it. Giving someone a role never copies the grantor's delegation list.
+
+Only an actor with `manage:all` can configure delegation or create, edit, and delete role definitions. SUPER roles cannot be delegated; only SUPER administrators can assign or revoke them. System role definitions remain immutable. Profile/status changes require the corresponding ADMIN permission and are restricted to accounts whose entire role membership falls within the actor's delegated scope. SUPER accounts are protected from ordinary administrators.
+
+- `GET /api/v1/admin-users/role-assignment-options`: roles the current actor may assign.
+- `PUT /api/v1/admin-users/:id/roles`: replace membership with `{ "roleIds": ["1"] }`. At least one role is required; both added and removed roles are checked.
+- `PUT /api/v1/admin-users/:id/role-delegation`: SUPER-only delegation configuration with the same body; `[]` revokes all delegation. This does not grant the `assignRoles:ADMIN` permission itself.
+- `PUT /api/v1/admin-users/:id`: profile fields only; `roleIds` is no longer accepted. Both admin creation endpoints validate assignment authority.
+
+Existing accounts receive no delegated roles automatically. Apply `AddAdminRoleDelegation1797062265134` before starting the updated API; the permission catalog sync adds `assignRoles:ADMIN`. Then, as SUPER, add that permission to the intended role and configure the individual admin's delegation list in the admin edit page. No role ranks are used.
+
+Role and delegation mutations use a PostgreSQL transaction advisory lock and re-read the actor after acquiring it. Demotion, admin deletion, and self-service deletion preserve the last active SUPER administrator. Admin JWT authentication reads current permissions and delegation from the database on each request.
+
+The PostgreSQL regression suite creates and drops its own temporary database using connection credentials from `apps/api/.env.testing`. From `apps/api`, run `AUTHORIZATION_DB_TEST=1 node node_modules/jest/bin/jest.js --runInBand admin-authorization.postgres`. It covers HTTP policies, migration up/down, non-transitive delegation, revoked delegation, indirect escalation, and concurrent SUPER demotions. Authentication is substituted with a test actor loader; production JWT/session checks have their own tests.
+
+To verify that migrations match the entity metadata, run `node -r ts-node/register/transpile-only test/check-authorization-schema.ts` from `apps/api`. This creates an isolated database, runs every migration, checks the schema builder, and invokes `migration:generate --check --dryrun` against the same database. It fails on any remaining diff and drops the temporary database afterward. It does not modify the configured application database.

@@ -5,7 +5,12 @@ import { ErrorCode } from '../../../common/constants/error-code.constant';
 import { ValidationException } from '../../../common/exceptions/validation.exception';
 import { BadRequestException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { FindOptionsWhere, ObjectLiteral, Repository } from 'typeorm';
+import {
+  DeepPartial,
+  FindOptionsWhere,
+  ObjectLiteral,
+  Repository,
+} from 'typeorm';
 import { EmailQueueService } from '../../../background/queues/email-queue/email-queue.service';
 import { ForgotPasswordReqDto } from '../dto/forgot-password.req.dto';
 import { ForgotPasswordResDto } from '../dto/forgot-password.res.dto';
@@ -107,7 +112,10 @@ export abstract class AccountRecoveryService<
     }
 
     user.verifiedAt = new Date();
-    await this.userRepository.save(user);
+    await this.userRepository.save({
+      id: user.id,
+      verifiedAt: user.verifiedAt,
+    } as DeepPartial<TUser>);
 
     return plainToInstance(VerifyAccountResDto, {
       verified: true,

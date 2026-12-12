@@ -4,6 +4,7 @@ import { Edit2Icon, Trash2Icon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import {
   DropdownMenuContent,
@@ -44,6 +45,7 @@ export default function ComponentTableRowActions({
     deleteRoleMutation.mutate(row.original.id)
   }
 
+  const canManageRoles = useAuthStore((s) => s.ability.can('manage', 'all'))
   const isProtected = isProtectedRole(row.original)
 
   return (
@@ -51,7 +53,7 @@ export default function ComponentTableRowActions({
       <DropdownMenuContent align='end'>
         <DropdownMenuItem
           onSelect={() => navigate(`/roles/${row.original.id}/edit`)}
-          disabled={isProtected}
+          disabled={isProtected || !canManageRoles}
         >
           <Edit2Icon className='size-4' aria-hidden='true' />
           {t('buttons.edit')}
@@ -59,7 +61,7 @@ export default function ComponentTableRowActions({
         <DropdownMenuItem
           variant='destructive'
           onSelect={() => setIsShowDeleteDialog(true)}
-          disabled={isProtected}
+          disabled={isProtected || !canManageRoles}
         >
           <Trash2Icon className='size-4' aria-hidden='true' />
           {t('buttons.delete')}

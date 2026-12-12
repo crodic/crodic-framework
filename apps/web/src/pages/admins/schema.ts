@@ -52,6 +52,15 @@ export const adminSchema = z
         security: true,
         email: true,
       }),
+    assignableRoles: z.array(roleSchema).default([]),
+    capabilities: z
+      .object({
+        update: z.boolean(),
+        delete: z.boolean(),
+        assignRoles: z.boolean(),
+        delegateRoles: z.boolean(),
+      })
+      .optional(),
     roles: z.array(roleSchema).nullish(),
     role: roleSchema.nullish(),
     roleIds: z.array(z.string()).nullish(),
@@ -140,9 +149,6 @@ export const adminEditSchema = z.object({
   phone: z.string().optional(),
   birthday: z.string().nullish(),
   email: z.email('Invalid email address'),
-  roleIds: z
-    .array(z.string({ error: i18n.t('validation.required') }))
-    .min(1, i18n.t('validation.required')),
   bio: z.string({ error: i18n.t('validation.required') }).nullish(),
   avatar: z
     .instanceof(File)

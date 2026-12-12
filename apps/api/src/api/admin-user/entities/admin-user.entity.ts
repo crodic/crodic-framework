@@ -104,6 +104,15 @@ export class AdminUserEntity extends AbstractEntity implements IAuthUser {
   })
   roles!: Relation<AdminRoleEntity>[];
 
+  /** Delegation is independent of membership and never inherited by recipients. */
+  @ManyToMany(() => AdminRoleEntity, { eager: true })
+  @JoinTable({
+    name: 'admin_assignable_roles',
+    joinColumn: { name: 'admin_user_id', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'admin_role_id', referencedColumnName: 'id' },
+  })
+  assignableRoles!: Relation<AdminRoleEntity>[];
+
   @Column({ type: 'timestamptz', name: 'verified_at', nullable: true })
   verifiedAt?: Date;
 }

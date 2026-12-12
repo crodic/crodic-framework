@@ -1,3 +1,12 @@
+import { AdminUserPolicy } from '../../admin-user/admin-user.policy';
+import { AppActions } from '../../../utils/permissions.constant';
+import { AuthorizationContext } from '../../../shared/casl/authorization.type';
+import {
+  refreshAdminAuthorization,
+  assertRoleAssignment,
+  assertNotLastSuperAdmin,
+  lockAdminAuthorization,
+} from '../../../shared/casl/admin-access';
 import { AdminUserResDto } from '../../admin-user/dto/admin-user.res.dto';
 import { ChangePasswordResDto } from '../../admin-user/dto/change-password.res.dto';
 import { UpdateMeReqDto } from '../../admin-user/dto/update-me.req.dto';
@@ -285,7 +294,10 @@ export class AdminAuthService extends AuthService<
     return this.handleStandardLogin(user, requestInfo);
   }
 
-  async register(dto: AdminUserRegisterReqDto): Promise<RegisterResDto> {
+  async register(
+    dto: AdminUserRegisterReqDto,
+    context?: AuthorizationContext,
+  ): Promise<RegisterResDto> {
     const isExistUser = await this.userRepository.exists({
       where: { email: dto.email },
     });
@@ -301,6 +313,8 @@ export class AdminAuthService extends AuthService<
     if (roles.length !== dto.roleIds.length) {
       throw new ValidationException(ErrorCode.E002);
     }
+
+    assertRoleAssignment(context, roles);
 
     const user = this.adminUserRepository.create({
       firstName: dto.first_name,
@@ -330,16 +344,18 @@ export class AdminAuthService extends AuthService<
       );
     };
 
-    if (this.dataSource?.transaction) {
-      await this.dataSource.transaction((manager) =>
-        persistAdmin(
-          manager.getRepository(AdminUserEntity),
-          manager.getRepository(AdminAccountEntity),
-        ),
+    if (!this.dataSource)
+      throw new ForbiddenException('Admin registration requires a transaction');
+    await this.dataSource.transaction(async (manager) => {
+      await lockAdminAuthorization(manager);
+      const authorization = await refreshAdminAuthorization(manager, context);
+      new AdminUserPolicy().authorize(authorization, AppActions.Create);
+      assertRoleAssignment(authorization, roles);
+      await persistAdmin(
+        manager.getRepository(AdminUserEntity),
+        manager.getRepository(AdminAccountEntity),
       );
-    } else {
-      await persistAdmin(this.adminUserRepository, this.adminAccountRepository);
-    }
+    });
 
     await this.adminAccountRecoveryService.sendVerificationEmail(user);
 
@@ -410,7 +426,16 @@ export class AdminAuthService extends AuthService<
       user.notifications = dto.notifications;
     }
 
-    await this.adminUserRepository.save(user);
+    await this.adminUserRepository.save({
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      phone: user.phone,
+      bio: user.bio,
+      birthday: user.birthday,
+      avatar: user.avatar,
+      notifications: user.notifications,
+    });
 
     return {
       message: 'success',
@@ -461,7 +486,19 @@ export class AdminAuthService extends AuthService<
       id: userToken.id as AutoIncrementID,
     });
 
-    await this.adminUserRepository.softDelete(user.id);
+    if (!this.dataSource)
+      throw new ForbiddenException('Account deletion requires a transaction');
+    await this.dataSource.transaction(async (manager) => {
+      await lockAdminAuthorization(manager);
+      const current = await manager
+        .getRepository(AdminUserEntity)
+        .findOneOrFail({
+          where: { id: user.id },
+          relations: ['roles', 'roles.permissionEntities'],
+        });
+      await assertNotLastSuperAdmin(manager, current);
+      await manager.getRepository(AdminUserEntity).softDelete(user.id);
+    });
     await this.authSessionService.revokeAllSessions(
       userToken,
       ESessionUserType.ADMIN,

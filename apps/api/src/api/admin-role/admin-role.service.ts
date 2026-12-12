@@ -126,7 +126,7 @@ export class AdminRoleService {
 
   async createWithManager(
     manager: EntityManager,
-    data: CreateAdminRoleReqDto,
+    data: CreateAdminRoleReqDto & { isSystem?: boolean },
   ): Promise<AdminRoleEntity> {
     const repo = manager.getRepository(AdminRoleEntity);
     const permissionRepo = manager.getRepository(AdminPermissionEntity);
@@ -163,7 +163,7 @@ export class AdminRoleService {
     const newRole = new AdminRoleEntity({
       name: dto.name,
       description: dto.description,
-      isSystem: dto.isSystem ?? false,
+      isSystem: false,
       permissionEntities,
     });
 
@@ -208,9 +208,6 @@ export class AdminRoleService {
       ...(updateRoleDto.name !== undefined && { name: updateRoleDto.name }),
       ...(updateRoleDto.description !== undefined && {
         description: updateRoleDto.description,
-      }),
-      ...(updateRoleDto.isSystem !== undefined && {
-        isSystem: updateRoleDto.isSystem,
       }),
     });
 

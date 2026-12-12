@@ -1,5 +1,4 @@
 import {
-  BooleanFieldOptional,
   StringField,
   StringFieldOptional,
 } from '../../../decorators/field.decorators';
@@ -12,9 +11,6 @@ export class CreateAdminRoleReqDto {
 
   @StringFieldOptional({ minLength: 0 })
   description?: string;
-
-  @BooleanFieldOptional()
-  isSystem?: boolean;
 
   @ApiProperty({
     type: [String],

@@ -3,6 +3,7 @@ import { PlusIcon } from 'lucide-react'
 import { parseAsString } from 'nuqs'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
+import { useAuthStore } from '@/stores/auth-store'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import {
   useResourceTable,
@@ -22,6 +23,7 @@ const rolesFilterParsers = {
 } as const
 
 export function PageRoleOverview() {
+  const canManageRoles = useAuthStore((s) => s.ability.can('manage', 'all'))
   const navigate = useNavigate()
   const { t } = useTranslation()
 
@@ -63,7 +65,7 @@ export function PageRoleOverview() {
         title={t('roles.overview.title')}
         description={t('roles.overview.description')}
         actions={
-          <Button onClick={() => navigate('create')}>
+          <Button disabled={!canManageRoles} onClick={() => navigate('create')}>
             <PlusIcon className='size-4' aria-hidden='true' />
             {t('buttons.create')}
           </Button>

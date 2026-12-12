@@ -330,3 +330,22 @@ pnpm --filter api build
 pnpm --filter client build
 pnpm --filter web build
 ```
+
+## Ủy quyền gán role cho admin
+
+Role dùng để làm việc và quyền cấp role cho người khác được quản lý riêng. Admin mới mặc định không được ủy quyền cấp role nào. Admin thường chỉ được cấp hoặc thu hồi role khi có cả permission `assignRoles:ADMIN` và role đó trong danh sách `assignableRoles` của tài khoản. Giữ một role không tự động cho phép cấp role đó; cấp role cho người khác không chuyển tiếp danh sách ủy quyền của người cấp.
+
+Chỉ người có `manage:all` được cấu hình danh sách ủy quyền hoặc tạo, sửa, xóa định nghĩa role. Không được đưa SUPER vào danh sách ủy quyền; chỉ SUPER được cấp hoặc thu hồi SUPER. Định nghĩa role hệ thống vẫn không được sửa hoặc xóa. Sửa hồ sơ và trạng thái cần permission ADMIN tương ứng; toàn bộ role của tài khoản được thao tác phải nằm trong phạm vi được giao. Admin thường không được quản lý tài khoản SUPER.
+
+- `GET /api/v1/admin-users/role-assignment-options`: danh sách role người thực hiện được phép cấp.
+- `PUT /api/v1/admin-users/:id/roles`: thay role đang giữ bằng body `{ "roleIds": ["1"] }`. Phải còn ít nhất một role; kiểm tra cả role được thêm và bị gỡ.
+- `PUT /api/v1/admin-users/:id/role-delegation`: chỉ SUPER được cấu hình ủy quyền với body tương tự; `[]` thu hồi toàn bộ ủy quyền. API này không tự cấp permission `assignRoles:ADMIN`.
+- `PUT /api/v1/admin-users/:id`: chỉ sửa hồ sơ, không còn nhận `roleIds`. Cả hai API tạo admin đều kiểm tra quyền cấp role.
+
+Không tự cấp danh sách ủy quyền cho tài khoản hiện có. Áp dụng migration `AddAdminRoleDelegation1797062265134` trước khi chạy API mới; đồng bộ catalog sẽ bổ sung `assignRoles:ADMIN`. Sau đó SUPER thêm permission này vào role cần thiết và cấu hình danh sách role được phép cấp trên trang sửa từng admin. Không sử dụng rank.
+
+Thay đổi role và danh sách ủy quyền chạy trong transaction với advisory lock của PostgreSQL, đồng thời đọc lại quyền người thực hiện sau khi lấy khóa. Hạ quyền, xóa admin và tự xóa tài khoản đều bảo vệ SUPER đang hoạt động cuối cùng. Mỗi request xác thực JWT admin đọc permission và danh sách ủy quyền hiện tại từ database.
+
+Bộ test PostgreSQL tạo và xóa database tạm riêng, dùng thông tin kết nối trong `apps/api/.env.testing`. Chạy từ `apps/api`: `AUTHORIZATION_DB_TEST=1 node node_modules/jest/bin/jest.js --runInBand admin-authorization.postgres`. Test bao gồm policy HTTP, migration up/down, không chuyển tiếp ủy quyền, thu hồi ủy quyền, nâng quyền gián tiếp và hạ quyền SUPER đồng thời. Test thay bước xác thực bằng bộ nạp tài khoản kiểm thử; JWT/session production được kiểm tra riêng.
+
+Để kiểm tra migration khớp entity metadata, chạy `node -r ts-node/register/transpile-only test/check-authorization-schema.ts` từ `apps/api`. Script tạo database riêng, chạy toàn bộ migration, kiểm tra schema builder rồi gọi `migration:generate --check --dryrun` trên cùng database đó. Nếu còn diff, script trả lỗi; database tạm được xóa sau kiểm tra. Database đang dùng của ứng dụng không bị thay đổi.

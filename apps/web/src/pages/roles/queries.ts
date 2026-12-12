@@ -71,8 +71,9 @@ export const useDataRoleEdit = (id: string) =>
     queryFn: () => apiGetRoleById(id),
   })
 
-export const useDataRoleFormOptions = () =>
+export const useDataRoleFormOptions = (enabled = true) =>
   useQuery({
+    enabled,
     queryKey: ['role_form_options'],
     queryFn: () => apiRoleFormOptions(),
   })

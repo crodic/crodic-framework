@@ -5,6 +5,7 @@ import { ArrowLeftIcon, SaveIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import { restApiErrorHandler } from '@/lib/rest-api-handler'
 import { useBreadcrumb } from '@/hooks/use-breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -26,8 +27,7 @@ import { FormActions } from '@/components/layout/form-actions'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-shell'
 import { PasswordInput } from '@/components/password-input'
-import { useDataRoleFormOptions } from '@/pages/roles/queries'
-import { apiCreateAdmin } from '../queries'
+import { apiCreateAdmin, useDataAssignableRoleOptions } from '../queries'
 import { type AdminCreateSchema, adminCreateSchema } from '../schema'
 
 export function PageAdminCreate() {
@@ -40,7 +40,11 @@ export function PageAdminCreate() {
   ])
   const queryClient = useQueryClient()
 
-  const { data, isLoading } = useDataRoleFormOptions()
+  const canAssignRoles = useAuthStore((s) =>
+    s.ability.can('assignRoles', 'ADMIN')
+  )
+  const { data, isLoading, isError } =
+    useDataAssignableRoleOptions(canAssignRoles)
 
   const form = useForm<AdminCreateSchema>({
     defaultValues: {
@@ -66,6 +70,17 @@ export function PageAdminCreate() {
   return (
     <>
       <Main className='flex flex-1 flex-col'>
+        {!canAssignRoles && (
+          <p role='alert'>
+            {t('adminUsers.authorization.createRequiresAssignment')}
+          </p>
+        )}
+        {isError && (
+          <p role='alert'>{t('adminUsers.authorization.optionsFailed')}</p>
+        )}
+        {canAssignRoles && !isLoading && !isError && !data?.length && (
+          <p role='status'>{t('adminUsers.authorization.noAssignableRoles')}</p>
+        )}
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-6'>
             <PageHeader
@@ -83,7 +98,16 @@ export function PageAdminCreate() {
                       <ArrowLeftIcon className='size-4' aria-hidden='true' />
                       {t('buttons.cancel')}
                     </Button>
-                    <Button type='submit'>
+                    <Button
+                      type='submit'
+                      disabled={
+                        !canAssignRoles ||
+                        isLoading ||
+                        isError ||
+                        !data?.length ||
+                        createAdminMutation.isPending
+                      }
+                    >
                       <SaveIcon className='size-4' aria-hidden='true' />
                       {t('buttons.save')}
                     </Button>
@@ -273,7 +297,16 @@ export function PageAdminCreate() {
                 <ArrowLeftIcon className='size-4' aria-hidden='true' />
                 {t('buttons.cancel')}
               </Button>
-              <Button type='submit'>
+              <Button
+                type='submit'
+                disabled={
+                  !canAssignRoles ||
+                  isLoading ||
+                  isError ||
+                  !data?.length ||
+                  createAdminMutation.isPending
+                }
+              >
                 <SaveIcon className='size-4' aria-hidden='true' />
                 {t('buttons.save')}
               </Button>

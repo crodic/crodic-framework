@@ -49,14 +49,10 @@ export function PageAdminShow() {
   const [isShowDeleteDialog, setIsShowDeleteDialog] = useState(false)
   const [isShowRestoreDialog, setIsShowRestoreDialog] = useState(false)
   const userId = useAuthStore((s) => s.id)
-  const ability = useAuthStore((s) => s.ability)
-  const canRestore =
-    ability.can('update', 'ADMIN') ||
-    (ability as any).can('restore', 'ADMIN') ||
-    ability.can('manage', 'all')
 
   const { data, isFetching } = useDataGetAdminDetail(id)
   const isDeleted = Boolean(data?.deletedAt)
+  const canRestore = !!data?.capabilities?.update
 
   const adminName = data?.fullName || data?.email || (id ? `#${id}` : '')
 
@@ -279,14 +275,23 @@ export function PageAdminShow() {
                         variant='outline-warning'
                         type='button'
                         onClick={() => resendMutation.mutate()}
-                        disabled={resendMutation.isPending || cooldown > 0}
+                        disabled={
+                          !data.capabilities?.update ||
+                          resendMutation.isPending ||
+                          cooldown > 0
+                        }
                       >
                         {renderResendButtonContent()}
                       </Button>
                     )}
                     <Button
                       onClick={() => navigate(`/admins/${data?.id}/edit`)}
-                      disabled={id === userId}
+                      disabled={
+                        id === userId ||
+                        (!data.capabilities?.update &&
+                          !data.capabilities?.assignRoles &&
+                          !data.capabilities?.delegateRoles)
+                      }
                     >
                       <EditIcon className='size-4' aria-hidden='true' />
                       {t('buttons.edit')}
@@ -294,7 +299,7 @@ export function PageAdminShow() {
                     <Button
                       variant='destructive'
                       onClick={() => setIsShowDeleteDialog(true)}
-                      disabled={id === userId}
+                      disabled={id === userId || !data.capabilities?.delete}
                     >
                       <TrashIcon className='size-4' aria-hidden='true' />
                       {t('buttons.delete')}
@@ -302,7 +307,7 @@ export function PageAdminShow() {
                   </>
                 )}
               </div>
-              {isDeleted && (
+              {isDeleted && data.capabilities?.delete && (
                 <HardDeleteAccountButton
                   id={id}
                   subject='ADMIN'

@@ -1,3 +1,5 @@
+import { adminContext } from '../../../test/fixtures/authorization';
+const superContext = adminContext(['manage:all']);
 import { Test, TestingModule } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -74,21 +76,28 @@ describe('AdminUserController', () => {
       userResDto.updatedAt = new Date();
 
       userServiceValue.create.mockReturnValue(userResDto);
-      const user = await controller.createUser(createAdminUserReqDto);
+      const user = await controller.createUser(
+        createAdminUserReqDto,
+        superContext,
+      );
 
       expect(user).toBe(userResDto);
       expect(userServiceValue.create).toHaveBeenCalledWith(
         createAdminUserReqDto,
+        superContext,
       );
       expect(userServiceValue.create).toHaveBeenCalledTimes(1);
     });
 
     it('should return null', async () => {
       userServiceValue.create.mockReturnValue(null);
-      const user = await controller.createUser({} as CreateAdminUserReqDto);
+      const user = await controller.createUser(
+        {} as CreateAdminUserReqDto,
+        superContext,
+      );
 
       expect(user).toBeNull();
-      expect(userServiceValue.create).toHaveBeenCalledWith({});
+      expect(userServiceValue.create).toHaveBeenCalledWith({}, superContext);
       expect(userServiceValue.create).toHaveBeenCalledTimes(1);
     });
 
@@ -157,19 +166,25 @@ describe('AdminUserController', () => {
       adminUserResDto.updatedAt = new Date();
 
       userServiceValue.findOne.mockReturnValue(adminUserResDto);
-      const user = await controller.findUser('1' as AutoIncrementID);
+      const user = await controller.findUser(
+        '1' as AutoIncrementID,
+        superContext,
+      );
 
       expect(user).toBe(adminUserResDto);
-      expect(userServiceValue.findOne).toHaveBeenCalledWith('1');
+      expect(userServiceValue.findOne).toHaveBeenCalledWith('1', superContext);
       expect(userServiceValue.findOne).toHaveBeenCalledTimes(1);
     });
 
     it('should return null', async () => {
       userServiceValue.findOne.mockReturnValue(null);
-      const user = await controller.findUser('1' as AutoIncrementID);
+      const user = await controller.findUser(
+        '1' as AutoIncrementID,
+        superContext,
+      );
 
       expect(user).toBeNull();
-      expect(userServiceValue.findOne).toHaveBeenCalledWith('1');
+      expect(userServiceValue.findOne).toHaveBeenCalledWith('1', superContext);
       expect(userServiceValue.findOne).toHaveBeenCalledTimes(1);
     });
   });

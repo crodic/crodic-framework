@@ -39,6 +39,7 @@ export enum AppActions {
   Update = 'update',
   Delete = 'delete',
   Publish = 'publish',
+  AssignRoles = 'assignRoles',
 
   // ⚡ SUPER
   Manage = 'manage',
@@ -85,7 +86,7 @@ export const ALL_PERMISSIONS = [
     AppSubjects.Admin,
     'Admin Management',
     'Update admins',
-    'Edit administrator profile details, status, and role assignments.',
+    'Edit administrator profile details and status.',
   ),
   permissionMeta(
     AppActions.Delete,
@@ -93,6 +94,14 @@ export const ALL_PERMISSIONS = [
     'Admin Management',
     'Delete admins',
     'Remove administrator accounts from the system.',
+  ),
+
+  permissionMeta(
+    AppActions.AssignRoles,
+    AppSubjects.Admin,
+    'Admin Management',
+    'Assign admin roles',
+    'Assign or revoke explicitly delegated roles. Does not delegate assignment authority.',
   ),
 
   // User

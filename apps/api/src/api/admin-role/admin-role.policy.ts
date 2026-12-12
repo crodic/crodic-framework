@@ -1,3 +1,4 @@
+import { assertSuperAdmin } from '../../shared/casl/admin-access';
 import { ForbiddenException } from '@nestjs/common';
 import { SYSTEM_ROLE_NAME } from '../../common/constants/app.constant';
 import { AuthorizationContext } from '../../shared/casl/authorization.type';
@@ -12,11 +13,17 @@ export class AdminRolePolicy extends EntityPolicy<AdminRoleEntity> {
     return 'AdminRoleEntity';
   }
 
+  authorizeAction(context: AuthorizationContext, action: AppActions): void {
+    super.authorizeAction(context, action);
+    if (action !== AppActions.Read) assertSuperAdmin(context);
+  }
+
   protected assertInvariant(
-    _context: AuthorizationContext,
+    context: AuthorizationContext,
     action: AppActions,
     role?: AdminRoleEntity,
   ): void {
+    if (action !== AppActions.Read) assertSuperAdmin(context);
     if (
       role &&
       (action === AppActions.Update || action === AppActions.Delete) &&
